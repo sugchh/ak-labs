@@ -45,10 +45,10 @@ const RIGHT = {
 }
 
 /** The script beside a gh that answers so, and writes down each call that changes something, with the
- * body it was handed. The real gh would change the repo, so this one answers as its manual says
- * (https://cli.github.com/manual/gh_api): `--input -` reads the body from stdin, and an answer of 404
- * is printed, named on stderr and exits 1. By GitHub's own (https://docs.github.com/en/rest), a write
- * of a ruleset or of the repo answers with the thing written, and the others with nothing. */
+ * body it was handed. The real gh would change the repo, so this one reads the body from stdin at
+ * `--input -`, as its manual says (https://cli.github.com/manual/gh_api). A write of a ruleset or of
+ * the repo answers with the thing written, and the others with nothing, as GitHub's manual says
+ * (https://docs.github.com/en/rest). The answer to a path that isn't there is what gh 2.108.0 gave. */
 function settings(t, answers, ...args) {
   const folder = mkdtempSync(path.join(tmpdir(), "github-settings-"))
   t.after(() => rmSync(folder, { recursive: true, force: true }))

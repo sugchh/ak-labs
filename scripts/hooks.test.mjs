@@ -8,6 +8,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -125,6 +126,64 @@ test("a hook that is a link to someone's own file leaves that file as it was", (
   symlinkSync(path.join(repo, ".githooks/pre-commit"), linked)
   assert.deepEqual(install(), { status: 0, said: "" })
   assert.ok(!lstatSync(linked).isSymbolicLink())
+})
+
+// Its words are in git, as those of a tool that the repo holds may be, but it is no hook of the repo's.
+test("a hook of someone's own is kept too when git holds the same words elsewhere", (t) => {
+  const { repo, hooks, git, install, commit } = repository(t)
+  const theirs = "#!/bin/sh\necho theirs\n"
+  writeFileSync(path.join(repo, "tool.sh"), theirs)
+  git("add", "-A")
+  assert.equal(commit("chore: a tool").status, 0)
+  writeFileSync(path.join(hooks, "pre-push"), theirs)
+  assert.match(install().said, /pre-push\.kept/)
+  assert.equal(readFileSync(path.join(hooks, "pre-push.kept"), "utf8"), theirs)
+})
+
+test("a hooks folder that is a link is kept as it was, and git gets a folder of its own", (t) => {
+  const { repo, hooks, install, commit } = repository(t)
+  const shared = path.join(repo, "shared")
+  mkdirSync(shared)
+  for (const target of [path.join(repo, ".githooks"), shared]) {
+    rmSync(hooks, { recursive: true, force: true })
+    symlinkSync(target, hooks)
+    const before = readdirSync(target)
+    const { status, said } = install()
+    assert.equal(status, 0, said)
+    assert.match(said, /hooks\.kept/)
+    assert.deepEqual(readdirSync(target), before)
+    assert.ok(!lstatSync(hooks).isSymbolicLink())
+    assert.equal(commit("A wrong subject").status, 1)
+  }
+})
+
+test("each odd core.hooksPath is put right: a relative one, two at once, and an empty one", (t) => {
+  const SETTINGS = {
+    // Right in the main checkout alone: another worktree has no folder .git.
+    relative: (git) => git("config", "core.hooksPath", ".git/hooks"),
+    "from two installs": (git) => {
+      git("config", "--add", "core.hooksPath", ".githooks")
+      git("config", "--add", "core.hooksPath", ".githooks")
+    },
+    "two others": (git) => {
+      git("config", "--add", "core.hooksPath", "one")
+      git("config", "--add", "core.hooksPath", "two")
+    },
+    empty: (git) => git("config", "core.hooksPath", ""),
+  }
+  for (const [what, set] of Object.entries(SETTINGS)) {
+    const { repo, git, install, commit } = repository(t)
+    set(git)
+    const { status, said } = install()
+    assert.equal(status, 0, `${what}: ${said}`)
+    assert.equal(commit("A wrong subject").status, 1, what)
+    git("add", "-A")
+    assert.equal(commit("chore: start").status, 0, what)
+    git("worktree", "add", "-q", "other")
+    const other = git("-C", path.join(repo, "other"), "commit", "--allow-empty", "-m", "Wrong too")
+    assert.equal(other.status, 1, `${what}, in another worktree`)
+    assert.deepEqual(install(), { status: 0, said: "" }, what)
+  }
 })
 
 test("the hooks run where git reads them from another folder, and never from .githooks itself", (t) => {

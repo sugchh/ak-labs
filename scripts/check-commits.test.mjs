@@ -106,6 +106,8 @@ test("a random value set as a secret, a token, a password or a key stops a commi
       `SMTP_PASS=${UNNAMED}`,
       `  auth: { user: "store", pass: "${UNNAMED}" },`,
       `NEXT_PUBLIC_RAZORPAY_KEY_SECRET=${UNNAMED}`,
+      `api_token: ${UNNAMED} region=a-plain-long-name`,
+      `SECRET:${HEX}=a-plain-long-name`,
     ]) {
       write("deploy/settings.txt", `${line}\n`)
       git("add", "deploy/settings.txt")
@@ -169,7 +171,7 @@ test("a hash in the lockfile that reads like a Turnstile key passes, and the key
   })
 })
 
-// Without a limit on a name's length, one such line took 20 seconds.
+// Without a limit on a name's length, one such line took more than 20 seconds.
 test("a long line that only repeats a secret's name is read at once", () => {
   repository(({ git, write, run }) => {
     write("src/long.js", `${"secret".repeat(40_000)}\n`)
@@ -209,6 +211,7 @@ test("a line that names a secret and holds none passes", () => {
       "S3_ACCESS_KEY_ID=",
       "S3_SECRET_ACCESS_KEY=",
       "S3_REGION=ap-south-1",
+      "exports.enterPassiveModeIPv6 = enterPassiveModeIPv6;",
     ]
     write("src/settings.txt", `${lines.join("\n")}\n`)
     git("add", "src/settings.txt")
@@ -261,7 +264,7 @@ test("a subject is the message's first line, and only a merge may call itself on
 
 // `git commit -v` puts the whole diff into the message file, below a line of its own, and drops both.
 test("what git shows of the diff below its scissors line is no part of the message", () => {
-  repository(({ repo, git, write, commit, run }) => {
+  repository(({ repo, git, write, commit }) => {
     const held = `const id = "${KEYS.GitHub}"\n`
     commit("feat: pay", { "src/pay.ts": held })
     write(
@@ -288,9 +291,12 @@ test("what git shows of the diff below its scissors line is no part of the messa
     // The message itself is read as before.
     assert.equal(commitWith(`feat: pay\n\nWith ${KEYS.GitHub}`).status, 1)
     assert.equal(commitWith("A wrong subject").status, 1)
-    // git commit -m keeps a line that starts with "#".
-    write("message", `feat: pay\n\n# With ${KEYS.GitHub}\n`)
-    assert.equal(run("--message", "message").status, 1)
+    // git commit -m shows no diff, and keeps every line: one that starts with "#", and those below one
+    // that reads like git's own.
+    const scissors = `# ${"-".repeat(24)} >8 ${"-".repeat(24)}`
+    for (const body of [`# With ${KEYS.GitHub}`, `${scissors}\nWith ${KEYS.GitHub}`]) {
+      assert.throws(() => git("commit", "--allow-empty", "-m", `feat: pay\n\n${body}`), /a key/)
+    }
   })
 })
 

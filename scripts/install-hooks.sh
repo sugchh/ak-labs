@@ -9,40 +9,45 @@
 # setting away again, where an earlier install left it.
 set -eu
 hooks="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
-mkdir -p "$hooks"
 
 is_there() { [ -e "$1" ] || [ -L "$1" ]; }
-# git holds each version of the repo's own hooks, so only someone else's would be lost.
-is_ours() {
-  cmp -s "$1" ".githooks/$2" ||
-    git cat-file -e "$(git hash-object --no-filters "$1" 2>/dev/null)" 2>/dev/null
+# Moves what someone put there out of the way, under a name that is free, and says so.
+keep() {
+  kept="$1.kept"
+  n=1
+  while is_there "$kept"; do
+    n=$((n + 1))
+    kept="$1.kept.$n"
+  done
+  mv "$1" "$kept"
+  echo "install-hooks: $1 was your own. It is kept as $kept, and git no longer runs it" >&2
 }
+# Whether a hook is the repo's own, as it stands or as a commit had it.
+is_ours() {
+  cmp -s "$1" ".githooks/$2" && return
+  was="$(git hash-object --no-filters "$1" 2>/dev/null)" || return
+  git log --all --format= --raw --no-abbrev -- ".githooks/$2" | grep -q "$was"
+}
+
+# Through a link these copies would land in another folder, which may be .githooks itself.
+[ ! -L "$hooks" ] || keep "$hooks"
+mkdir -p "$hooks"
 for hook in commit-msg pre-commit pre-push; do
-  if is_there "$hooks/$hook" && ! is_ours "$hooks/$hook" "$hook"; then
-    kept="$hooks/$hook.kept"
-    n=1
-    while is_there "$kept"; do
-      n=$((n + 1))
-      kept="$hooks/$hook.kept.$n"
-    done
-    mv "$hooks/$hook" "$kept"
-    echo "install-hooks: a $hook hook of your own was there. It is kept as $kept, and git no longer runs it" >&2
-  fi
+  if is_there "$hooks/$hook" && ! is_ours "$hooks/$hook" "$hook"; then keep "$hooks/$hook"; fi
   # Not through a link to .githooks, which would run a branch's hook.
-  rm -f "$hooks/$hook"
+  rm -f "${hooks:?}/${hook:?}"
   cp ".githooks/$hook" "$hooks/$hook"
   chmod +x "$hooks/$hook"
 done
 
-git config --local --unset core.hooksPath '^\.githooks$' || true
+git config --local --unset-all core.hooksPath '^\.githooks$' || true
 # Another core.hooksPath, such as a global one, would leave these unread. The repo's own setting wins
 # over a global one, and names git's own folder, so no branch brings a hook.
-read_from() { git rev-parse --path-format=absolute --git-path hooks; }
-before="$(read_from)"
-[ "$before" != "$hooks" ] || exit 0
-git config --local core.hooksPath "$hooks"
-if [ "$(read_from)" != "$hooks" ]; then
-  echo "install-hooks: git reads its hooks from $before, so this repo's never run. Take that core.hooksPath away, then run: pnpm run prepare" >&2
-  exit 1
+if other="$(git config --get core.hooksPath)" && [ "$other" != "$hooks" ]; then
+  git config --local --replace-all core.hooksPath "$hooks"
+  if [ "$(git config --get core.hooksPath)" != "$hooks" ]; then
+    echo "install-hooks: core.hooksPath is \"$other\", so this repo's hooks never run. Take that setting away, then run: pnpm run prepare" >&2
+    exit 1
+  fi
+  echo "install-hooks: core.hooksPath was \"$other\". In this repo it is now $hooks, and only the hooks there run" >&2
 fi
-echo "install-hooks: git read its hooks from $before. In this repo it now reads $hooks alone" >&2

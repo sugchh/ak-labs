@@ -46,12 +46,18 @@ const KEY = new RegExp(
 )
 
 // A key without such a shape: a long value, in quotes or on its own, set to a name that says secret,
-// or the value to fall back on where that name isn't set. A type may stand between the two, as in
-// `secret: string = "…"`, and so may a line's end when the value has quotes: without them, the line
-// after an empty setting is a setting of its own. It reads each name of a line, also one that stands
-// in the value before it.
-const SET_SECRET =
-  /(?<![\w-])(?=([\w-]{0,80}(?:secret|token|pass|credential|api_?key|private_?key|access_?key|_KEY)\w{0,40})["'`]?(?:[?!]?:[\w.<>[\]| ]{1,80}(?==))?\s*(?:=|:|\|\||\?\?)(?:\s*(["'`])([\w+/=.~-]{16,})\2|[^\S\n]*([\w+/=.~-]{16,})(?=[\s,;]|$)))/dgi
+// or the value to fall back on where that name isn't set. A line's end may stand before a value in
+// quotes: without them, the line after an empty setting is a setting of its own. It reads each name of
+// a line, also one that stands in the value before it.
+const NAME =
+  /[\w-]{0,80}(?:secret|token|passw(?:or)?d|pass(?![a-z])|credential|api_?key|private_?key|access_?key|_KEY)\w{0,40}/
+const VALUE = /(?:\s*(["'`])([\w+/=.~-]{16,})\2|[^\S\n]*([\w+/=.~-]{16,})(?=[\s,;]|$))/
+const SET_SECRET = [
+  /["'`]?\s*(?:=|:|\|\||\?\?)/,
+  // With a type between the two, as in `secret: string = "…"`. It is read apart, so that a key right
+  // after the colon is never taken for a type.
+  /[?!]?:[\w.<>[\]| ]{1,80}=/,
+].map((sets) => new RegExp(`(?<![\\w-])(?=(${NAME.source})${sets.source}${VALUE.source})`, "dgi"))
 // What NEXT_PUBLIC_ names, every page shows, so it is no secret, unless its name says that it is one.
 const PUBLIC = /^NEXT_PUBLIC_(?!.*(secret|pass|private|credential))/i
 const BEARER = /\bBearer\s+([\w+/=.~-]{16,})/g
@@ -75,12 +81,11 @@ function holdsKey(line, above = "") {
   if (KEY.test(line) || ADDRESS.test(line)) return true
   if ([...line.matchAll(BEARER)].some(([, value]) => isRandom(value))) return true
   const start = /[=:|?]\s*$/.test(above) ? `${above}\n` : ""
-  return [...`${start}${line}`.matchAll(SET_SECRET)].some(
-    ({ 1: name, 3: quoted, 4: bare, indices }) => {
-      const [from] = indices[3] ?? indices[4]
-      return from >= start.length && !PUBLIC.test(name) && isRandom(quoted ?? bare)
-    }
-  )
+  const sets = SET_SECRET.flatMap((way) => [...`${start}${line}`.matchAll(way)])
+  return sets.some(({ 1: name, 3: quoted, 4: bare, indices }) => {
+    const [from] = indices[3] ?? indices[4]
+    return from >= start.length && !PUBLIC.test(name) && isRandom(quoted ?? bare)
+  })
 }
 
 const ENVIRONMENT_FILE = /(^|\/)\.env(\.[^/]*)?$/
@@ -123,7 +128,7 @@ function* addedLines(diff) {
     while (removed > 0 || added > 0) {
       i += 1
       const [mark, text] = [lines[i][0], lines[i].slice(1)]
-      // "\\ No newline at end of file" is git's own word.
+      // git's own word: no newline at the end of the file.
       if (mark === "\\") continue
       if (mark !== "+") removed -= 1
       if (mark === "-") continue
@@ -173,13 +178,15 @@ function readStaged() {
   return wrongFiles(names, diff).map((line) => `pre-commit: ${line}`)
 }
 
-// Below this line `git commit -v` shows the diff, and git keeps neither. It starts with the character
-// that git's settings give a comment.
+// Below this line `git commit -v` shows the diff in the editor, and git then drops both. It starts with
+// the character that git's settings give a comment.
 const SCISSORS = /^\S+ -{24} >8 -{24}$/m
 
 function readMessage(file) {
-  // As git hands it over, an editor's comments and all.
-  const [message] = readFileSync(file, "utf8").split(SCISSORS)
+  // As git hands it over, an editor's comments and all. With no editor, as for `git commit -m`, git
+  // sets GIT_EDITOR to ":", shows no diff and keeps every line.
+  const whole = readFileSync(file, "utf8")
+  const message = process.env.GIT_EDITOR === ":" ? whole : whole.split(SCISSORS)[0]
   const subject = message.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#"))
   return wrongMessage(subject ?? "", message, true).map((line) => `commit-msg: ${line}`)
 }

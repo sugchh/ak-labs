@@ -54,11 +54,29 @@ const RAW = {
   "an editor's command": "export const f = (h) => document.execCommand('insertHTML', false, h)",
   "a document under another name":
     "export const f = (w, h) => { const doc = w.document; doc.write(h) }",
+  "a document taken out of its window":
+    "export const f = (w, h) => { const { document: doc } = w; doc.write(h) }",
 }
 
 test("the lint refuses raw HTML in every form, under a rule of its own (DEV-33)", async () => {
   for (const [form, code] of Object.entries(RAW)) {
     assert.deepEqual(await errorsIn(code, "src/a.jsx"), ["store/no-raw-html"], form)
+  }
+})
+
+// What a type adds hides none of them. The lint reads a typed file only when the project holds it.
+test("the lint refuses raw HTML behind a type's marks too (DEV-33)", async () => {
+  const f = "export const f = (e: HTMLIFrameElement, h: string) =>"
+  for (const body of [
+    "{ const doc = e.contentDocument!; doc.write(h) }",
+    "e.contentDocument!.write(h)",
+    "{ const doc = e?.contentDocument; doc?.write(h) }",
+    "{ e.innerHTML! = h }",
+    "{ (e.innerHTML as string) = h }",
+    "new DOMParser().parseFromString(h, 'text/html' as const)",
+  ]) {
+    const found = await errorsIn(`${f} ${body}`, "src/utilities/deepMerge.ts")
+    assert.ok(found.includes("store/no-raw-html"), body)
   }
 })
 
@@ -94,6 +112,7 @@ test("what only looks like the ways above is no raw HTML", async () => {
     // A PDF is a doc too, and what a document holds may be a stream.
     "export const f = (s) => { const doc = newPdf(); doc.write(s) }",
     "export const f = (document, s) => { const { stream } = document; stream.write(s) }",
+    "export const f = (document, s) => { const { stream = s } = document; stream.write(s) }",
   ]) {
     assert.deepEqual(await errorsIn(code, "src/a.jsx"), [], code)
   }
