@@ -1,6 +1,6 @@
 # Port the storefront's code and rewrite only its data layer
 
-ArtisanKatha runs today as a Next.js storefront on a Medusa backend. This store copies that storefront's pages, components and helpers as they are, and rewrites only the part that talks to Medusa, about 4,000 of its 30,000 lines, to use Payload's Local API with access rules on. The pages keep their look and behaviour because they keep their code.
+ArtisanKatha runs today as a Next.js storefront on a Medusa backend. This store copies that storefront's pages, components and helpers as they are, and rewrites only the part that talks to Medusa, about 4,000 of its 30,000 lines, to use Payload's Local API with access rules on. The pages keep their look and behaviour because they keep their code. The backend's services are rewritten on Payload, because nearly all of that code is tied to Medusa.
 
 ## Considered options
 
@@ -9,7 +9,8 @@ ArtisanKatha runs today as a Next.js storefront on a Medusa backend. This store 
 
 ## Consequences
 
-- The template's pages, blocks and components are deleted as ported ones replace them. Its admin panel, products, carts, orders, accounts and Stripe payments stay.
-- Razorpay, cash on delivery, Shiprocket, GST invoices, order emails, Google sign-in and the security check are not ported. Components that need them are in the code, but no page shows them.
-- The written pages are ported word for word, so they describe services this store doesn't have. They must be corrected before the store goes online.
+- The template's pages, blocks and components are deleted as ported ones replace them. Payload's admin panel, products, carts, orders and accounts stay. Stripe goes once Razorpay works.
+- Every service comes too: Razorpay, cash on delivery, Shiprocket, GST invoices, email, Google sign-in and the security check. Payload's jobs and Postgres do the work that Redis did.
+- The old store's findings are fixed on the way, so the pages differ from the old ones where the [spec](../spec/README.md) says so.
+- Both stores number orders from AK-1001 and invoices from AK/26-27/000001. Once either has issued a real invoice, the other must not issue any.
 - Shoppers read "piece" and "bag". The code and the admin panel say "product" and "cart".
