@@ -15,6 +15,8 @@ test("the ruleset holds main for everyone: a pull request, a green check, no for
   assert.deepEqual(ruleset.bypass_actors, [])
   assert.deepEqual(ruleset.conditions.ref_name, { include: ["refs/heads/main"], exclude: [] })
   assert.ok(ruleOf("pull_request") && ruleOf("non_fast_forward") && ruleOf("deletion"))
+  // So each pull request is one commit on main.
+  assert.deepEqual(ruleOf("pull_request").parameters.allowed_merge_methods, ["squash"])
   // The check is the workflow's own job, and only GitHub Actions, app 15368, may report it.
   assert.deepEqual(ruleOf("required_status_checks").parameters.required_status_checks, [
     { context: "check", integration_id: 15368 },
@@ -28,6 +30,8 @@ const RIGHT = {
   rulesets: [{ id: 7, name: ruleset.name }],
   "rulesets/7": { id: 7, ...ruleset, current_user_can_bypass: "never" },
   "": {
+    squash_merge_commit_title: "PR_TITLE",
+    squash_merge_commit_message: "COMMIT_MESSAGES",
     security_and_analysis: {
       secret_scanning: { status: "enabled" },
       secret_scanning_push_protection: { status: "enabled" },
@@ -94,9 +98,13 @@ const WRONG = {
       rules: ruleset.rules.filter(({ type }) => type !== "required_status_checks"),
     },
   },
+  "DEV-3, a squash named after a commit": {
+    ...RIGHT,
+    "": { ...RIGHT[""], squash_merge_commit_title: "COMMIT_OR_PR_TITLE" },
+  },
   "DEV-6, no push protection": {
     ...RIGHT,
-    "": { security_and_analysis: { secret_scanning: { status: "enabled" } } },
+    "": { ...RIGHT[""], security_and_analysis: { secret_scanning: { status: "enabled" } } },
   },
   "DEV-6, no alerts": without("vulnerability-alerts"),
   "DEV-6, no security updates": {
@@ -124,6 +132,7 @@ test("it fails on each setting that GitHub doesn't hold, and names its rule", (t
 
 test("with --apply it writes every setting: a new ruleset, or the one that is there", (t) => {
   const others = [
+    "PATCH ",
     "PATCH ",
     "PUT vulnerability-alerts",
     "PUT automated-security-fixes",

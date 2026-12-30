@@ -92,8 +92,10 @@ test("every job ends within a limit of its own, 25 minutes at most (DEV-10)", ()
 // GitHub runs a draft's workflows too, unless a type or a condition leaves drafts out.
 test("it runs on every pull request into main, a draft too, and a newer push cancels the older run (DEV-8)", () => {
   const before = workflow.split(/^permissions:/m)[0]
-  assert.match(before, /^on:\n {2}pull_request:\n {4}branches: \[main\]\n$/m)
-  assert.doesNotMatch(workflow.replace(/^\s*#.*$/gm, ""), /draft|types:/)
+  assert.match(before, /^on:\n {2}pull_request:\n {4}branches: \[main\]$/m)
+  // GitHub's own three, and an edit, so a mended title gets a run of its own.
+  assert.match(before, /^ {4}types: \[opened, synchronize, reopened, edited\]$/m)
+  assert.doesNotMatch(workflow.replace(/^\s*#.*$/gm, ""), /draft/)
   assert.match(
     workflow,
     /^concurrency:\n {2}group: ci-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m
@@ -114,7 +116,7 @@ function runStep(name, cwd, env) {
 }
 
 /** Runs a step on GitHub's merge of a branch into main, where each holds its own scripts. */
-function stepOnMerge(t, name, { main, branch, subject = "feat: a change" }) {
+function stepOnMerge(t, name, { main, branch, subject = "feat: a change", title = subject }) {
   const repo = mkdtempSync(path.join(tmpdir(), "ci-jobs-"))
   t.after(() => rmSync(repo, { recursive: true, force: true }))
   const git = (...args) => execFileSync("git", args, { cwd: repo, env: GIT_ENV, stdio: "pipe" })
@@ -134,7 +136,7 @@ function stepOnMerge(t, name, { main, branch, subject = "feat: a change" }) {
   git("merge", "-q", "--no-ff", "-m", "Merge the branch", "branch")
   const temp = path.join(repo, ".git/runner")
   mkdirSync(temp)
-  return runStep(name, repo, { ...GIT_ENV, RUNNER_TEMP: temp })
+  return runStep(name, repo, { ...GIT_ENV, RUNNER_TEMP: temp, TITLE: title })
 }
 
 test("the quick job reads each commit of the pull request, by its subject too (DEV-25)", (t) => {
@@ -149,6 +151,20 @@ test("the quick job reads each commit of the pull request, by its subject too (D
   assert.match(said, /the subject must read/)
 })
 
+// A squash makes the title the subject of the one commit on main.
+test("the quick job reads the pull request's title as a commit's subject (DEV-3)", (t) => {
+  assert.match(jobs.get("quick"), /^ {10}TITLE: \$\{\{ github\.event\.pull_request\.title \}\}$/m)
+  const rules = readFileSync(new URL("check-commits.mjs", import.meta.url), "utf8")
+  const main = { "check-commits.mjs": rules }
+  for (const title of ["Add the bag", "$(touch ran) `touch ran`"]) {
+    const { status, said } = stepOnMerge(t, "Commits", { main, branch: {}, title })
+    assert.equal(status, 1, title)
+    assert.match(said, /the subject must read/, title)
+  }
+  const { status } = stepOnMerge(t, "Commits", { main, branch: {}, title: "feat: add the bag" })
+  assert.equal(status, 0)
+})
+
 // So a pull request can't choose its own jobs or loosen its own check (DEV-11).
 test("a step that judges the pull request runs main's copy of its script", (t) => {
   const JUDGES = {
@@ -160,7 +176,8 @@ test("a step that judges the pull request runs main's copy of its script", (t) =
   for (const [name, file] of Object.entries(JUDGES)) {
     const branch = { [file]: says("the branch's") }
     const judged = stepOnMerge(t, name, { main: { [file]: says("main's") }, branch })
-    assert.deepEqual(judged, { status: 0, said: "main's\n" }, name)
+    assert.equal(judged.status, 0, name)
+    assert.match(judged.said, /^(main's\n)+$/, name)
     // The pull request that brings the script: every slow job runs, and the others judge themselves.
     const first = stepOnMerge(t, name, { main: {}, branch })
     assert.equal(first.status, 0, name)

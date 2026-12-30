@@ -13,6 +13,7 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 - `pnpm install` switches the git hooks on: the first install copies them from `.githooks` into git's own folder. After a hook changes, run `pnpm run prepare`, since pnpm skips it when no package is new.
 - `pnpm check` is what the check on GitHub runs: format, skips, types, lint, unit tests, the build and the weight of each page's script. It needs no database and no `.env`.
 - A change reaches `main` through a pull request. The hooks and GitHub refuse a push to `main`.
+- Merge every pull request with a squash: `gh pr merge <number> --squash`. It becomes one commit on `main`, named after its title, so the title has a commit's form, `<type>: <short description>`. GitHub allows no other way.
 
 ## Agent skills
 
