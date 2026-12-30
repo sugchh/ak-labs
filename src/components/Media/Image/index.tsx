@@ -19,15 +19,13 @@ export const Image: React.FC<MediaProps> = (props) => {
     height: heightFromProps,
     imgClassName,
     onClick,
-    onLoad: onLoadFromProps,
+    onLoad,
     priority,
     resource,
     size: sizeFromProps,
     src: srcFromProps,
     width: widthFromProps,
   } = props
-
-  const [isLoading, setIsLoading] = React.useState(true)
 
   let width: number | undefined | null
   let height: number | undefined | null
@@ -58,12 +56,7 @@ export const Image: React.FC<MediaProps> = (props) => {
       fill={fill}
       height={!fill ? height || heightFromProps : undefined}
       onClick={onClick}
-      onLoad={() => {
-        setIsLoading(false)
-        if (typeof onLoadFromProps === "function") {
-          onLoadFromProps()
-        }
-      }}
+      onLoad={onLoad}
       preload={priority}
       quality={90}
       sizes={sizes}

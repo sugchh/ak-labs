@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
-    "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint . --max-warnings 89",
+    "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint . --max-warnings 35",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "prepare": "[ ! -e .git ] || sh scripts/install-hooks.sh",
