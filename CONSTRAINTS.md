@@ -81,7 +81,7 @@ Every pull request runs `scope`, with the audit, and `quick`. The scope reads th
 | Cases that wait for a ticket         | 0                                 | 0 at the end of the spec                            |
 | Advisories                           | 4, all moderate, and no exception | none may be high                                    |
 | Install scripts allowed              | none                              | a reason in `pnpm-workspace.yaml` for each          |
-| `pnpm check` on the owner's Mac      | 34 s, and 40 s in a fresh clone   | the whole check stays under 20 minutes              |
+| `pnpm check` on the owner's Mac      | 47 s, from 34 s that morning      | the whole check stays under 20 minutes              |
 
 ## Exceptions
 
