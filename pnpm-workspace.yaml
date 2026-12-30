@@ -1,5 +1,17 @@
+# A new version waits 7 days, so others have time to find a broken or hijacked release (DEV-16). A
+# security fix that can't wait goes under minimumReleaseAgeExclude, by its name and exact version.
+minimumReleaseAge: 10080
+
+# No package's install script runs (DEV-16). pnpm stops at one that this list doesn't name.
+# esbuild's only looks for the binary that its optional package has already installed.
 allowBuilds:
-  esbuild: true
-  sharp: true
-  unrs-resolver: true
-  workerd: true
+  esbuild: false
+
+# Fixed versions of packages that others pin, for their high advisories (DEV-12). Each goes once the
+# package that brings it in asks for a fixed one.
+overrides:
+  # @lexical/headless 0.50 asks for 20, for a part that Payload never loads.
+  happy-dom@<21.0.4: ^21.0.4
+  # monaco-editor 0.58 asks for 3.4.17. It also holds a copy of its own, which no audit sees; it
+  # never sets SAFE_FOR_TEMPLATES, which the advisory is about.
+  dompurify@<3.5.0: ^3.5.0

@@ -33,7 +33,19 @@ const eslintConfig = [
     },
   },
   {
-    ignores: [".next/", "src/payload-types.ts", "src/payload-generated-schema.ts"],
+    // Node scripts hold no component, and a helper's callback may be called `use`.
+    files: ["scripts/**"],
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
+    },
+  },
+  {
+    ignores: [
+      ".next/",
+      ".claude/worktrees/",
+      "src/payload-types.ts",
+      "src/payload-generated-schema.ts",
+    ],
   },
 ]
 
