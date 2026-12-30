@@ -1,17 +1,17 @@
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import clsx from 'clsx'
-import React, { Suspense } from 'react'
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import clsx from "clsx"
+import React, { Suspense } from "react"
 
-import { FilterList } from './filter'
-import { CategoryItem } from './Categories.client'
+import { FilterList } from "./filter"
+import { CategoryItem } from "./Categories.client"
 
 async function CategoryList() {
   const payload = await getPayload({ config: configPromise })
 
   const categories = await payload.find({
-    collection: 'categories',
-    sort: 'title',
+    collection: "categories",
+    sort: "title",
   })
 
   return (
@@ -31,9 +31,9 @@ async function CategoryList() {
   )
 }
 
-const skeleton = 'mb-3 h-4 w-5/6 animate-pulse rounded'
-const activeAndTitles = 'bg-neutral-800 dark:bg-neutral-300'
-const items = 'bg-neutral-400 dark:bg-neutral-700'
+const skeleton = "mb-3 h-4 w-5/6 animate-pulse rounded"
+const activeAndTitles = "bg-neutral-800 dark:bg-neutral-300"
+const items = "bg-neutral-400 dark:bg-neutral-700"
 
 export function Categories() {
   return (

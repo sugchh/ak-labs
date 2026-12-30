@@ -1,18 +1,18 @@
-'use client'
+"use client"
 
-import { AddressItem } from '@/components/addresses/AddressItem'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
-import { Button } from '@/components/ui/button'
+import { AddressItem } from "@/components/addresses/AddressItem"
+import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
-import { Address } from '@/payload-types'
-import { useAddresses } from '@payloadcms/plugin-ecommerce/client/react'
-import { useState } from 'react'
+} from "@/components/ui/dialog"
+import { Address } from "@/payload-types"
+import { useAddresses } from "@payloadcms/plugin-ecommerce/client/react"
+import { useState } from "react"
 
 type Props = {
   selectedAddress?: Address
@@ -24,8 +24,8 @@ type Props = {
 
 export const CheckoutAddresses: React.FC<Props> = ({
   setAddress,
-  heading = 'Addresses',
-  description = 'Please select or add your shipping and billing addresses.',
+  heading = "Addresses",
+  description = "Please select or add your shipping and billing addresses.",
 }) => {
   const { addresses } = useAddresses()
 
@@ -68,11 +68,11 @@ const AddressesModal: React.FC<Props> = ({ setAddress }) => {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant={'outline'}>{'Select an address'}</Button>
+        <Button variant={"outline"}>{"Select an address"}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{'Select an address'}</DialogTitle>
+          <DialogTitle>{"Select an address"}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-12">

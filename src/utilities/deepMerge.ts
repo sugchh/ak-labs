@@ -1,34 +1,17 @@
-// @ts-nocheck
+type Fields = Record<string, unknown>
 
-/**
- * Simple object check.
- * @param item
- * @returns {boolean}
- */
-export function isObject(item: unknown): boolean {
-  return item && typeof item === 'object' && !Array.isArray(item)
+/** Whether an item is an object with fields, and no array. */
+export function isObject(item: unknown): item is Fields {
+  return Boolean(item) && typeof item === "object" && !Array.isArray(item)
 }
 
-/**
- * Deep merge two objects.
- * @param target
- * @param ...sources
- */
+/** The target with the source's fields on top, object by object. An array is replaced whole. */
 export function deepMerge<T, R>(target: T, source: R): T {
-  const output = { ...target }
-  if (isObject(target) && isObject(source)) {
-    Object.keys(source).forEach((key) => {
-      if (isObject(source[key])) {
-        if (!(key in target)) {
-          Object.assign(output, { [key]: source[key] })
-        } else {
-          output[key] = deepMerge(target[key], source[key])
-        }
-      } else {
-        Object.assign(output, { [key]: source[key] })
-      }
-    })
-  }
+  if (!isObject(target) || !isObject(source)) return { ...target }
 
-  return output
+  const output: Fields = { ...target }
+  for (const [key, value] of Object.entries(source)) {
+    output[key] = isObject(value) && isObject(target[key]) ? deepMerge(target[key], value) : value
+  }
+  return output as T
 }

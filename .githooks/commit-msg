@@ -1,0 +1,7 @@
+#!/bin/sh
+# Refuses a commit whose subject isn't `<type>: <short description>` (DEV-3).
+# --no-verify skips it, and the check on GitHub then reads the commit again.
+# git runs it from the worktree's root, also on a branch older than the script.
+set -eu
+[ -f scripts/check-commits.mjs ] || exit 0
+exec node scripts/check-commits.mjs --message "$1"

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuses a push that updates or deletes main, master or develop, and one
+# that pushes or deletes a v* tag (DEV-2). Either refuses the whole push. Every
+# other branch and tag goes with no check here: GitHub checks a branch's pull
+# request. --no-verify skips this, and the ruleset on GitHub still holds main.
+set -eu
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/master | refs/heads/develop)
+      echo "pre-push: a push to ${remote_ref#refs/heads/} is refused; push your own branch and open a pull request (DEV-2)" >&2
+      exit 1
+      ;;
+    refs/tags/v*)
+      echo "pre-push: the tag ${remote_ref#refs/tags/} is refused, pushed or deleted; a release's tag is made on GitHub (DEV-2)" >&2
+      exit 1
+      ;;
+  esac
+done

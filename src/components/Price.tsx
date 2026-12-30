@@ -1,11 +1,11 @@
-'use client'
-import { useCurrency } from '@payloadcms/plugin-ecommerce/client/react'
-import React, { useMemo } from 'react'
+"use client"
+import { useCurrency } from "@payloadcms/plugin-ecommerce/client/react"
+import React, { useMemo } from "react"
 
 type BaseProps = {
   className?: string
   currencyCodeClassName?: string
-  as?: 'span' | 'p'
+  as?: "span" | "p"
 }
 
 type PriceFixed = {
@@ -30,8 +30,8 @@ export const Price = ({
   highestAmount,
   lowestAmount,
   currencyCode: currencyCodeFromProps,
-  as = 'p',
-}: Props & React.ComponentProps<'p'>) => {
+  as = "p",
+}: Props & React.ComponentProps<"p">) => {
   const { formatCurrency, supportedCurrencies } = useCurrency()
 
   const Element = as
@@ -43,7 +43,7 @@ export const Price = ({
     return undefined
   }, [currencyCodeFromProps, supportedCurrencies])
 
-  if (typeof amount === 'number') {
+  if (typeof amount === "number") {
     return (
       <Element className={className} suppressHydrationWarning>
         {formatCurrency(amount, { currency: currencyToUse })}

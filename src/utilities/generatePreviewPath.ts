@@ -1,9 +1,9 @@
-import type { PreviewSearchParams } from '@/app/(app)/next/preview/route'
-import type { CollectionSlug, PayloadRequest } from 'payload'
+import type { PreviewSearchParams } from "@/app/(app)/next/preview/route"
+import type { CollectionSlug, PayloadRequest } from "payload"
 
 const collectionPrefixMap = {
-  pages: '',
-  products: '/products',
+  pages: "",
+  products: "/products",
 } satisfies Partial<Record<CollectionSlug, string>>
 
 type Props = {
@@ -22,7 +22,7 @@ export const generatePreviewPath = ({ collection, slug }: Props) => {
 
   const encodedParams = new URLSearchParams({
     path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
-    previewSecret: process.env.PREVIEW_SECRET || '',
+    previewSecret: process.env.PREVIEW_SECRET || "",
   } satisfies PreviewSearchParams)
 
   const url = `/next/preview?${encodedParams.toString()}`

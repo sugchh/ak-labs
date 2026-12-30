@@ -1,15 +1,15 @@
-import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
-import { BannerBlock } from '@/blocks/Banner/Component'
-import { CallToActionBlock } from '@/blocks/CallToAction/Component'
-import { CarouselBlock } from '@/blocks/Carousel/Component'
-import { ContentBlock } from '@/blocks/Content/Component'
-import { FormBlock } from '@/blocks/Form/Component'
-import { MediaBlock } from '@/blocks/MediaBlock/Component'
-import { ThreeItemGridBlock } from '@/blocks/ThreeItemGrid/Component'
-import { toKebabCase } from '@/utilities/toKebabCase'
-import React, { Fragment } from 'react'
+import { ArchiveBlock } from "@/blocks/ArchiveBlock/Component"
+import { BannerBlock } from "@/blocks/Banner/Component"
+import { CallToActionBlock } from "@/blocks/CallToAction/Component"
+import { CarouselBlock } from "@/blocks/Carousel/Component"
+import { ContentBlock } from "@/blocks/Content/Component"
+import { FormBlock } from "@/blocks/Form/Component"
+import { MediaBlock } from "@/blocks/MediaBlock/Component"
+import { ThreeItemGridBlock } from "@/blocks/ThreeItemGrid/Component"
+import { toKebabCase } from "@/utilities/toKebabCase"
+import React, { Fragment } from "react"
 
-import type { Page } from '../payload-types'
+import type { Page } from "../payload-types"
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -23,7 +23,7 @@ const blockComponents = {
 }
 
 export const RenderBlocks: React.FC<{
-  blocks: Page['layout'][0][]
+  blocks: Page["layout"][0][]
 }> = (props) => {
   const { blocks } = props
 
@@ -41,8 +41,7 @@ export const RenderBlocks: React.FC<{
             if (Block) {
               return (
                 <div className="my-16" key={index}>
-                  {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
-                  {/* @ts-ignore - weird type mismatch here */}
+                  {/* @ts-expect-error -- each component takes its own block's props, and TypeScript can't tie the two */}
                   <Block id={toKebabCase(blockName!)} {...block} />
                 </div>
               )

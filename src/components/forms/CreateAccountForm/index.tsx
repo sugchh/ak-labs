@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import { FormError } from '@/components/forms/FormError'
-import { FormItem } from '@/components/forms/FormItem'
-import { Message } from '@/components/Message'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { useAuth } from '@/providers/Auth'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { getSafeRedirect } from 'payload/shared'
-import React, { useCallback, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { FormError } from "@/components/forms/FormError"
+import { FormItem } from "@/components/forms/FormItem"
+import { Message } from "@/components/Message"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useAuth } from "@/providers/Auth"
+import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
+import { getSafeRedirect } from "payload/shared"
+import React, { useCallback, useRef, useState } from "react"
+import { useForm } from "react-hook-form"
 
 type FormData = {
   email: string
@@ -21,7 +21,7 @@ type FormData = {
 
 export const CreateAccountForm: React.FC = () => {
   const searchParams = useSearchParams()
-  const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ''
+  const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ""
   const { login } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -35,27 +35,27 @@ export const CreateAccountForm: React.FC = () => {
   } = useForm<FormData>()
 
   const password = useRef({})
-  password.current = watch('password', '')
+  password.current = watch("password", "")
 
   const onSubmit = useCallback(
     async (data: FormData) => {
       const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users`, {
         body: JSON.stringify(data),
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        method: 'POST',
+        method: "POST",
       })
 
       if (!response.ok) {
-        const message = response.statusText || 'There was an error creating the account.'
+        const message = response.statusText || "There was an error creating the account."
         setError(message)
         return
       }
 
       const redirect = getSafeRedirect({
-        fallbackTo: `/account?success=${encodeURIComponent('Account created successfully')}`,
-        redirectTo: searchParams.get('redirect') ?? '',
+        fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
+        redirectTo: searchParams.get("redirect") ?? "",
       })
 
       const timer = setTimeout(() => {
@@ -68,10 +68,10 @@ export const CreateAccountForm: React.FC = () => {
         router.push(redirect)
       } catch (_) {
         clearTimeout(timer)
-        setError('There was an error with the credentials provided. Please try again.')
+        setError("There was an error with the credentials provided. Please try again.")
       }
     },
-    [login, router, searchParams],
+    [login, router, searchParams]
   )
 
   return (
@@ -92,7 +92,7 @@ export const CreateAccountForm: React.FC = () => {
           </Label>
           <Input
             id="email"
-            {...register('email', { required: 'Email is required.' })}
+            {...register("email", { required: "Email is required." })}
             type="email"
           />
           {errors.email && <FormError message={errors.email.message} />}
@@ -104,7 +104,7 @@ export const CreateAccountForm: React.FC = () => {
           </Label>
           <Input
             id="password"
-            {...register('password', { required: 'Password is required.' })}
+            {...register("password", { required: "Password is required." })}
             type="password"
           />
           {errors.password && <FormError message={errors.password.message} />}
@@ -116,9 +116,9 @@ export const CreateAccountForm: React.FC = () => {
           </Label>
           <Input
             id="passwordConfirm"
-            {...register('passwordConfirm', {
-              required: 'Please confirm your password.',
-              validate: (value) => value === password.current || 'The passwords do not match',
+            {...register("passwordConfirm", {
+              required: "Please confirm your password.",
+              validate: (value) => value === password.current || "The passwords do not match",
             })}
             type="password"
           />
@@ -126,12 +126,12 @@ export const CreateAccountForm: React.FC = () => {
         </FormItem>
       </div>
       <Button disabled={loading} type="submit" variant="default">
-        {loading ? 'Processing' : 'Create Account'}
+        {loading ? "Processing" : "Create Account"}
       </Button>
 
       <div className="prose dark:prose-invert mt-8">
         <p>
-          {'Already have an account? '}
+          {"Already have an account? "}
           <Link href={`/login${allParams}`}>Login</Link>
         </p>
       </div>

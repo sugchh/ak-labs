@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useTheme } from '@/providers/Theme'
-import { Toaster } from 'sonner'
+import { useTheme } from "@/providers/Theme"
+import { Toaster } from "sonner"
 
 export const SonnerProvider = ({ children }: { children?: React.ReactNode }) => {
   const { theme } = useTheme()
@@ -10,7 +10,7 @@ export const SonnerProvider = ({ children }: { children?: React.ReactNode }) => 
     <>
       {children}
 
-      <Toaster richColors position="bottom-left" theme={theme || 'light'} />
+      <Toaster richColors position="bottom-left" theme={theme || "light"} />
     </>
   )
 }

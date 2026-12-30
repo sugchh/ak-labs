@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button'
-import clsx from 'clsx'
-import { ShoppingCart } from 'lucide-react'
-import React from 'react'
+import { Button } from "@/components/ui/button"
+import clsx from "clsx"
+import { ShoppingCart } from "lucide-react"
+import React from "react"
 
 export function OpenCartButton({
   className,

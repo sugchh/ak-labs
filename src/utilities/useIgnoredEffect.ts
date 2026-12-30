@@ -1,5 +1,5 @@
-'use client'
-import { useEffect, useRef } from 'react'
+"use client"
+import { useEffect, useRef } from "react"
 
 /**
  * useIgnoredEffect
@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react'
 export function useIgnoredEffect(
   effect: () => void | (() => void),
   triggerDeps: any[],
-  ignoredDeps: any[],
+  ignoredDeps: any[]
 ) {
   const ignoredDepsRef = useRef(ignoredDeps)
 

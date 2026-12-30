@@ -1,12 +1,12 @@
-'use client'
+"use client"
 
-import { Button } from '@/components/ui/button'
-import type { Product } from '@/payload-types'
+import { Button } from "@/components/ui/button"
+import type { Product } from "@/payload-types"
 
-import { createUrl } from '@/utilities/createUrl'
-import clsx from 'clsx'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import React from 'react'
+import { createUrl } from "@/utilities/createUrl"
+import clsx from "clsx"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import React from "react"
 
 export function VariantSelector({ product }: { product: Product }) {
   const router = useRouter()
@@ -21,7 +21,7 @@ export function VariantSelector({ product }: { product: Product }) {
   }
 
   return variantTypes?.map((type) => {
-    if (!type || typeof type !== 'object') {
+    if (!type || typeof type !== "object") {
       return <></>
     }
 
@@ -37,7 +37,7 @@ export function VariantSelector({ product }: { product: Product }) {
         <dd className="flex flex-wrap gap-3">
           <React.Fragment>
             {options?.map((option) => {
-              if (!option || typeof option !== 'object') {
+              if (!option || typeof option !== "object") {
                 return <></>
               }
 
@@ -48,8 +48,8 @@ export function VariantSelector({ product }: { product: Product }) {
               const optionSearchParams = new URLSearchParams(searchParams.toString())
 
               // Remove image and variant ID from this search params so we can loop over it safely.
-              optionSearchParams.delete('variant')
-              optionSearchParams.delete('image')
+              optionSearchParams.delete("variant")
+              optionSearchParams.delete("image")
 
               // Update the option params using the current option to reflect how the url *would* change,
               // if the option was clicked.
@@ -62,13 +62,13 @@ export function VariantSelector({ product }: { product: Product }) {
               // Find a matching variant
               if (variants) {
                 const matchingVariant = variants
-                  .filter((variant) => typeof variant === 'object')
+                  .filter((variant) => typeof variant === "object")
                   .find((variant) => {
                     if (!variant.options || !Array.isArray(variant.options)) return false
 
                     // Check if all variant options match the current options in the URL
                     return variant.options.every((variantOption) => {
-                      if (typeof variantOption !== 'object')
+                      if (typeof variantOption !== "object")
                         return currentOptions.includes(String(variantOption))
 
                       return currentOptions.includes(String(variantOption.id))
@@ -77,7 +77,7 @@ export function VariantSelector({ product }: { product: Product }) {
 
                 if (matchingVariant) {
                   // If we found a matching variant, set the variant ID in the search params.
-                  optionSearchParams.set('variant', String(matchingVariant.id))
+                  optionSearchParams.set("variant", String(matchingVariant.id))
 
                   if (matchingVariant.inventory && matchingVariant.inventory > 0) {
                     isAvailableForSale = true
@@ -96,10 +96,10 @@ export function VariantSelector({ product }: { product: Product }) {
 
               return (
                 <Button
-                  variant={'ghost'}
+                  variant={"ghost"}
                   aria-disabled={!isAvailableForSale}
-                  className={clsx('px-2', {
-                    'bg-primary/5 text-primary': isActive,
+                  className={clsx("px-2", {
+                    "bg-primary/5 text-primary": isActive,
                   })}
                   disabled={!isAvailableForSale}
                   key={option.id}
@@ -108,7 +108,7 @@ export function VariantSelector({ product }: { product: Product }) {
                       scroll: false,
                     })
                   }}
-                  title={`${option.label} ${!isAvailableForSale ? ' (Out of Stock)' : ''}`}
+                  title={`${option.label} ${!isAvailableForSale ? " (Out of Stock)" : ""}`}
                 >
                   {option.label}
                 </Button>

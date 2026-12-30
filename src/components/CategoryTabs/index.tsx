@@ -1,15 +1,15 @@
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import clsx from 'clsx'
-import React, { Suspense } from 'react'
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import clsx from "clsx"
+import React, { Suspense } from "react"
 
-import { Item } from './Item'
+import { Item } from "./Item"
 
 async function List() {
   const payload = await getPayload({ config: configPromise })
   const categoriesData = await payload.find({
-    collection: 'categories',
-    sort: 'title',
+    collection: "categories",
+    sort: "title",
     select: {
       title: true,
       slug: true,
@@ -39,9 +39,9 @@ async function List() {
   )
 }
 
-const skeleton = 'mb-3 h-4 w-5/6 animate-pulse rounded'
-const activeAndTitles = 'bg-neutral-800 dark:bg-neutral-300'
-const items = 'bg-neutral-400 dark:bg-neutral-700'
+const skeleton = "mb-3 h-4 w-5/6 animate-pulse rounded"
+const activeAndTitles = "bg-neutral-800 dark:bg-neutral-300"
+const items = "bg-neutral-400 dark:bg-neutral-700"
 
 export function CategoryTabs() {
   return (

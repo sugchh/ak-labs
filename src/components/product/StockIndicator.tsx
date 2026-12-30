@@ -1,7 +1,7 @@
-'use client'
-import { Product, Variant } from '@/payload-types'
-import { useSearchParams } from 'next/navigation'
-import { useMemo } from 'react'
+"use client"
+import { Product, Variant } from "@/payload-types"
+import { useSearchParams } from "next/navigation"
+import { useMemo } from "react"
 
 type Props = {
   product: Product
@@ -14,15 +14,15 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
 
   const selectedVariant = useMemo<Variant | undefined>(() => {
     if (product.enableVariants && variants.length) {
-      const variantId = searchParams.get('variant')
+      const variantId = searchParams.get("variant")
       const validVariant = variants.find((variant) => {
-        if (typeof variant === 'object') {
+        if (typeof variant === "object") {
           return String(variant.id) === variantId
         }
         return String(variant) === variantId
       })
 
-      if (validVariant && typeof validVariant === 'object') {
+      if (validVariant && typeof validVariant === "object") {
         return validVariant
       }
     }

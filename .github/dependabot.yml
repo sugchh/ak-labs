@@ -1,0 +1,39 @@
+# Dependabot proposes updates in a few grouped pull requests (DEV-17). Each one runs the same check as
+# any other pull request, and the store owner merges it.
+version: 2
+updates:
+  # npm is Dependabot's name for pnpm too. Payload's packages move together. A major version needs
+  # reading, so Dependabot leaves majors to the store owner.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      payload:
+        patterns: ["payload", "@payloadcms/*"]
+      others:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+
+  # The workflows' actions, each pinned to a commit. Dependabot's alerts don't cover an action pinned
+  # that way, so these pull requests are how a pin gets its fixes.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

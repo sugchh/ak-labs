@@ -1,10 +1,10 @@
-import { cn } from '@/utilities/cn'
-import React from 'react'
-import { RichText } from '@/components/RichText'
-import type { DefaultDocumentIDType } from 'payload'
-import type { ContentBlock as ContentBlockProps } from '@/payload-types'
+import { cn } from "@/utilities/cn"
+import React from "react"
+import { RichText } from "@/components/RichText"
+import type { DefaultDocumentIDType } from "payload"
+import type { ContentBlock as ContentBlockProps } from "@/payload-types"
 
-import { CMSLink } from '../../components/Link'
+import { CMSLink } from "../../components/Link"
 
 export const ContentBlock: React.FC<
   ContentBlockProps & {
@@ -15,10 +15,10 @@ export const ContentBlock: React.FC<
   const { columns } = props
 
   const colsSpanClasses = {
-    full: '12',
-    half: '6',
-    oneThird: '4',
-    twoThirds: '8',
+    full: "12",
+    half: "6",
+    oneThird: "4",
+    twoThirds: "8",
   }
 
   return (
@@ -32,7 +32,7 @@ export const ContentBlock: React.FC<
             return (
               <div
                 className={cn(`col-span-4 lg:col-span-${colsSpanClasses[size!]}`, {
-                  'md:col-span-2': size !== 'full',
+                  "md:col-span-2": size !== "full",
                 })}
                 key={index}
               >

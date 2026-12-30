@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { Price } from '@/components/Price'
+import { Price } from "@/components/Price"
 import {
   Sheet,
   SheetContent,
@@ -8,20 +8,20 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@/components/ui/sheet'
-import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import { ShoppingCart } from 'lucide-react'
-import Image from 'next/image'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import React, { useEffect, useMemo, useState } from 'react'
+} from "@/components/ui/sheet"
+import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
+import { ShoppingCart } from "lucide-react"
+import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import React, { useEffect, useMemo, useState } from "react"
 
-import { DeleteItemButton } from './DeleteItemButton'
-import { EditItemQuantityButton } from './EditItemQuantityButton'
-import { OpenCartButton } from './OpenCart'
-import { Button } from '@/components/ui/button'
-import type { CartItem } from '@/components/Cart'
-import type { Product } from '@/payload-types'
+import { DeleteItemButton } from "./DeleteItemButton"
+import { EditItemQuantityButton } from "./EditItemQuantityButton"
+import { OpenCartButton } from "./OpenCart"
+import { Button } from "@/components/ui/button"
+import type { CartItem } from "@/components/Cart"
+import type { Product } from "@/payload-types"
 
 export function CartModal() {
   const { cart } = useCart()
@@ -65,23 +65,23 @@ export function CartModal() {
                   const product = item.product
                   const variant = item.variant
 
-                  if (typeof product !== 'object' || !item || !product || !product.slug)
+                  if (typeof product !== "object" || !item || !product || !product.slug)
                     return <React.Fragment key={i} />
 
                   const metaImage =
-                    product.meta?.image && typeof product.meta?.image === 'object'
+                    product.meta?.image && typeof product.meta?.image === "object"
                       ? product.meta.image
                       : undefined
 
                   const firstGalleryImage =
-                    typeof product.gallery?.[0]?.image === 'object'
+                    typeof product.gallery?.[0]?.image === "object"
                       ? product.gallery?.[0]?.image
                       : undefined
 
                   let image = firstGalleryImage || metaImage
                   let price = product.priceInUSD
 
-                  const isVariant = Boolean(variant) && typeof variant === 'object'
+                  const isVariant = Boolean(variant) && typeof variant === "object"
 
                   if (isVariant) {
                     price = variant?.priceInUSD
@@ -89,19 +89,19 @@ export function CartModal() {
                     const imageVariant = product.gallery?.find((item) => {
                       if (!item.variantOption) return false
                       const variantOptionID =
-                        typeof item.variantOption === 'object'
+                        typeof item.variantOption === "object"
                           ? item.variantOption.id
                           : item.variantOption
 
                       const hasMatch = variant?.options?.some((option) => {
-                        if (typeof option === 'object') return option.id === variantOptionID
+                        if (typeof option === "object") return option.id === variantOptionID
                         else return option === variantOptionID
                       })
 
                       return hasMatch
                     })
 
-                    if (imageVariant && typeof imageVariant.image === 'object') {
+                    if (imageVariant && typeof imageVariant.image === "object") {
                       image = imageVariant.image
                     }
                   }
@@ -119,7 +119,7 @@ export function CartModal() {
                           <div className="relative h-16 w-16 cursor-pointer overflow-hidden rounded-md border border-neutral-300 bg-neutral-300 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800">
                             {image?.url && (
                               <Image
-                                alt={image?.alt || product?.title || ''}
+                                alt={image?.alt || product?.title || ""}
                                 className="h-full w-full object-cover"
                                 height={94}
                                 src={image.url}
@@ -134,16 +134,16 @@ export function CartModal() {
                               <p className="text-sm text-neutral-500 dark:text-neutral-400 capitalize">
                                 {variant.options
                                   ?.map((option) => {
-                                    if (typeof option === 'object') return option.label
+                                    if (typeof option === "object") return option.label
                                     return null
                                   })
-                                  .join(', ')}
+                                  .join(", ")}
                               </p>
                             ) : null}
                           </div>
                         </Link>
                         <div className="flex h-16 flex-col justify-between">
-                          {typeof price === 'number' && (
+                          {typeof price === "number" && (
                             <Price
                               amount={price}
                               className="flex justify-end space-y-2 text-right text-sm"
@@ -165,7 +165,7 @@ export function CartModal() {
 
               <div className="px-4">
                 <div className="py-4 text-sm text-neutral-500 dark:text-neutral-400">
-                  {typeof cart?.subtotal === 'number' && (
+                  {typeof cart?.subtotal === "number" && (
                     <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 pt-1 dark:border-neutral-700">
                       <p>Total</p>
                       <Price

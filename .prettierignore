@@ -1,17 +1,8 @@
 .vercel
 .next
 pnpm-lock.yaml
+# Written by `payload generate:types` and `payload generate:importmap`, and kept as Payload writes them.
 **/payload-types.ts
-.tmp
-**/.git
-**/.hg
-**/.pnp.*
-**/.svn
-**/.yarn/**
-**/build
-**/dist/**
-**/node_modules
-**/temp
-**/docs/**
-tsconfig.json
-
+src/app/(payload)/admin/importMap.js
+# Other branches, checked out beside this one.
+.claude/worktrees/

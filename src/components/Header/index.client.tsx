@@ -1,16 +1,16 @@
-'use client'
-import { CMSLink } from '@/components/Link'
-import { Cart } from '@/components/Cart'
-import { OpenCartButton } from '@/components/Cart/OpenCart'
-import Link from 'next/link'
-import React, { Suspense } from 'react'
+"use client"
+import { CMSLink } from "@/components/Link"
+import { Cart } from "@/components/Cart"
+import { OpenCartButton } from "@/components/Cart/OpenCart"
+import Link from "next/link"
+import React, { Suspense } from "react"
 
-import { MobileMenu } from './MobileMenu'
-import type { Header } from 'src/payload-types'
+import { MobileMenu } from "./MobileMenu"
+import type { Header } from "src/payload-types"
 
-import { LogoIcon } from '@/components/icons/logo'
-import { usePathname } from 'next/navigation'
-import { cn } from '@/utilities/cn'
+import { LogoIcon } from "@/components/icons/logo"
+import { usePathname } from "next/navigation"
+import { cn } from "@/utilities/cn"
 
 type Props = {
   header: Header
@@ -39,10 +39,10 @@ export function HeaderClient({ header }: Props) {
                   <li key={item.id}>
                     <CMSLink
                       {...item.link}
-                      size={'clear'}
-                      className={cn('relative navLink', {
+                      size={"clear"}
+                      className={cn("relative navLink", {
                         active:
-                          item.link.url && item.link.url !== '/'
+                          item.link.url && item.link.url !== "/"
                             ? pathname.includes(item.link.url)
                             : false,
                       })}

@@ -1,0 +1,183 @@
+# The check on every pull request into main, a draft too (docs/spec, step 0). GitHub's ruleset lets a
+# pull request merge only when the job named check is green. Each job runs the command you run on your
+# Mac. The slow jobs, on Postgres, in the browser and for speed, join between quick and check.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  # Which slow jobs the pull request's files can reach, and the audit. Every other job waits for this
+  # one, so none installs a package before the audit passes.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.scope.outputs.tests }}
+      speed: ${{ steps.scope.outputs.speed }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Two commits deep: GitHub's merge of the branch into main, and the main it merged into,
+          # so the Scope step can list what the pull request changes.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # It runs main's copy of the script, before any of the pull request's code, so a change can't
+      # choose its own jobs. A job runs unless the scope says false, so a missing output, as on a
+      # main that has no script yet, runs it.
+      - name: Scope
+        id: scope
+        run: |
+          git show HEAD^1:scripts/ci-scope.mjs > "$RUNNER_TEMP/ci-scope.mjs" || exit 0
+          node "$RUNNER_TEMP/ci-scope.mjs"
+
+      # A high or critical advisory stops the check (DEV-12). It reads the lockfile alone, with main's
+      # copy of the script, and the pull request's own while main has none.
+      - name: Audit
+        run: |
+          audit="$RUNNER_TEMP/check-audit.mjs"
+          git show HEAD^1:scripts/check-audit.mjs > "$audit" 2> /dev/null ||
+            cp scripts/check-audit.mjs "$audit"
+          node "$audit"
+
+  # Format, skips, whether each test file's cases can be read, types, lint, unit tests, the build and
+  # the weight of each page's script. Before them, what needs no package: the pull request's commits,
+  # its old test cases, and the shell scripts and workflows.
+  quick:
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every commit, so the Commits step can read each one of the pull request.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # Each commit's subject, and any key or environment file in it (DEV-25): --no-verify skips the
+      # hooks on a Mac, and a key that a later commit removes is still in the history. It runs main's
+      # copy of the rules, so a pull request can't loosen its own check, and its own copy while main
+      # has none.
+      - name: Commits
+        run: |
+          rules="$RUNNER_TEMP/check-commits.mjs"
+          git show HEAD^1:scripts/check-commits.mjs > "$rules" 2> /dev/null ||
+            cp scripts/check-commits.mjs "$rules"
+          node "$rules" HEAD^1 HEAD^2
+
+      # The old test cases that the pull request changes or removes, on the run's summary, for a
+      # reviewer to judge (CODING_STANDARDS.md): a changed case passes, and a test file that can't be
+      # read fails the job. It runs main's copy of the reader, as the step above does, so a pull
+      # request can't keep a case off its own list. A name in the list is main's, but a moved file's
+      # path is the pull request's own words. So the list goes to the summary alone, four spaces in,
+      # where Markdown shows a line as it is, and never to the log, where the runner obeys a line that
+      # reads as a command.
+      - name: Old test cases
+        run: |
+          cases="$RUNNER_TEMP/changed-cases"
+          git show HEAD^1:scripts/changed-cases.mjs > "$cases.mjs" 2> /dev/null ||
+            cp scripts/changed-cases.mjs "$cases.mjs"
+          status=0
+          node "$cases.mjs" HEAD^1 > "$cases.txt" 2> "$cases.unread" || status=$?
+          as_code() { tr '\r' ' ' < "$1" | sed 's/^/    /'; }
+          {
+            printf '## Old test cases that this pull request changes\n\n'
+            as_code "$cases.txt"
+            if [ "$status" != 0 ]; then
+              printf '\n### Not read\n\n'
+              as_code "$cases.unread"
+            elif [ ! -s "$cases.txt" ]; then
+              echo "It changes and removes none."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" != 0 ]; then
+            echo "::error::Not every old test case could be read. The run's summary says which file, and why."
+          fi
+          exit "$status"
+
+      # Every shell script, read by the shellcheck that GitHub's Ubuntu image holds, for every finding
+      # but style. scripts/ci-lint.test.mjs holds the list to every shell script in the repo.
+      - name: Shellcheck
+        env:
+          SHELLCHECK_OPTS: --severity=info
+        run: |
+          shellcheck --version
+          shellcheck .githooks/* scripts/*.sh
+
+      # The workflows, read by actionlint, which hands each step's script to the shellcheck above with
+      # the same settings. Its release is pinned by version, and checked by its SHA-256 before it runs.
+      - name: Actionlint
+        env:
+          ACTIONLINT: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          SHELLCHECK_OPTS: --severity=info
+        run: |
+          tarball="actionlint_${ACTIONLINT}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT/$tarball"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$tarball" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Check
+        run: pnpm check
+
+  # The one result, which the ruleset asks for. It runs always, after a cancel too, and reads red
+  # unless the scope and the quick check passed and every other job passed or was skipped: GitHub
+  # counts a skipped job as a pass, so a run cancelled before this job ran must not end skipped.
+  # It holds no step that could hang, which is why GitHub's docs warn against always() elsewhere.
+  check:
+    needs: [scope, quick]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed, or the scope skipped it
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          QUICK: ${{ needs.quick.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "scope $SCOPE, quick $QUICK, every job: $RESULTS"
+          [ "$SCOPE" = success ] && [ "$QUICK" = success ] || exit 1
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

@@ -1,13 +1,13 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next"
 
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import { headers as getHeaders } from 'next/headers.js'
-import configPromise from '@payload-config'
-import { Order } from '@/payload-types'
-import { getPayload } from 'payload'
-import { redirect } from 'next/navigation'
-import { AddressListing } from '@/components/addresses/AddressListing'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
+import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
+import { headers as getHeaders } from "next/headers.js"
+import configPromise from "@payload-config"
+import { Order } from "@/payload-types"
+import { getPayload } from "payload"
+import { redirect } from "next/navigation"
+import { AddressListing } from "@/components/addresses/AddressListing"
+import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 
 export default async function AddressesPage() {
   const headers = await getHeaders()
@@ -18,13 +18,13 @@ export default async function AddressesPage() {
 
   if (!user) {
     redirect(
-      `/login?warning=${encodeURIComponent('Please login to access your account settings.')}`,
+      `/login?warning=${encodeURIComponent("Please login to access your account settings.")}`
     )
   }
 
   try {
     const ordersResult = await payload.find({
-      collection: 'orders',
+      collection: "orders",
       limit: 5,
       user,
       overrideAccess: false,
@@ -60,10 +60,10 @@ export default async function AddressesPage() {
 }
 
 export const metadata: Metadata = {
-  description: 'Manage your addresses.',
+  description: "Manage your addresses.",
   openGraph: mergeOpenGraph({
-    title: 'Addresses',
-    url: '/account/addresses',
+    title: "Addresses",
+    url: "/account/addresses",
   }),
-  title: 'Addresses',
+  title: "Addresses",
 }

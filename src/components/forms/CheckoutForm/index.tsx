@@ -1,12 +1,12 @@
-'use client'
+"use client"
 
-import { Message } from '@/components/Message'
-import { Button } from '@/components/ui/button'
-import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
-import { useRouter } from 'next/navigation'
-import React, { useCallback, FormEvent } from 'react'
-import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
-import { Address } from '@/payload-types'
+import { Message } from "@/components/Message"
+import { Button } from "@/components/ui/button"
+import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
+import { useRouter } from "next/navigation"
+import React, { useCallback } from "react"
+import { useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
+import { Address } from "@/payload-types"
 
 type Props = {
   customerEmail?: string
@@ -29,14 +29,14 @@ export const CheckoutForm: React.FC<Props> = ({
   const { confirmOrder } = usePayments()
 
   const handleSubmit = useCallback(
-    async (e: FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault()
       setIsLoading(true)
       setProcessingPayment(true)
 
       if (stripe && elements) {
         try {
-          const returnUrl = `${process.env.NEXT_PUBLIC_SERVER_URL}/checkout/confirm-order${customerEmail ? `?email=${customerEmail}` : ''}`
+          const returnUrl = `${process.env.NEXT_PUBLIC_SERVER_URL}/checkout/confirm-order${customerEmail ? `?email=${customerEmail}` : ""}`
 
           const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
             confirmParams: {
@@ -57,12 +57,12 @@ export const CheckoutForm: React.FC<Props> = ({
               },
             },
             elements,
-            redirect: 'if_required',
+            redirect: "if_required",
           })
 
-          if (paymentIntent && paymentIntent.status === 'succeeded') {
+          if (paymentIntent && paymentIntent.status === "succeeded") {
             try {
-              const confirmResult = await confirmOrder('stripe', {
+              const confirmResult = await confirmOrder("stripe", {
                 additionalData: {
                   paymentIntentID: paymentIntent.id,
                   ...(customerEmail ? { customerEmail } : {}),
@@ -71,23 +71,23 @@ export const CheckoutForm: React.FC<Props> = ({
 
               if (
                 confirmResult &&
-                typeof confirmResult === 'object' &&
-                'orderID' in confirmResult &&
+                typeof confirmResult === "object" &&
+                "orderID" in confirmResult &&
                 confirmResult.orderID
               ) {
                 const accessToken =
-                  'accessToken' in confirmResult ? (confirmResult.accessToken as string) : ''
+                  "accessToken" in confirmResult ? (confirmResult.accessToken as string) : ""
                 const queryParams = new URLSearchParams()
 
                 if (customerEmail) {
-                  queryParams.set('email', customerEmail)
+                  queryParams.set("email", customerEmail)
                 }
                 if (accessToken) {
-                  queryParams.set('accessToken', accessToken)
+                  queryParams.set("accessToken", accessToken)
                 }
 
                 const queryString = queryParams.toString()
-                const redirectUrl = `/orders/${confirmResult.orderID}${queryString ? `?${queryString}` : ''}`
+                const redirectUrl = `/orders/${confirmResult.orderID}${queryString ? `?${queryString}` : ""}`
 
                 // Clear the cart after successful payment
                 clearCart()
@@ -97,7 +97,7 @@ export const CheckoutForm: React.FC<Props> = ({
               }
             } catch (err) {
               console.log({ err })
-              const msg = err instanceof Error ? err.message : 'Something went wrong.'
+              const msg = err instanceof Error ? err.message : "Something went wrong."
               setError(`Error while confirming order: ${msg}`)
               setIsLoading(false)
             }
@@ -107,7 +107,7 @@ export const CheckoutForm: React.FC<Props> = ({
             setIsLoading(false)
           }
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Something went wrong.'
+          const msg = err instanceof Error ? err.message : "Something went wrong."
           setError(`Error while submitting payment: ${msg}`)
           setIsLoading(false)
           setProcessingPayment(false)
@@ -129,7 +129,7 @@ export const CheckoutForm: React.FC<Props> = ({
       confirmOrder,
       clearCart,
       router,
-    ],
+    ]
   )
 
   return (
@@ -138,7 +138,7 @@ export const CheckoutForm: React.FC<Props> = ({
       <PaymentElement />
       <div className="mt-8 flex gap-4">
         <Button disabled={!stripe || isLoading} type="submit" variant="default">
-          {isLoading ? 'Loading...' : 'Pay now'}
+          {isLoading ? "Loading..." : "Pay now"}
         </Button>
       </div>
     </form>

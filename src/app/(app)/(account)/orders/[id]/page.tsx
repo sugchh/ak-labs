@@ -1,21 +1,21 @@
-import type { Order } from '@/payload-types'
-import type { Metadata } from 'next'
+import type { Order } from "@/payload-types"
+import type { Metadata } from "next"
 
-import { Price } from '@/components/Price'
-import { Button } from '@/components/ui/button'
-import { formatDateTime } from '@/utilities/formatDateTime'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { ChevronLeftIcon } from 'lucide-react'
-import { ProductItem } from '@/components/ProductItem'
-import { headers as getHeaders } from 'next/headers.js'
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import { OrderStatus } from '@/components/OrderStatus'
-import { AddressItem } from '@/components/addresses/AddressItem'
+import { Price } from "@/components/Price"
+import { Button } from "@/components/ui/button"
+import { formatDateTime } from "@/utilities/formatDateTime"
+import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ChevronLeftIcon } from "lucide-react"
+import { ProductItem } from "@/components/ProductItem"
+import { headers as getHeaders } from "next/headers.js"
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import { OrderStatus } from "@/components/OrderStatus"
+import { AddressItem } from "@/components/addresses/AddressItem"
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic"
 
 type PageProps = {
   params: Promise<{ id: string }>
@@ -28,7 +28,7 @@ export default async function Order({ params, searchParams }: PageProps) {
   const { user } = await payload.auth({ headers })
 
   const { id } = await params
-  const { email = '', accessToken = '' } = await searchParams
+  const { email = "", accessToken = "" } = await searchParams
 
   let order: Order | null = null
 
@@ -36,7 +36,7 @@ export default async function Order({ params, searchParams }: PageProps) {
     const {
       docs: [orderResult],
     } = await payload.find({
-      collection: 'orders',
+      collection: "orders",
       user,
       overrideAccess: !Boolean(user),
       depth: 2,
@@ -97,7 +97,7 @@ export default async function Order({ params, searchParams }: PageProps) {
       user &&
       orderResult &&
       orderResult.customer &&
-      (typeof orderResult.customer === 'object'
+      (typeof orderResult.customer === "object"
         ? orderResult.customer.id
         : orderResult.customer) === user.id
 
@@ -139,7 +139,7 @@ export default async function Order({ params, searchParams }: PageProps) {
             <p className="font-mono uppercase text-primary/50 mb-1 text-sm">Order Date</p>
             <p className="text-lg">
               <time dateTime={order.createdAt}>
-                {formatDateTime({ date: order.createdAt, format: 'MMMM dd, yyyy' })}
+                {formatDateTime({ date: order.createdAt, format: "MMMM dd, yyyy" })}
               </time>
             </p>
           </div>
@@ -162,16 +162,16 @@ export default async function Order({ params, searchParams }: PageProps) {
             <h2 className="font-mono text-primary/50 mb-4 uppercase text-sm">Items</h2>
             <ul className="flex flex-col gap-6">
               {order.items?.map((item, index) => {
-                if (typeof item.product === 'string') {
+                if (typeof item.product === "string") {
                   return null
                 }
 
-                if (!item.product || typeof item.product !== 'object') {
+                if (!item.product || typeof item.product !== "object") {
                   return <div key={index}>This item is no longer available.</div>
                 }
 
                 const variant =
-                  item.variant && typeof item.variant === 'object' ? item.variant : undefined
+                  item.variant && typeof item.variant === "object" ? item.variant : undefined
 
                 return (
                   <li key={item.id}>

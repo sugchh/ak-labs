@@ -1,11 +1,11 @@
-import type { StaticImageData } from 'next/image'
+import type { StaticImageData } from "next/image"
 
-import { cn } from '@/utilities/cn'
-import React from 'react'
-import { RichText } from '@/components/RichText'
-import type { MediaBlock as MediaBlockProps } from '@/payload-types'
+import { cn } from "@/utilities/cn"
+import React from "react"
+import { RichText } from "@/components/RichText"
+import type { MediaBlock as MediaBlockProps } from "@/payload-types"
 
-import { Media } from '../../components/Media'
+import { Media } from "../../components/Media"
 
 export const MediaBlock: React.FC<
   MediaBlockProps & {
@@ -30,31 +30,31 @@ export const MediaBlock: React.FC<
   } = props
 
   let caption
-  if (media && typeof media === 'object') caption = media.caption
+  if (media && typeof media === "object") caption = media.caption
 
   return (
     <div
       className={cn(
-        '',
+        "",
         {
           container: enableGutter,
         },
-        className,
+        className
       )}
     >
       <Media
-        imgClassName={cn('border border-border rounded-[0.8rem]', imgClassName)}
+        imgClassName={cn("border border-border rounded-[0.8rem]", imgClassName)}
         resource={media}
         src={staticImage}
       />
       {caption && (
         <div
           className={cn(
-            'mt-6',
+            "mt-6",
             {
               container: !disableInnerContainer,
             },
-            captionClassName,
+            captionClassName
           )}
         >
           <RichText data={caption} enableGutter={false} />

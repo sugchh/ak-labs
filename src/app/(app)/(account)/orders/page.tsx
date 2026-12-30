@@ -1,13 +1,13 @@
-import type { Order } from '@/payload-types'
-import type { Metadata } from 'next'
+import type { Order } from "@/payload-types"
+import type { Metadata } from "next"
 
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 
-import { OrderItem } from '@/components/OrderItem'
-import { headers as getHeaders } from 'next/headers'
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import { redirect } from 'next/navigation'
+import { OrderItem } from "@/components/OrderItem"
+import { headers as getHeaders } from "next/headers"
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import { redirect } from "next/navigation"
 
 export default async function Orders() {
   const headers = await getHeaders()
@@ -17,12 +17,12 @@ export default async function Orders() {
   let orders: Order[] | null = null
 
   if (!user) {
-    redirect(`/login?warning=${encodeURIComponent('Please login to access your orders.')}`)
+    redirect(`/login?warning=${encodeURIComponent("Please login to access your orders.")}`)
   }
 
   try {
     const ordersResult = await payload.find({
-      collection: 'orders',
+      collection: "orders",
       limit: 0,
       pagination: false,
       user,
@@ -60,10 +60,10 @@ export default async function Orders() {
 }
 
 export const metadata: Metadata = {
-  description: 'Your orders.',
+  description: "Your orders.",
   openGraph: mergeOpenGraph({
-    title: 'Orders',
-    url: '/orders',
+    title: "Orders",
+    url: "/orders",
   }),
-  title: 'Orders',
+  title: "Orders",
 }

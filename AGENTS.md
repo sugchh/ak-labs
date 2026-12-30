@@ -2,6 +2,32 @@
 
 Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 
+## Read first
+
+- `CONSTRAINTS.md` is the bar for every pull request. Meet it as written. When a change can't, say so and stop.
+- `CODING_STANDARDS.md` holds the judgement rules: code keeps to them, and a review applies them.
+- `docs/spec/README.md`, then the file of the step you build.
+
+## Checks
+
+- `pnpm install` switches the git hooks on: the first install copies them from `.githooks` into git's own folder. After a hook changes, run `pnpm run prepare`, since pnpm skips it when no package is new.
+- `pnpm check` is what the check on GitHub runs: format, skips, types, lint, unit tests, the build and the weight of each page's script. It needs no database and no `.env`.
+- A change reaches `main` through a pull request. The hooks and GitHub refuse a push to `main`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

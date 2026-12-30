@@ -1,14 +1,14 @@
-'use client'
-import type { Product, Variant } from '@/payload-types'
+"use client"
+import type { Product, Variant } from "@/payload-types"
 
-import { RichText } from '@/components/RichText'
-import { AddToCart } from '@/components/Cart/AddToCart'
-import { Price } from '@/components/Price'
-import React, { Suspense } from 'react'
+import { RichText } from "@/components/RichText"
+import { AddToCart } from "@/components/Cart/AddToCart"
+import { Price } from "@/components/Price"
+import React, { Suspense } from "react"
 
-import { VariantSelector } from './VariantSelector'
-import { useCurrency } from '@payloadcms/plugin-ecommerce/client/react'
-import { StockIndicator } from '@/components/product/StockIndicator'
+import { VariantSelector } from "./VariantSelector"
+import { useCurrency } from "@payloadcms/plugin-ecommerce/client/react"
+import { StockIndicator } from "@/components/product/StockIndicator"
 
 export function ProductDescription({ product }: { product: Product }) {
   const { currency } = useCurrency()
@@ -21,15 +21,15 @@ export function ProductDescription({ product }: { product: Product }) {
   if (hasVariants) {
     const priceField = `priceIn${currency.code}` as keyof Variant
     const variantsOrderedByPrice = product.variants?.docs
-      ?.filter((variant) => variant && typeof variant === 'object')
+      ?.filter((variant) => variant && typeof variant === "object")
       .sort((a, b) => {
         if (
-          typeof a === 'object' &&
-          typeof b === 'object' &&
+          typeof a === "object" &&
+          typeof b === "object" &&
           priceField in a &&
           priceField in b &&
-          typeof a[priceField] === 'number' &&
-          typeof b[priceField] === 'number'
+          typeof a[priceField] === "number" &&
+          typeof b[priceField] === "number"
         ) {
           return a[priceField] - b[priceField]
         }
@@ -41,13 +41,13 @@ export function ProductDescription({ product }: { product: Product }) {
     const highestVariant = variantsOrderedByPrice[variantsOrderedByPrice.length - 1][priceField]
     if (
       variantsOrderedByPrice &&
-      typeof lowestVariant === 'number' &&
-      typeof highestVariant === 'number'
+      typeof lowestVariant === "number" &&
+      typeof highestVariant === "number"
     ) {
       lowestAmount = lowestVariant
       highestAmount = highestVariant
     }
-  } else if (product[priceField] && typeof product[priceField] === 'number') {
+  } else if (product[priceField] && typeof product[priceField] === "number") {
     amount = product[priceField]
   }
 
