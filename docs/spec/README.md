@@ -4,7 +4,7 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 
 ## How to read this
 
-- There is one file for each step of the work, in order, from 0 to 17. Step 17 is for later. Whoever builds a step reads this page and that step's file.
+- There is one file for each step of the work, in order, from 0 to 18. Whoever builds a step reads this page and that step's file.
 - **The baseline is the old store's code at commit `a6b73be7`.** Where this spec is silent, this store does what that code does. Where the two differ, this spec wins.
 - Each rule has an ID, such as CHK-6. "Fixes: G130" names a finding in the report: G for a gap or bug, U for a change to the design or its use.
 - [fixes.md](fixes.md) lists every finding with the rules that fix it. The report itself isn't in this repo.
@@ -32,7 +32,8 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 | [14](14-refunds-and-returns.md) | Cancelling, refunds, returns and credit notes | 11, 13 |
 | [15](15-disputes.md) | Disputes, and refunds made at Razorpay | 14 |
 | [16](16-finish.md) | Error reports, the last of the template, and the full comparison | all |
-| [17](17-backups-and-rewind.md) | Later: backups, and going back to any minute of the last 14 days | 16 |
+| [17](17-backups-and-rewind.md) | Backups, and going back to any minute of the last 14 days | 16 |
+| [18](18-going-live.md) | Going live on the server, and removing the old store | 17 |
 
 Before step 10, a small throwaway test holds a product, pays for it and makes the order on Payload. The shop plugin has no stock holds, so the test decides whether to extend its payment steps or replace them. The answer becomes a decision record.
 
@@ -95,6 +96,7 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | A code signs in to any account with that email, one made with Google included. | ACC-30 |
 | A cash order that waits for its call is marked, and never cancelled by itself. | ORD-25 |
 | The admin panel signs out after 12 hours. | CAT-48 |
+| The new store starts beside the old one on the same server, is tried at a private address, and the old one is removed once the new one is live. | LIV-1, LIV-13, LIV-29 |
 | Everyone who can open the admin panel can do everything in it. There are no separate roles, but every change of a price, a count or a Business detail is recorded. | CAT-49 |
 | Four changes to the design itself: the home's three statements side by side, more tiles in the All types sheet, the order's list as wide as its cards, and the smaller account tick. | HOM-6, LST-7, ORD-11, FRM-26 |
 
@@ -117,5 +119,5 @@ Some points in the old issues were weighed and turned down:
 
 ## Not in this build
 
-- **Services left out by decision:** order editing, discount codes, Redis, and going live with its customers' and orders' move, server, tunnel and release workflow. The backups are step 17, and turning them on for a real server belongs to going live.
+- **Services left out by decision:** order editing, discount codes and Redis. Nothing is moved from the old store, by the store owner's choice.
 - **New features the report suggests.** Two small ones are in: facts people buy sarees by (PRD-11), and WhatsApp and Share on a product's page (PRD-22). The rest wait for a decision of their own: reviews from buyers, naming the makers with their consent, "tell me when it's back", gift wrap with a note, and a saved list.

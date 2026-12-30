@@ -1,6 +1,6 @@
 # 17. Backups, and going back to any minute
 
-A later step, after the store itself is finished. The store's database can be taken back to any minute of the last 14 days. It is built and proven in containers on the store owner's Mac. Turning it on for a real server belongs to going live.
+After the store itself is finished, and before it goes live. The store's database can be taken back to any minute of the last 14 days. It is built and proven in containers on the store owner's Mac. Turning it on for the real server is part of [going live](18-going-live.md).
 
 ## What comes over
 
@@ -54,4 +54,4 @@ The old store's code in `deploy/` and `deploy/backup/`, with its tests and its d
 
 - **BAK-25** On the Mac, a product is deleted, a copy of the minute before holds it, the store goes back and forward again, and the sums and numbers still hold. The time each part took is written down.
 - **BAK-26** The guide says how to rewind, go back, undo it, and what to do when an email comes or a server is gone. It asks for one rewind a month, from each company in turn, because a backup nobody has opened may not be one.
-- **BAK-27** Before the store takes real orders, the same is proven on the real server.
+- **BAK-27** Before the store takes real orders, a rewind is proven on the real server.

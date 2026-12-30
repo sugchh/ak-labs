@@ -73,4 +73,4 @@ These come from the old store's open GitHub issues, named at the end of each rul
 
 ## Not in this step
 
-The old store's release workflow and deploy. They put a store on a server, so they come with going live. The container images and their check come with step 17.
+The old store's release workflow and deploy. They put a store on a server, so they come with step 18. The container images and their check come with step 17.
