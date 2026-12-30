@@ -11,6 +11,11 @@ const ruleset = JSON.parse(
   readFileSync(new URL("../.github/rulesets/main.json", import.meta.url), "utf8")
 )
 const FORKS = "actions/permissions/fork-pr-contributor-approval"
+// A squash takes the pull request's title, which the check reads, and lists its commits below.
+const SQUASH = {
+  squash_merge_commit_title: "PR_TITLE",
+  squash_merge_commit_message: "COMMIT_MESSAGES",
+}
 const SCANNING = {
   secret_scanning: { status: "enabled" },
   secret_scanning_push_protection: { status: "enabled" },
@@ -44,7 +49,7 @@ const liveRuleset = () => api("rulesets").find(({ name }) => name === ruleset.na
 
 const SETTINGS = [
   {
-    says: "DEV-1: main takes a pull request with a green check alone, from everyone",
+    says: "DEV-1: main takes a pull request with a green check alone, squashed, from everyone",
     isRight() {
       const live = liveRuleset()
       return live !== undefined && holds(api(`rulesets/${live.id}`), ruleset)
@@ -54,6 +59,11 @@ const SETTINGS = [
       if (live) api(`rulesets/${live.id}`, "PUT", ruleset)
       else api("rulesets", "POST", ruleset)
     },
+  },
+  {
+    says: "DEV-3: a squash is named after its pull request",
+    isRight: () => holds(api(""), SQUASH),
+    apply: () => api("", "PATCH", SQUASH),
   },
   {
     says: "DEV-6: GitHub looks for keys, and refuses a push that holds one",

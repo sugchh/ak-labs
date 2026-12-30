@@ -16,37 +16,37 @@ The rules' IDs, such as DEV-12, are those of [step 0 of the spec](docs/spec/00-p
 
 Each rule has a command, and a pull request fails when the command does. `pnpm check` runs on your Mac and in the job `quick`. "The unit tests" are `pnpm test:unit`, which `pnpm check` runs.
 
-| Rule                                                                                                   | Command                                      | Where it runs                        |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------ |
-| Prettier finds nothing to change                                                                       | `pnpm format:check`                          | `pnpm check`                         |
-| No skip without a ticket, and no `only`                                                                | `node scripts/check-skips.mjs`               | `pnpm check`                         |
-| No `@ts-ignore`, and no `eslint-disable` without a reason                                              | `node scripts/check-skips.mjs`               | `pnpm check`                         |
-| Every test file's cases can be read                                                                    | `node scripts/changed-cases.mjs --all`       | `pnpm check`                         |
-| No type error                                                                                          | `pnpm typecheck`                             | `pnpm check`                         |
-| No lint error, and no more than 104 warnings                                                           | `pnpm lint`                                  | `pnpm check`                         |
-| No raw HTML in any form or source file, and no deprecated name in TypeScript                           | `pnpm lint`                                  | `pnpm check`                         |
-| Every unit test passes: the store's own, the scripts' and the hooks'                                   | `pnpm test:unit`                             | `pnpm check`                         |
-| The store builds, with no database and no settings                                                     | `pnpm build:check`                           | `pnpm check`                         |
-| No page loads more script than its row allows, or 290 KB until its step comes, and each page has a row | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
-| No page's script holds the list of common passwords                                                    | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
-| A commit's subject has one of the six types, or is git's own for a merge, a revert or an autosquash    | `node scripts/check-commits.mjs`             | the commit-msg hook, and `quick`     |
-| No environment file and no key in a commit                                                             | `node scripts/check-commits.mjs`             | the pre-commit hook, and `quick`     |
-| No push to `main`; no `v*` tag, pushed or deleted                                                      | `.githooks/pre-push`                         | each push from a Mac                 |
-| Nobody changes `main` but through a green pull request                                                 | the ruleset `.github/rulesets/main.json`     | GitHub, once `--apply` ran (By hand) |
-| No high or critical advisory without an exception                                                      | `node scripts/check-audit.mjs`               | `scope`, and every day on `main`     |
-| pnpm takes only versions at least 7 days old, the lockfile's too                                       | `minimumReleaseAge` in `pnpm-workspace.yaml` | every `pnpm install`                 |
-| No package's install script runs unless allowed; none is                                               | `allowBuilds` in `pnpm-workspace.yaml`       | every `pnpm install`                 |
-| Each old case that a change touches is read and listed                                                 | main's `scripts/changed-cases.mjs`           | `quick`, before any install          |
-| shellcheck finds nothing but style in a script                                                         | `shellcheck`                                 | `quick`, before any install          |
-| actionlint finds nothing in a workflow                                                                 | `actionlint`, pinned by its SHA-256          | `quick`, before any install          |
-| No secret in a workflow, its token only reads, each action is pinned                                   | the unit tests                               | `pnpm check`                         |
-| Each job of the check ends within 25 minutes                                                           | the unit tests                               | `pnpm check`                         |
+| Rule                                                                                                                             | Command                                      | Where it runs                        |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------ |
+| Prettier finds nothing to change                                                                                                 | `pnpm format:check`                          | `pnpm check`                         |
+| No skip without a ticket, and no `only`                                                                                          | `node scripts/check-skips.mjs`               | `pnpm check`                         |
+| No `@ts-ignore`, and no `eslint-disable` without a reason                                                                        | `node scripts/check-skips.mjs`               | `pnpm check`                         |
+| Every test file's cases can be read                                                                                              | `node scripts/changed-cases.mjs --all`       | `pnpm check`                         |
+| No type error                                                                                                                    | `pnpm typecheck`                             | `pnpm check`                         |
+| No lint error, and no more than 104 warnings                                                                                     | `pnpm lint`                                  | `pnpm check`                         |
+| No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                  | `pnpm check`                         |
+| Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                             | `pnpm check`                         |
+| The store builds, with no database and no settings                                                                               | `pnpm build:check`                           | `pnpm check`                         |
+| No page loads more script than its row allows, or 290 KB until its step comes, and each page has a row                           | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
+| No page's script holds the list of common passwords                                                                              | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
+| A commit's subject, and a pull request's title, has one of the six types, or is git's own for a merge, a revert or an autosquash | `node scripts/check-commits.mjs`             | the commit-msg hook, and `quick`     |
+| No environment file and no key in a commit                                                                                       | `node scripts/check-commits.mjs`             | the pre-commit hook, and `quick`     |
+| No push to `main`; no `v*` tag, pushed or deleted                                                                                | `.githooks/pre-push`                         | each push from a Mac                 |
+| Nobody changes `main` but through a green pull request, squashed to one commit                                                   | the ruleset `.github/rulesets/main.json`     | GitHub, once `--apply` ran (By hand) |
+| No high or critical advisory without an exception                                                                                | `node scripts/check-audit.mjs`               | `scope`, and every day on `main`     |
+| pnpm takes only versions at least 7 days old, the lockfile's too                                                                 | `minimumReleaseAge` in `pnpm-workspace.yaml` | every `pnpm install`                 |
+| No package's install script runs unless allowed; none is                                                                         | `allowBuilds` in `pnpm-workspace.yaml`       | every `pnpm install`                 |
+| Each old case that a change touches is read and listed                                                                           | main's `scripts/changed-cases.mjs`           | `quick`, before any install          |
+| shellcheck finds nothing but style in a script                                                                                   | `shellcheck`                                 | `quick`, before any install          |
+| actionlint finds nothing in a workflow                                                                                           | `actionlint`, pinned by its SHA-256          | `quick`, before any install          |
+| No secret in a workflow, its token only reads, each action is pinned                                                             | the unit tests                               | `pnpm check`                         |
+| Each job of the check ends within 25 minutes                                                                                     | the unit tests                               | `pnpm check`                         |
 
 The tests on Postgres, the browser tests, the accessibility check and the speed budget join this table with ticket 3.
 
 ## By hand
 
-GitHub's own settings are in no file that GitHub reads, so no pull request can prove them. `node scripts/github-settings.mjs` says whether GitHub holds each one, and `--apply` writes them: the ruleset on `main`, secret scanning with push protection, Dependabot's alerts and security updates, and your approval before an outsider's pull request runs a workflow (DEV-1, DEV-6 and DEV-24).
+GitHub's own settings are in no file that GitHub reads, so no pull request can prove them. `node scripts/github-settings.mjs` says whether GitHub holds each one, and `--apply` writes them: the ruleset on `main`, how a squash is named, secret scanning with push protection, Dependabot's alerts and security updates, and your approval before an outsider's pull request runs a workflow (DEV-1, DEV-6 and DEV-24).
 
 GitHub fills each new pull request with `.github/pull_request_template.md` (DEV-7). A reviewer checks that its headings are kept and its boxes are true.
 

@@ -6,6 +6,8 @@ name: ci
 on:
   pull_request:
     branches: [main]
+    # GitHub's own three, and an edit, since the Commits step reads the pull request's title.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -89,12 +91,16 @@ jobs:
       # Each commit's subject, and any key or environment file in it (DEV-25): --no-verify skips the
       # hooks on a Mac, and a key that a later commit removes is still in the history. It runs main's
       # copy of the rules, so a pull request can't loosen its own check, and its own copy while main
-      # has none.
+      # has none. The title is read as a subject too: a squash makes it the one commit's on main.
       - name: Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           rules="$RUNNER_TEMP/check-commits.mjs"
           git show HEAD^1:scripts/check-commits.mjs > "$rules" 2> /dev/null ||
             cp scripts/check-commits.mjs "$rules"
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          node "$rules" --message "$RUNNER_TEMP/title"
           node "$rules" HEAD^1 HEAD^2
 
       # The old test cases that the pull request changes or removes, on the run's summary, for a
