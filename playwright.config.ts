@@ -3,7 +3,7 @@ import "./tests/stack/sandbox.mjs"
 
 import { defineConfig, devices, type PlaywrightTestProject } from "@playwright/test"
 
-import { FAKES, STORE } from "./tests/stack/settings.mjs"
+import { FAKES, STAYS_HERE, STORE } from "./tests/stack/settings.mjs"
 
 /**
  * The projects of one run. GitHub runs them in groups, each a job with a store of its own, and
@@ -32,10 +32,8 @@ export default defineConfig({
   use: {
     baseURL: STORE,
     trace: "retain-on-failure",
-    // No page reaches another site: to this browser, no other host has an address.
-    launchOptions: {
-      args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"],
-    },
+    // No page reaches another site.
+    launchOptions: { args: [STAYS_HERE] },
   },
   projects: projectsOfGroup([
     // Every page, at the old store's two widths: a phone's 360 px and a laptop's 1,280 px.

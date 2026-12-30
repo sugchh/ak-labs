@@ -140,6 +140,13 @@ test("a failed browser job keeps its traces for 7 days, and no other job keeps a
   assert.match(step, /^ {8}if: \$\{\{ failure\(\) \}\}$/m)
   assert.match(step, /^ {10}path: test-results\/$/m)
   assert.match(step, /^ {10}retention-days: 7$/m)
+  // A job that runs out of time is cancelled, which is no failure. So the tests' own step ends first.
+  const tests = jobs
+    .get("browser")
+    .split(/^(?= {6}- )/m)
+    .find((each) => /test:e2e$/m.test(each))
+  const minutes = Number(tests.match(/^ {8}timeout-minutes: (\d+)$/m)?.[1])
+  assert.ok(minutes <= Number(key("browser", "timeout-minutes")) - 3, `${minutes}`)
 })
 
 test("every job ends within a limit of its own, 25 minutes at most (DEV-10)", () => {

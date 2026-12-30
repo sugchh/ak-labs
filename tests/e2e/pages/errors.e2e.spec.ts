@@ -1,6 +1,5 @@
 import { expect, test } from "../fixtures"
-import { faultsOf } from "./checks"
-import { knownFaults } from "./pages"
+import { expectKnownFaults } from "./pages"
 
 // The store's own error pages (DEV-29), which no link leads to.
 
@@ -14,9 +13,7 @@ test("an address that names nothing shows the page not found, once", async ({ pa
   await page.waitForTimeout(1_000)
   expect(loads).toBe(1)
 
-  const found = await faultsOf(page)
-  const rules = found.map(({ rule }) => rule).sort()
-  expect(rules, JSON.stringify(found, null, 2)).toEqual(knownFaults(info.project.name))
+  await expectKnownFaults(page, info.project.name, ["forced-colours-edge"])
 
   await page.getByRole("link", { name: "Go home" }).click()
   await expect(page).toHaveURL("/")
@@ -32,7 +29,5 @@ test("a page whose products can't be read says so, in the store's own frame", as
   await expect(page.getByRole("button", { name: "Try Again" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Find my order" })).toBeVisible()
 
-  const found = await faultsOf(page)
-  const rules = found.map(({ rule }) => rule).sort()
-  expect(rules, JSON.stringify(found, null, 2)).toEqual(knownFaults(info.project.name))
+  await expectKnownFaults(page, info.project.name, ["forced-colours-edge"])
 })

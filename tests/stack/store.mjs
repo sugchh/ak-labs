@@ -3,7 +3,7 @@
 // it answers, and stop it after their runs. Each start makes the database again, empty but for seed.ts.
 import "./sandbox.mjs"
 
-import { spawn, spawnSync } from "node:child_process"
+import { spawn } from "node:child_process"
 import { rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -28,25 +28,44 @@ const env = {
   PAYLOAD_PUBLIC_SERVER_URL: STORE,
 }
 
-function run(args, settings) {
-  const options = { cwd: ROOT, env: { ...env, ...settings }, stdio: "inherit" }
-  const { status, signal } = spawnSync(process.execPath, args, options)
-  if (status !== 0) throw new Error(`${path.basename(args.at(-1))} ended with ${signal ?? status}`)
+/** The step that runs now, so that a stop reaches it: the seed, the build or the store itself. */
+let step
+/** Runs one step, and gives how it ended. */
+function start(args, settings) {
+  step = spawn(process.execPath, args, {
+    cwd: ROOT,
+    env: { ...env, ...settings },
+    stdio: "inherit",
+  })
+  return new Promise((resolve) => step.once("exit", (code, signal) => resolve(signal ?? code)))
+}
+const forget = () => {
+  for (const folder of [media, kept]) rmSync(folder, { recursive: true, force: true })
+}
+
+let isStopped = false
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    isStopped = true
+    step?.kill(signal)
+  })
 }
 
 await dropDatabases(`ak_e2e_${port}`)
-for (const folder of [media, kept]) rmSync(folder, { recursive: true, force: true })
-// Payload makes its tables by itself outside production alone, so the seed does that too.
-run(["--import=tsx", "tests/stack/seed.ts"], { NODE_ENV: "test" })
-run([NEXT, "build"], { NODE_ENV: "production" })
-
-const store = spawn(process.execPath, [NEXT, "start", "--hostname", "127.0.0.1", "--port", port], {
-  cwd: ROOT,
-  env: { ...env, NODE_ENV: "production" },
-  stdio: "inherit",
-})
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => store.kill(signal))
-store.on("exit", (code) => {
-  for (const folder of [media, kept]) rmSync(folder, { recursive: true, force: true })
-  process.exit(code ?? 0)
-})
+forget()
+const steps = [
+  // Payload makes its tables by itself outside production alone, so the seed does that too.
+  [["--import=tsx", "tests/stack/seed.ts"], { NODE_ENV: "test" }],
+  [[NEXT, "build"], { NODE_ENV: "production" }],
+  [[NEXT, "start", "--hostname", "127.0.0.1", "--port", port], { NODE_ENV: "production" }],
+]
+for (const [args, settings] of steps) {
+  if (isStopped) break
+  const end = await start(args, settings)
+  if (end !== 0 && !isStopped) {
+    console.error(`store.mjs: ${args.slice(0, 2).join(" ")} ended with ${end}`)
+    process.exitCode = 1
+    break
+  }
+}
+forget()

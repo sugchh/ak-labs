@@ -42,6 +42,8 @@ test("a key that the shell holds is out of sight, and so is any name nobody list
     STRIPE_SECRET_KEY: "the-real-one",
     DATABASE_URL: "postgres://the-real-one",
     A_LATER_SERVICE_TOKEN: "the-real-one",
+    // Lighthouse CI reads each name of its own as an option, and this one is a key.
+    LHCI_GITHUB_APP_TOKEN: "the-real-one",
   }
   const seen = await run(`console.log(JSON.stringify(process.env))`, shell)
   assert.doesNotMatch(JSON.stringify(seen), /the-real-one/)
@@ -70,6 +72,7 @@ test("an environment file reads as missing, however it is asked for, and the exa
       code(() => readFileSync(path.resolve(".env.local"), "utf8")),
       code(() => statSync(new URL("file://" + path.resolve(".env.production")))),
       code(() => fs.openSync(".env")),
+      code(() => fs.copyFileSync(".env", "copy")),
       code(() => createRequire(import.meta.url)("fs").readFileSync(".env")),
       code(() => process.loadEnvFile()),
       await later(readFile(".env")),
@@ -78,7 +81,7 @@ test("an environment file reads as missing, however it is asked for, and the exa
       readFileSync(".env.example", "utf8"),
     ]))
   `)
-  assert.deepEqual(seen, [false, ...Array(9).fill("ENOENT"), 'FROM_FILE=".env.example"\n'])
+  assert.deepEqual(seen, [false, ...Array(10).fill("ENOENT"), 'FROM_FILE=".env.example"\n'])
 })
 
 // The two readers that would fill a missing setting from the file: Next.js's own, and dotenv.
@@ -184,4 +187,20 @@ test("a call to Stripe goes to the fake at FAKES, by either client", async (t) =
     "GET /stripe/v1/customers?limit=1 Bearer by-fetch",
     "GET /stripe/v1/customers?limit=2 Bearer by-the-package",
   ])
+})
+
+// Each command starts another way, so each is asked (DEV-13).
+test("every command that tests is in the sandbox", async () => {
+  assert.equal(process.env.AK_SANDBOX, "on", "node --test, in pnpm test:unit")
+  for (const config of [
+    "vitest.unit.config.mts",
+    "vitest.config.mts",
+    "playwright.config.ts",
+    "tests/lhci/run.mjs",
+    "tests/stack/store.mjs",
+  ]) {
+    const text = readFileSync(path.join(ROOT, config), "utf8")
+    const [first] = text.match(/^import .+$/m)
+    assert.match(first, /^import "\.{1,2}\/(tests\/)?(stack\/)?sandbox\.mjs"$/, config)
+  }
 })

@@ -31,6 +31,7 @@ async function payAtStripe({ clientSecret, paymentIntentID }: Record<string, str
       body: new URLSearchParams({
         key: KEYS.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
         client_secret: clientSecret!,
+        "payment_method_data[card][number]": "4242 4242 4242 4242",
       }),
     }
   )

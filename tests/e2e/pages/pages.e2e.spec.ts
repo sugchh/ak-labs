@@ -1,6 +1,5 @@
 import { expect, test } from "../fixtures"
-import { faultsOf } from "./checks"
-import { knownFaults, PAGES } from "./pages"
+import { expectKnownFaults, PAGES } from "./pages"
 
 // Every page, at a phone's width and a laptop's (DEV-11): it opens where it should, and the automatic
 // checks find nothing on it but what pages.ts lists.
@@ -15,9 +14,7 @@ for (const { path, as, faults } of PAGES) {
     expect(answer?.status()).toBe(200)
     await expect(page.getByRole("main")).not.toBeEmpty()
 
-    const found = await faultsOf(page)
+    await expectKnownFaults(page, project.name, faults)
     expect(new URL(page.url()).pathname).toBe(address)
-    const rules = found.map(({ rule }) => rule).sort()
-    expect(rules, JSON.stringify(found, null, 2)).toEqual(knownFaults(project.name, faults))
   })
 }

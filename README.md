@@ -213,7 +213,7 @@ Docker has to run, since each command below starts a Postgres of the tests' own.
 - `pnpm test:int` tests the store's own entry points on Payload with Postgres, in Vitest.
 - `pnpm test:e2e` builds the store for production and tests it in Chromium with Playwright. The first time, run `pnpm exec playwright install chromium`.
 - `pnpm test` runs both.
-- `pnpm test:speed` loads every page on a simulated slow phone with Lighthouse, and takes about 20 minutes.
+- `pnpm test:speed` loads every page on a simulated slow phone with Lighthouse, and takes about 15 minutes.
 
 `pnpm check` runs everything that needs no database. `CONSTRAINTS.md` says what each one holds.
 

@@ -13,6 +13,10 @@ export const STORE = "http://localhost:3100"
 /** Where the browser's store finds the fake services. The tests on Postgres start their own. */
 export const FAKES = "http://127.0.0.1:4010"
 
+/** Chromium's switch for a browser that finds no other host than this machine. */
+export const STAYS_HERE =
+  "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"
+
 /** A made-up key for each setting that holds one. A service that joins the store adds its own here. */
 export const KEYS = {
   PAYLOAD_SECRET: "payload-secret-not-for-production",

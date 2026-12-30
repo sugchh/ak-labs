@@ -2,6 +2,8 @@ const path = require("node:path")
 
 const { chromium } = require("@playwright/test")
 
+const { STAYS_HERE } = require("../stack/settings.mjs")
+
 // The speed budget, from the old store's tests/lhci/lighthouserc.cjs: Lighthouse CI loads each page of
 // budgets.mjs three times, and fails one whose numbers go over its row. The profile is Lighthouse's
 // mobile preset: a Moto G Power on slow 4G (150 ms round trip, about 1.6 Mbps down), with the CPU
@@ -85,12 +87,7 @@ module.exports = {
       chromePath: chromium.executablePath(),
       // Lighthouse CI signs a shopper in with this before each load, through puppeteer-core.
       puppeteerScript: path.relative(process.cwd(), path.join(__dirname, "session.cjs")),
-      puppeteerLaunchOptions: {
-        args: [
-          "--no-sandbox",
-          "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
-        ],
-      },
+      puppeteerLaunchOptions: { args: ["--no-sandbox", STAYS_HERE] },
       settings: {
         onlyCategories: ["performance"],
         throttlingMethod,

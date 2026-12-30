@@ -1,38 +1,48 @@
-// Every page that a shopper can open, and the faults that the automatic checks find on it today. The
-// store's own pages have none. These are the template's, and `step` is the step of docs/spec that
-// replaces the page: it takes the row's faults away. A fault that isn't listed fails the page, and so
-// does a listed one that is gone, so the lists only get shorter.
+import { expect, type Page } from "@playwright/test"
 
-/** What the template's header and footer bring to every page, until step 1 replaces both. */
-const FRAME = ["button-name", "color-contrast", "forced-colours-edge", "target-size"]
+import { faultsOf } from "./checks"
+
+// Every page that a shopper can open, and the rules that the template's pages break today. A page that
+// breaks a rule its row doesn't name fails, and so does one that no longer breaks a rule it names, so the
+// lists only get shorter. The step of docs/spec that replaces a page takes its `faults` away, and
+// tests/lhci/budgets.mjs says which step that is.
+
+/** What the template's header and footer break around every page, until step 1 replaces both. */
+const FRAME = ["button-name", "color-contrast", "forced-colours-edge", "target-size"].map(
+  (rule) => `frame: ${rule}`
+)
 
 type Width = "phone" | "laptop"
 type Row = {
   path: string
-  step: number
   /** Who opens it: a visitor, unless it is a page of a shopper's own. */
   as?: "shopper"
-  faults?: Partial<Record<Width, string[]>>
+  /** The rules that the page itself breaks, at both widths or at the one named. */
+  faults?: string[] | Record<Width, string[]>
 }
 
 export const PAGES: Row[] = [
-  { path: "/", step: 3, faults: { phone: ["sideways-scroll"] } },
-  { path: "/shop", step: 4, faults: { phone: ["list"] } },
-  { path: "/products/sky-blue-floral-diary", step: 5 },
-  { path: "/about", step: 7 },
-  { path: "/login", step: 8 },
-  { path: "/create-account", step: 8 },
-  { path: "/logout", step: 8 },
-  { path: "/forgot-password", step: 8 },
-  { path: "/account", step: 8, as: "shopper" },
-  { path: "/account/addresses", step: 8, as: "shopper" },
-  { path: "/checkout", step: 10 },
-  { path: "/checkout/confirm-order", step: 11 },
-  { path: "/find-order", step: 12 },
-  { path: "/orders", step: 12, as: "shopper" },
-  { path: "/orders/<theirs>", step: 12, as: "shopper" },
+  { path: "/", faults: { phone: ["sideways-scroll"], laptop: [] } },
+  { path: "/shop", faults: { phone: ["color-contrast", "list"], laptop: ["color-contrast"] } },
+  { path: "/products/sky-blue-floral-diary", faults: ["color-contrast"] },
+  { path: "/about" },
+  { path: "/login", faults: ["color-contrast", "forced-colours-edge"] },
+  { path: "/create-account", faults: ["color-contrast", "forced-colours-edge"] },
+  { path: "/logout" },
+  { path: "/forgot-password", faults: ["color-contrast", "forced-colours-edge"] },
+  { path: "/account", as: "shopper", faults: ["color-contrast", "forced-colours-edge"] },
+  { path: "/account/addresses", as: "shopper", faults: { phone: [], laptop: ["color-contrast"] } },
+  { path: "/checkout" },
+  { path: "/checkout/confirm-order" },
+  { path: "/find-order", faults: ["color-contrast", "forced-colours-edge"] },
+  { path: "/orders", as: "shopper", faults: ["color-contrast"] },
+  { path: "/orders/<theirs>", as: "shopper", faults: ["color-contrast"] },
 ]
 
-/** The rules that a page breaks at that width today. */
-export const knownFaults = (width: string, faults: Row["faults"] = {}) =>
-  [...FRAME, ...(faults[width as Width] ?? [])].sort()
+/** Holds an open page to the faults that are known: the frame's, and those its row names. */
+export async function expectKnownFaults(page: Page, width: string, faults: Row["faults"] = []) {
+  const found = await faultsOf(page)
+  const known = Array.isArray(faults) ? faults : faults[width as Width]
+  const rules = found.map(({ rule }) => rule).sort()
+  expect(rules, JSON.stringify(found, null, 2)).toEqual([...FRAME, ...known].sort())
+}

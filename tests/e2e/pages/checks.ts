@@ -2,8 +2,19 @@ import { AxeBuilder } from "@axe-core/playwright"
 import type { Page } from "@playwright/test"
 
 // The automatic checks of every page (DEV-11 and DEV-29): axe with the WCAG 2.2 AA rules, no sideways
-// scroll, and forced colours. Each fault carries the id of its rule and where it was found.
+// scroll, and forced colours. A fault carries the id of its rule and where it was found. One outside the
+// page's main part, as in the header, is the frame's, and its id says so.
 export type Fault = { rule: string; where: string[] }
+
+/** The faults of a rule: those in the page's main part, and apart from them the frame's. */
+const faultsIn = (rule: string, found: { words: string; inMain: boolean }[]): Fault[] =>
+  [
+    { rule, where: found.filter(({ inMain }) => inMain).map(({ words }) => words) },
+    {
+      rule: `frame: ${rule}`,
+      where: found.filter(({ inMain }) => !inMain).map(({ words }) => words),
+    },
+  ].filter(({ where }) => where.length > 0)
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
@@ -22,7 +33,17 @@ export async function waitForStillPage(page: Page) {
 
 async function axeFaults(page: Page): Promise<Fault[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
-  return violations.map(({ id, nodes }) => ({ rule: id, where: nodes.map((node) => node.html) }))
+  const found = violations.map(async ({ id, nodes }) => {
+    const places = await page.evaluate(
+      (targets) => targets.map((target) => document.querySelector(target)?.closest("main") != null),
+      nodes.map(({ target }) => target.join())
+    )
+    return faultsIn(
+      id,
+      nodes.map(({ html }, i) => ({ words: html, inMain: places[i]! }))
+    )
+  })
+  return (await Promise.all(found)).flat()
 }
 
 async function overflowFaults(page: Page): Promise<Fault[]> {
@@ -57,27 +78,28 @@ async function forcedColourFaults(page: Page): Promise<Fault[]> {
   await page.keyboard.press("Tab")
   const lost = await page.evaluate((controls) => {
     const drawn = (style: string, width: string) => style !== "none" && parseFloat(width) > 0
-    const faults = { edge: [] as string[], focus: [] as string[] }
+    type Found = { words: string; inMain: boolean }[]
+    const faults = { edge: [] as Found, focus: [] as Found }
     for (const control of document.querySelectorAll<HTMLElement>(controls)) {
       if (!control.checkVisibility({ visibilityProperty: true }) || control.matches(":disabled")) {
         continue
       }
-      const words = control.outerHTML
+      const found = { words: control.outerHTML, inMain: control.closest("main") !== null }
       const style = getComputedStyle(control)
       const hasEdge = drawn(style.borderTopStyle, style.borderTopWidth)
-      if (control.hasAttribute("data-had-edge") && !hasEdge) faults.edge.push(words)
+      if (control.hasAttribute("data-had-edge") && !hasEdge) faults.edge.push(found)
       control.focus({ preventScroll: true })
       if (document.activeElement !== control) continue
       const focused = getComputedStyle(control)
-      if (!drawn(focused.outlineStyle, focused.outlineWidth)) faults.focus.push(words)
+      if (!drawn(focused.outlineStyle, focused.outlineWidth)) faults.focus.push(found)
     }
     return faults
   }, CONTROLS)
   await page.emulateMedia({ forcedColors: "none" })
   return [
-    { rule: "forced-colours-edge", where: lost.edge },
-    { rule: "forced-colours-focus", where: lost.focus },
-  ].filter(({ where }) => where.length > 0)
+    ...faultsIn("forced-colours-edge", lost.edge),
+    ...faultsIn("forced-colours-focus", lost.focus),
+  ]
 }
 
 /** Every fault that the automatic checks find on the page as it stands. */

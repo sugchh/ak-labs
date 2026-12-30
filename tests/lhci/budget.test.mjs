@@ -21,7 +21,7 @@ import {
 const require = createRequire(import.meta.url)
 const HOME = `${STOREFRONT_URL}/`
 const SHOP = `${STOREFRONT_URL}/shop`
-const PIECE = `${STOREFRONT_URL}/products/sky-blue-floral-diary`
+const PRODUCT = `${STOREFRONT_URL}/products/sky-blue-floral-diary`
 
 test("a runner faster than the laptop gets the laptop's 4x, not more", () => {
   assert.equal(slowdownFor(4437), 4)
@@ -78,7 +78,7 @@ test("a page whose largest paint is a photograph, or streams in, loads again wit
   const { url } = configFor("devtools").collect
   assert.deepEqual(url, PAGES.filter(lcpFromSlowedLoad).map(slowedUrlOf))
   assert.ok(url.includes(`${HOME}#slowed`))
-  assert.ok(url.includes(`${PIECE}#slowed`))
+  assert.ok(url.includes(`${PRODUCT}#slowed`))
 })
 
 const linesOf = (audit, url) =>
@@ -106,9 +106,31 @@ test("blocking time is read from the best of three loads, and LCP from their med
   assert.deepEqual(methods("cumulative-layout-shift", SHOP), ["median"])
 })
 
+// React shows what streams in 300 ms after the first paint, and by then the scripts have run.
+test("a page that streams takes its LCP from the slowed load, and its TBT from the estimate", () => {
+  const login = `${STOREFRONT_URL}/login`
+  assert.equal(linesOf("largest-contentful-paint", login).length, 0)
+  assert.equal(linesOf("largest-contentful-paint", `${login}#slowed`).length, 2)
+  assert.equal(linesOf("total-blocking-time", login).length, 2)
+  assert.equal(linesOf("total-blocking-time", `${login}#slowed`).length, 0)
+})
+
+test("the product's blocking time still warns past 200 ms and fails past 250 ms", () => {
+  assert.deepEqual(
+    linesOf("total-blocking-time", PRODUCT).map(([level, { maxNumericValue }]) => [
+      level,
+      maxNumericValue,
+    ]),
+    [
+      ["warn", 200],
+      ["error", 250],
+    ]
+  )
+})
+
 test("a paint warns past its limit and fails past the limit and a quarter", () => {
-  const lines = linesOf("largest-contentful-paint", `${PIECE}#slowed`)
-  const { lcp } = limitsOf(PAGES.find((page) => urlOf(page) === PIECE))
+  const lines = linesOf("largest-contentful-paint", `${PRODUCT}#slowed`)
+  const { lcp } = limitsOf(PAGES.find((page) => urlOf(page) === PRODUCT))
   assert.deepEqual(
     lines.map(([level, { maxNumericValue }]) => [level, maxNumericValue]),
     [

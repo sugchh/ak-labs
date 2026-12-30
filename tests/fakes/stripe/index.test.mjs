@@ -36,13 +36,14 @@ const newPayment = async () => {
   })
 }
 /** A press of Pay, as Stripe.js sends it: the public key, and the secret of this one payment. */
-const pay = (payment, card = "4242 4242 4242 4242", secret = payment.client_secret) =>
+const CARD = "4242 4242 4242 4242"
+const pay = (payment, card = CARD, secret = payment.client_secret) =>
   fetch(`${base}/stripe/v1/payment_intents/${payment.id}/confirm`, {
     method: "POST",
     body: new URLSearchParams({
       key: KEYS.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
       client_secret: secret,
-      "payment_method_data[card][number]": card,
+      ...(card === null ? {} : { "payment_method_data[card][number]": card }),
     }),
   })
 
@@ -87,6 +88,23 @@ test("Stripe's declined card is declined, and the payment still waits", async ()
   assert.equal(error.code, "card_declined")
   assert.equal(error.message, "Your card was declined.")
   assert.equal((await stripe.paymentIntents.retrieve(payment.id)).status, "requires_payment_method")
+})
+
+test("a payment without a card, and one that is paid already, can't be paid", async () => {
+  const payment = await newPayment()
+  for (const [card, status] of [
+    [null, "requires_payment_method"],
+    [CARD, "succeeded"],
+    [CARD, "succeeded"],
+  ]) {
+    const wasPaid = (await stripe.paymentIntents.retrieve(payment.id)).status === "succeeded"
+    const answer = await pay(payment, card)
+    const { error } = await answer.json()
+    const isRefused = card === null || wasPaid
+    assert.equal(answer.status, isRefused ? 400 : 200)
+    assert.equal(error?.code, isRefused ? "payment_intent_unexpected_state" : undefined)
+    assert.equal((await stripe.paymentIntents.retrieve(payment.id)).status, status)
+  }
 })
 
 test("another payment's secret pays nothing", async () => {

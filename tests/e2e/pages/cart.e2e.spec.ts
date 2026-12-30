@@ -1,8 +1,8 @@
 import { expect, test } from "../fixtures"
 import { waitForStillPage } from "./checks"
 
-// A phone turned on its side while the bag drawer is open (DEV-29).
-test("the bag drawer stays open and in reach when a phone is turned", async ({
+// A phone turned on its side while the cart drawer is open (DEV-29), which shoppers read as the bag.
+test("the cart drawer stays open and in reach when a phone is turned", async ({
   page,
   isMobile,
 }) => {

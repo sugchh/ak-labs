@@ -25,7 +25,7 @@
     "test:hooks": "sh scripts/commit-msg.test.sh && sh scripts/pre-commit.test.sh && sh scripts/pre-push.test.sh",
     "test:int": "docker compose up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "test:speed": "docker compose up --wait test-postgres && node tests/lhci/run.mjs",
-    "test:unit": "vitest run --config vitest.unit.config.mts && node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" \"tests/stack/*.test.mjs\" \"tests/fakes/**/*.test.mjs\" \"tests/e2e/*.test.mjs\" && pnpm run test:hooks",
+    "test:unit": "vitest run --config vitest.unit.config.mts && node --import=./tests/stack/sandbox.mjs --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" \"tests/stack/*.test.mjs\" \"tests/fakes/**/*.test.mjs\" \"tests/e2e/*.test.mjs\" && pnpm run test:hooks",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

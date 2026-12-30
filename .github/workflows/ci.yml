@@ -252,7 +252,9 @@ jobs:
         run: sh scripts/docker-mirror.sh
 
       # It fills a database and builds the store, then runs the group's projects.
+      # It ends before the job does: a job that runs out of time is cancelled, and keeps no trace.
       - name: Test in the browser
+        timeout-minutes: 11
         run: pnpm test:e2e
 
       # What each failed case did, step by step, to open with `playwright show-trace` (DEV-32). A trace

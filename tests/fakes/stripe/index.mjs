@@ -1,6 +1,7 @@
 // The fake Stripe: the calls that the template's shop plugin and its checkout make, and no more. What
 // it answers follows Stripe's API reference (docs.stripe.com/api) for customers and payment intents,
-// and docs.stripe.com/testing for the card that is declined. It goes with Stripe, at step 11.
+// docs.stripe.com/error-codes for a payment that can't be paid now, and docs.stripe.com/testing for the
+// card that is declined. It goes with Stripe, at step 11.
 import { randomBytes } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { text } from "node:stream/consumers"
@@ -66,6 +67,11 @@ function confirmPayment(payment, form) {
     })
   }
   const card = form.get("payment_method_data[card][number]")?.replaceAll(" ", "")
+  if (!card || payment.status === "succeeded") {
+    const why = card ? "it has already succeeded" : "it's missing a payment method"
+    const message = `You cannot confirm this PaymentIntent because ${why}.`
+    return refusal(400, { code: "payment_intent_unexpected_state", message })
+  }
   if (card === DECLINED) {
     const error = { type: "card_error", code: "card_declined", message: "Your card was declined." }
     return refusal(402, { ...error, decline_code: "generic_decline" })

@@ -23,6 +23,24 @@ test("each check finds the fault it is there for", async ({ page }) => {
   expect(found).toHaveLength(4)
 })
 
+// The template's header has faults on every page. One of the same kind in the page itself is new.
+test("a fault in the header is told from the same fault in the page's main part", async ({
+  page,
+}) => {
+  const button = `<button style="border: 0; background: navy; padding: 1rem"></button>`
+  const inBoth = pageOf(`<p>Words</p>${button}`).replace(
+    "<main>",
+    `<header>${button}</header><main>`
+  )
+  await page.setContent(inBoth)
+  expect((await faultsOf(page)).map(({ rule }) => rule).sort()).toEqual([
+    "button-name",
+    "forced-colours-edge",
+    "frame: button-name",
+    "frame: forced-colours-edge",
+  ])
+})
+
 test("a page without a fault has none", async ({ page }) => {
   await page.setContent(
     pageOf(`<h1>Fine</h1><button style="border: 1px solid; padding: 1rem">Press</button>`)

@@ -17,9 +17,12 @@ import { fileURLToPath } from "node:url"
 
 import { DEVELOPMENT_POSTGRES_PORT, KEYS } from "./settings.mjs"
 
-/** What passes from the shell: where programs and the browser are, how to write, and whose run it is. */
+/**
+ * What passes from the shell: where programs and the browser are, how to write, and which part of the
+ * tests to run. Each is named whole, since a tool such as Lighthouse CI reads keys by its own prefix.
+ */
 const PASSES =
-  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|TZ|LANG|LC_\w+|TERM|COLORTERM|FORCE_COLOR|NO_COLOR|CI|GITHUB_ACTIONS|NODE_ENV|NODE_OPTIONS|NEXT_TELEMETRY_DISABLED|DOCKER_(HOST|CONFIG|CONTEXT)|PLAYWRIGHT_BROWSERS_PATH|E2E_\w+|LHCI_\w+)$/
+  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|TZ|LANG|LC_\w+|TERM|COLORTERM|FORCE_COLOR|NO_COLOR|CI|GITHUB_ACTIONS|NODE_ENV|NODE_OPTIONS|NODE_TEST_CONTEXT|NEXT_TELEMETRY_DISABLED|PLAYWRIGHT_BROWSERS_PATH|E2E_PROJECTS|LHCI_PART)$/
 
 /** The services that are answered here, by their host: the name of each one's fake. */
 const FAKED = new Map([["api.stripe.com", "stripe"]])
@@ -60,11 +63,14 @@ function hideEnvironmentFiles() {
   }
 
   wrap(fs, "existsSync", () => false)
-  for (const name of ["readFileSync", "openSync", "accessSync"]) wrap(fs, name, refuse)
-  for (const name of ["statSync", "lstatSync"]) {
-    wrap(fs, name, (file, asked) => (asked?.throwIfNoEntry === false ? undefined : refuse(file)))
+  for (const name of ["readFileSync", "openSync", "accessSync", "copyFileSync"]) {
+    wrap(fs, name, refuse)
   }
-  for (const name of ["readFile", "open", "access", "stat", "lstat"]) {
+  wrap(fs, "statSync", (file, asked) =>
+    asked?.throwIfNoEntry === false ? undefined : refuse(file)
+  )
+  // lstat() still sees the file: Node's own rmSync() asks it, and it tells nothing of what is inside.
+  for (const name of ["readFile", "open", "access", "stat", "copyFile"]) {
     wrap(fs, name, (file, ...rest) => process.nextTick(rest.at(-1), missing(file)))
     wrap(fs.promises, name, async (file) => refuse(file))
   }
