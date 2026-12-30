@@ -50,3 +50,24 @@ The header, the phone menu, the footer, the design, and the behaviour that every
 - **FRM-25** The phone menu holds Sign out under the account's name, for a signed-in shopper. Fixes: U19.
 - **FRM-26** The tick on the account icon sits at the icon's shoulder and leaves the head in view. `DESIGN.md` says so. Fixes: U52.
 - **FRM-27** Parts that no page uses aren't ported: the green button style, `id` and `children` on the action failure, `className` on the breadcrumb separator, and custom words on Previous and Next. `DESIGN.md` drops the green button. Fixes: U53.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **FRM-28** When the code behind the menu, Filters, Sort, All types, the bag drawer or the full-screen photo can't be fetched, the page stays as it is and says so, as in FRM-11. The store reloads a page by itself only after a release, and at most once. Old issue 110.
+- **FRM-29** On a slow phone, the first press on any of those shows something within 200 ms. Old issues 110, 162.
+- **FRM-30** A link typed by hand, in a setting, a page or a story, is a path of this store or an http, https, mailto or tel address. The form refuses anything else, and a page drops it. Old issues 110, 271.
+- **FRM-31** An address that names nothing answers with a real 404, and a signed-out shopper who opens the checkout, the account or an order is redirected by the server. Old issue 122.
+- **FRM-32** The row of new products on the page not found is read only when that page shows. Old issue 173.
+- **FRM-33** When the navigation row has more links than fit, its edge shows that it scrolls. Old issue 135.
+- **FRM-34** The menu marks the page shown with the header row's underline as well as its weight. `DESIGN.md` says so. Old issue 114.
+- **FRM-35** A finger can drag a bottom sheet or the menu shut. Old issue 110.
+- **FRM-36** A waiting button is marked `aria-disabled`, never `disabled`, so it keeps the keyboard's focus. Old issue 105.
+- **FRM-37** In forced colours, a button that is off looks off. Minus and plus change colour under a press. Old issues 185, 198, 202.
+- **FRM-38** At 360 px with the text at 200%, nothing scrolls sideways, notices and the order summary don't double their side padding, a notice's words go under its icon when they have no room beside it, and a total of ₹10,00,000 stays inside its panel. A phone number never breaks across lines. Old issues 210, 220, 229, 269, 284, 295.
+- **FRM-39** When a page fails, the browser's tab says so. Old issue 99.
+- **FRM-40** A NUL character in an address, a search or a form gets an ordinary answer, never a server error. Old issue 225.
+- **FRM-41** Each link is fetched ahead once a page. A link in running text is bold. Old issues 259, 284, 291.
+- **FRM-42** Messages say "Try again", never "Please try again". Old issue 291.
+- **FRM-43** `DESIGN.md` comes over without its parts about a blog, and without record numbers from the old repos. Old issue 103.

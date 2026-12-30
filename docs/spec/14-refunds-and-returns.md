@@ -18,3 +18,9 @@
 - **REF-5** A return shows on the shopper's order page and in Your orders at every stage: asked for, pickup arranged, received, and refund sent with its reference. The products it covers are marked, and the page stops inviting that return. Fixes: G9.
 - **REF-6** A refusal names the product and the reason, never an internal ID. Fixes: G84.
 - **REF-7** The money sums are tested in every order of cancelling, refunding, returning and failing, as the old store's money stories are.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **REF-8** A UPI ID given for a refund shows only on that order in the admin panel, never in an email, a log or an error report. It is erased once the refund's reference is saved. Old issue 227.

@@ -32,3 +32,11 @@
 
 - **DEL-12** The reopening day is a date field. A day that doesn't exist or has passed is refused, and the store isn't paused by that press. Fixes: G81.
 - **DEL-13** One sentence says the pause everywhere, an open checkout included. Fixes: G86.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **DEL-14** The store asks Shiprocket at most a set number of times a minute, and never repeats a refused "too many requests". Past that, the check acts as when the courier doesn't answer. Old issue 269.
+- **DEL-15** When Shiprocket refuses the store's sign-in, shoppers can still pay online, and the store owner is told. Old issue 269.
+- **DEL-16** Shiprocket's token can't be read in the admin panel, an export, a log or a backup. Old issue 269.

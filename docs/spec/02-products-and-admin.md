@@ -62,3 +62,23 @@ The data behind every page, the forms that edit it, rupee prices, photographs an
 - **CAT-41** It adds no customer, address or order.
 - **CAT-42** It refuses to run unless the store is in development and its database is on this machine. The refusal happens before anything is deleted.
 - **CAT-43** The arrival dates are set so that the newest batch is recent on the day the seed runs.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **CAT-44** Payload's own web addresses, `/api` and GraphQL, hold every rule the pages hold. To a shopper or a stranger they answer nothing but photographs, webhooks, and the admin panel's own sign-in and password reset. A test calls each collection and setting as a stranger and as a shopper. Old issues 46, 54, 185, 212, 257, 271.
+- **CAT-45** Every collection and setting names its own access rules. None relies on Payload's defaults. Old issues 46, 54.
+- **CAT-46** A page on another site can't save anything in the admin panel, even while the store owner is signed in. Old issue 249.
+- **CAT-47** Someone who runs the store can't sign in at the shop with that email, and a shop session never opens the admin panel. Old issue 206.
+- **CAT-48** The admin panel's sign-in counts wrong passwords by email and by internet address. It signs out 12 hours after signing in. Old issues 212, 214.
+- **CAT-49** The admin panel shows who last changed a price, a stock count, the delivery charge or a Business detail, and when. Old issue 54.
+- **CAT-50** CAT-22 holds for Ordering, Business details, Header and Footer too, so an old tab can't reopen a paused store. Old issue 276.
+- **CAT-51** An amount is refused when it is negative, has more than two decimals or is above ₹10,00,000. Old issue 95.
+- **CAT-52** A SKU already in use is refused under its own field, naming the product that has it. Two crafts, item types or categories can't share an address. Old issues 145, 252.
+- **CAT-53** The title, the description, the SKU and a craft's summary each have a longest length. The form says it under the field, and never cuts a paste. Old issues 252, 257, 279.
+- **CAT-54** The check on claims also reads the facts' own values. A making method that the store adds says which claims it supports. Old issue 272.
+- **CAT-55** A page sends the browser a stock count only where it shows one. Old issue 271.
+- **CAT-56** The store owner can mark the point of a photograph that must stay in view, and every crop keeps it. Old issue 164.
+- **CAT-57** The upload reader opens only JPEG, PNG and WebP, and gives up after 15 seconds. The image resizer serves only this store's own photographs and follows no redirect. Old issues 128, 143, 259.
+- **CAT-58** The admin panel marks photographs that nothing uses. Deleting one removes its file and its copies. Old issue 259.

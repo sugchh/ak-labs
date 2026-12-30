@@ -60,3 +60,19 @@
 - **CHK-18** When the store restarts as a shopper presses, the message is on the screen and has the focus. After an online payment, no answer opens the page that confirms the payment. Fixes: G94.
 - **CHK-19** Any refusal is on the screen when it appears, and has the focus.
 - **CHK-20** A press never makes two orders, whatever is lost or repeated.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **CHK-21** A product that shoppers can't see can't be added, paid for or ordered, even from an old bag. Old issues 257, 265.
+- **CHK-22** The limits in a bag hold when presses arrive together, and one product never has two lines. A quantity that isn't a whole number from 1 to 10 is refused. Old issues 175, 185, 200.
+- **CHK-23** New bags, bag changes and saved addresses have limits for one internet address, wide enough for a crowd: 60 new bags an hour, and about 10 changes a second. Past one, the page says to wait and keeps what was typed. Old issues 27, 30, 52, 109, 175, 191, 198.
+- **CHK-24** A daily job deletes a bag that belongs to no account 30 days after its last change. It takes the typed address out of a shopper's own bag after the same time. Old issues 30, 52, 175.
+- **CHK-25** A stock refusal reads "We don't have 3 of this piece. Your bag still holds 2." It stays under its line until that line is pressed again. When minus jumps to what is left, its name says so. Old issues 194, 198.
+- **CHK-26** Nothing in the bag makes the page jump: removing a product, a new "each" price, the changed-bag notice, or a message that ends. A visit with all four stays under 0.1 layout shift. Old issues 198, 200, 202.
+- **CHK-27** The bag's message is a region named "Notifications", and it fades after Undo too. Update my bag doesn't make a screen reader read the notice twice. Old issues 200, 202.
+- **CHK-28** A line whose product another shopper is paying for offers "Check again", and can stay in the bag. A press refused for that reason names the product. Old issue 293.
+- **CHK-29** After a reload, the checkout shows the hold bar at once with the time that is left. The bar's arrival moves nothing on the page. Old issue 293.
+- **CHK-30** The page is headed "Checkout", like its button. The bag, the checkout and the order name their sums alike. Old issue 191.
+- **CHK-31** A screen reader's list of landmarks names the checkout's main part and its summary, not each step. No field is announced as invalid before a press. Old issues 39, 216.

@@ -18,3 +18,14 @@
 - **PAY-4** The store owner's alert about payments that went back is sent when the third one has really gone back, not when the shopper starts another payment. Fixes: G122.
 - **PAY-5** When a payment goes back because the same bag was ordered in cash, the page and the email say "Your cash order AK-1003 is placed. The online payment for the same bag came too, so we're refunding ₹1,399", with a link to the order. Fixes: U64.
 - **PAY-6** The ways a payment can go are tested in every order: late, twice, lost answer, closed window, closed tab, two tabs, two shoppers for the last one, and a store that stops half way.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **PAY-7** No payment starts except through the store's own Pay. The shop plugin's own addresses for starting and confirming a payment are shut. Old issue 293.
+- **PAY-8** After Razorpay's window closes, or fails in any way, the page scrolls and zooms as before. Old issues 62, 293.
+- **PAY-9** The page that waits for a payment goes on asking, more slowly, until the job has had its turn, about 5 minutes. The job asks less and less often about a start that nobody paid. Old issue 295.
+- **PAY-10** A webhook refuses a body over 100 KB or without a valid signature. A repeated message is answered without asking Razorpay again. Old issue 231.
+- **PAY-11** As it starts, the store checks that Razorpay accepts the key and its secret together, and says so if it doesn't. Old issue 84.
+- **PAY-12** Inside Instagram's and Facebook's browsers the checkout keeps the old store's line of warning. Before launch, someone tries a test payment in both apps on a real phone. Old issue 62.

@@ -29,7 +29,7 @@
 
 ## Limits on tries
 
-- **ACC-12** Limits for one email address stay tight. Limits for one internet address leave room for a crowd, because many phones share one: 100 sign-ups an hour and 100 wrong passwords in 15 minutes. A sign-up and its first code count once. Fixes: G95.
+- **ACC-12** Limits for one internet address leave room for a crowd, because many phones share one: 100 sign-ups an hour and 100 wrong passwords in 15 minutes. The tight limits are those of ACC-32. A sign-up and its first code count once. Fixes: G95.
 - **ACC-13** After five wrong passwords the page says "Wait up to 15 minutes, or set a new password now", with the link. Fixes: U41.
 
 ## Passwords and Google
@@ -53,3 +53,22 @@
 - **ACC-27** Deleting an address, making one the default, connecting Google and saving a password each say what happened, where it happened, and the focus goes there. Fixes: U40.
 - **ACC-28** The bin on a saved address stays where it is when it is pressed. Fixes: U43.
 - **ACC-29** When an account is closed, one last email says that it is closed, what was erased, and which invoices the law has the store keep. Fixes: U62.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **ACC-30** Signing up with an email that already has an account reads like any other: a code goes, and it signs that account in, an account made with Google included. An unknown email, a wrong password and a locked account read the same and take as long. Old issues 46, 49, 206, 210, 287.
+- **ACC-31** Sign out ends the session on the server, so a copied cookie opens nothing. Other devices stay signed in. Back then shows no account, order or checkout page, and nothing typed at the checkout stays in the tab. Old issues 49, 122, 214, 235.
+- **ACC-32** A stranger can't lock a shopper out: the tight limit on wrong passwords counts the email and the internet address together, and a higher one counts the email alone. Tries are counted only after the security check passes. Old issues 208, 212, 289.
+- **ACC-33** The internet address is read only from a header that a visitor can't set. Without one, the email or the account alone is counted, never one count that everyone shares. Old issues 208, 227.
+- **ACC-34** Counts hold a keyed hash, never the email or address itself, and are deleted when their time ends. Old issue 208.
+- **ACC-35** A sign-up that is never finished is erased after 7 days. Old issue 46.
+- **ACC-36** Codes and password links are never stored in a form that can be read, and never pass through a job, because Payload keeps a job's input. A send that the store gives up on is cancelled. Old issues 279, 284.
+- **ACC-37** What a form keeps in a cookie is cut to its field's limit, lasts 10 minutes, and goes at sign-in and at sign-out. Old issues 204, 210.
+- **ACC-38** Sign in shows one reason at a time. A password that holds the part of the email before the @ is refused in words that name that part. Old issues 204, 210, 212.
+- **ACC-39** Google sign-in starts only from the store's own pages, uses PKCE, returns to an address fixed in the settings, and has a limit for one internet address. A signed-in shopper is sent on. Old issues 287, 291.
+- **ACC-40** Inside any app's own browser, Google's button gives way to a line about opening the page in a browser. The button draws Google's current G, and a name from Google is cut to 60 characters. Old issue 287.
+- **ACC-41** Your details can disconnect Google, because a code always works. Old issue 291.
+- **ACC-42** While the security check runs, the button shows its doing words. When Cloudflare's box needs a tick, the row says "Tick the box above to finish". A screen reader hears "complete" once, and the box is drawn again when its column changes width. If the check can't load, what was typed stays, and Google is offered. Old issue 289.
+- **ACC-43** An account keeps at most 20 addresses, and says so. Two saves of one address at the same moment keep one copy. When an address can't be made the default, its form opens and says what it needs. Old issues 218, 291.

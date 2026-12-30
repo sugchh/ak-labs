@@ -42,3 +42,12 @@ The delivery check on this page comes with step 9.
 
 - **PRD-21** Similar products take the same item type first, then the same craft, then the category. Within each, the newest come first. Fixes: U5.
 - **PRD-22** "Ask about this piece" opens WhatsApp with the product's name and address filled in, and "Share" uses the phone's own share sheet, or copies the link where there is none.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **PRD-23** A photograph that fails to load shows its alt text in its place. Old issue 143.
+- **PRD-24** When the stock line needs a second row, it starts under the words, not under the dot. Old issue 272.
+- **PRD-25** With ten of a product in the bag, its page says so and shows View bag before a press. Old issue 179.
+- **PRD-26** A product's first photograph is downloaded once, at one width. Old issue 259.

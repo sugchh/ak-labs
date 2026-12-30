@@ -13,3 +13,11 @@ Shop by type under the header, the opening section with the newest arrival batch
 - **HOM-5** "Just in" takes the newest product of each item type first, then fills the row with the next newest. Fixes: U13.
 - **HOM-6** The three statements of "How the stall works" stand side by side from 768 px. `DESIGN.md` says so. Fixes: U51.
 - **HOM-7** The chalk line reads "Ekdum fresh!", and the photograph statement reads as the words table in step 7 gives it.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **HOM-8** When the newest arrival batch has sold out, the opening section shows the newest one that still has something to buy. Old issue 261.
+- **HOM-9** A section whose products can't be read is left out and reported. The rest of the home still shows. Old issues 120, 173.
+- **HOM-10** The home's structured data gives the seller's legal name and address from Business details. Old issue 233.

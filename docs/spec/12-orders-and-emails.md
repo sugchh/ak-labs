@@ -42,3 +42,16 @@
 
 - **ORD-22** An order can't be edited after it is placed. A shopper who wants a change cancels and orders again. This leaves no order without products, no total that changes in silence, and no delivery charge left over from a smaller order. Fixes: G54, G110, G119.
 - **ORD-23** Orders export to a file whose columns add up to the total, with the state, the mobile number, the products and the invoice number. Fixes: G120.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **ORD-24** An order keeps its own copy of what was true when it was placed: each product's title, photograph, option, what's included, price, and whether it can be returned. Editing or deleting the product changes no order. Old issues 245, 310.
+- **ORD-25** A cash order that has waited more than a day for its call is marked "Call to confirm" at the top of the order list. It is never cancelled by itself. Old issue 177.
+- **ORD-26** The store's record of a sent email or a finished job holds its kind, its order and its time, never an address, a phone number or an email's text. Old issue 297.
+- **ORD-27** Emails hold at 320 px and in Outlook for Windows, where they are 600 px wide. Each photograph is a JPEG at 4:5. The plain-text part writes each product and each sum on one line, with links in brackets. Old issues 279, 297, 308.
+- **ORD-28** The preview in an inbox starts with the day, then the product. The shipped email names the courier company and never gives a day that has passed. The cancelled email says who cancelled, and a refund email says what it is for. Old issues 297, 306, 308.
+- **ORD-29** Past the limit on invoice downloads, the page says "We couldn't get your invoice. Try again in a minute." Old issue 310.
+- **ORD-30** An order's browser tab names its number, and a cancelled order's doesn't say "Order placed". Page 2 of Your orders says so, and links to newer orders. Old issues 229, 291.
+- **ORD-31** Search engines may open an order's address and are told there not to list it. Old issue 233.

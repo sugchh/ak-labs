@@ -27,7 +27,7 @@
 
 ## The page
 
-- **LST-11** The heading and the browser tab name what was chosen: "Sarees", "Gifts under ₹1,000", "Arrived 21 December". Only an unfiltered list is headed "All pieces". The header marks a link as current only when the page is that link's own. Fixes: U22.
+- **LST-11** The heading and the browser tab name what was chosen: "Sarees", "Gifts under ₹1,000", "Unpacked 21 December". A batch's day is always "Unpacked", here, on the home and on a badge. Only an unfiltered list is headed "All pieces". The header marks a link as current only when the page is that link's own. Fixes: U22.
 - **LST-12** The first cards start higher. At 360 px, Filters and Sort share a row, and the space above and below the heading is tighter. Aim for the first card within 480 px on a 360 × 740 px screen. Fixes: U11.
 - **LST-13** On a list sorted by newest, "Unpacked 21 December" stands once above each batch, and its cards carry no arrival badge. The pink stock line shows only for the last one or two. Fixes: U23.
 
@@ -43,3 +43,19 @@
 - **LST-21** An empty search shows the four categories and a row of the newest products. Its WhatsApp link opens with "Hi, I'm looking for a necklace", with the shopper's own words. "Try one word" shows only after more than one word. Fixes: U6.
 - **LST-22** On the results page the header's field keeps the words, and the focus moves to the results' heading. Fixes: U27.
 - **LST-23** Cancel on a phone's search goes back one step when the shopper came from a page of the store, and keeps their place. Fixes: U54.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **LST-24** One list has one address, however it is reached. Choosing Newest leaves nothing in the address. Old issues 147, 151, 155.
+- **LST-25** Ticks in the filter sheet are still there when it opens again, however it was closed. Old issue 151.
+- **LST-26** When a count fails, or hasn't come in 5 seconds, the button says "Show pieces" and still applies the ticks. Old issue 153.
+- **LST-27** With the text at 200%, the filter sheet's foot scrolls with its rows, so several rows show at once. Old issue 151.
+- **LST-28** When a window crosses 1,440 px with Sort or Filters open, the list closes and the focus goes to its button. Old issue 141.
+- **LST-29** A product that sells out leaves every list and the home at the next page load. Old issue 247.
+- **LST-30** When the filters match nothing, the page names the nearest product the store has: "The one bedspread is ₹6,800", with a link. Old issue 27.
+- **LST-31** With filters on, a search's heading still counts everything found, so it never says "0 pieces for kantha" while Kantha is for sale. Old issue 274.
+- **LST-32** The search page says all it looks at: names, crafts, item types, materials and places. Old issue 274.
+- **LST-33** A search's answer isn't kept in the cache the pages share, and searches and filter counts have limits for one internet address, so a flood of them never slows other pages. Old issues 109, 153, 274.
+- **LST-34** The sitemap gives each product's last change. Old issue 233.

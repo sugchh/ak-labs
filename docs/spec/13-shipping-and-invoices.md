@@ -25,3 +25,16 @@
 - **SHP-7** Names and addresses in Hindi, Bengali and English print correctly on invoices and credit notes, with the letters joined as they should be. A test draws each script and compares the page. Fixes: G14.
 - **SHP-8** Fonts for these scripts come with the store, under their open licences.
 - **SHP-9** An invoice number is taken under a lock, so two presses at once never share or skip one.
+
+## Also open in the old store
+
+These come from the old store's open GitHub issues, named at the end of each rule.
+
+- **SHP-10** Picked up, Shipped and Cancelled move an order only once the courier's tracking says the same, as Delivered does. A courier's time that is ahead of now counts as the time it arrived. Old issue 306.
+- **SHP-11** Shoppers read only courier statuses that the store knows, in its own words. Other labels show in the admin panel only, cut to 64 characters. A tracking number over 32 characters is ignored. Old issue 306.
+- **SHP-12** The courier's webhook refuses a body over 16 KB. A repeated Delivered that tracking didn't confirm isn't asked about again within a minute. Old issue 306.
+- **SHP-13** A name or address with a character that no invoice font can draw stops Create shipment before a number is taken, and names the field. The fonts are made by a script in the repo, and a test checks their characters. Old issue 299.
+- **SHP-14** A refused Create shipment keeps the form open with everything typed, and the reason at its top. Old issue 301.
+- **SHP-15** The tick reads "Confirmed by call or WhatsApp". The tracking number has a copy button. Old issue 301.
+- **SHP-16** Nobody makes or edits a shipment, an invoice, a credit note, a payment attempt or a refund by hand, in the admin panel or its API. Only the store's own actions write them. Old issue 301.
+- **SHP-17** The GST register and the order export download only for someone signed in to the admin panel, and never go into the photograph bucket or Git. Old issue 308.

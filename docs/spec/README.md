@@ -1,20 +1,22 @@
 # Spec: ArtisanKatha on Payload
 
-This store does everything the current ArtisanKatha store does, for shoppers and for the person who runs it, on Payload in place of Medusa. It also fixes, as it is built, every open finding of the test report of 28 December 2026.
+This store does everything the current ArtisanKatha store does, for shoppers and for the person who runs it, on Payload in place of Medusa. It also fixes, as it is built, every open finding of the test report of 28 December 2026, and what the old store's 138 open GitHub issues still list.
 
 ## How to read this
 
-- There is one file for each step of the work, in order. Whoever builds a step reads this page and that step's file.
+- There is one file for each step of the work, in order, from 0 to 16. Whoever builds a step reads this page and that step's file.
 - **The baseline is the old store's code at commit `a6b73be7`.** Where this spec is silent, this store does what that code does. Where the two differ, this spec wins.
 - Each rule has an ID, such as CHK-6. "Fixes: G130" names a finding in the report: G for a gap or bug, U for a change to the design or its use.
 - [fixes.md](fixes.md) lists every finding with the rules that fix it. The report itself isn't in this repo.
+- "Old issue 110" names an issue of the old store's repo. Those 138 issues hold 1,133 points. The old store had already settled 354, 397 don't apply here, 105 were covered, and the other 277 became the rules under "Also open in the old store".
 - The store's words are in the [glossary](../../GLOSSARY.md). Shoppers read "piece" and "bag"; these files say "product" and "cart" only where they mean the data.
 
 ## The steps
 
 | Step | What it builds | After |
 | --- | --- | --- |
-| [1](01-store-frame.md) | The store's frame: design, header, menu, footer, and what every page shares | – |
+| [0](00-pull-requests-and-checks.md) | Pull requests, the check on GitHub, and the quality bar | – |
+| [1](01-store-frame.md) | The store's frame: design, header, menu, footer, and what every page shares | 0 |
 | [2](02-products-and-admin.md) | Products, crafts, the admin panel, rupees, photographs and the seed | 1 |
 | [3](03-home.md) | The home page | 2 |
 | [4](04-listings-and-search.md) | Shop, categories, filters and search | 2 |
@@ -39,7 +41,7 @@ Before step 10, a small throwaway test holds a product, pays for it and makes th
 2. Every read and write for a shopper goes through Payload's Local API with access rules on. One shopper can never read or change another's cart, address or order.
 3. Shadcn components are built on `@base-ui/react`. Nothing uses Radix.
 4. Outside production, no real parcel, payment, email to a stranger or live photograph can be touched, whatever the settings say.
-5. No key, customer detail, supplier note or personal email address goes into Git.
+5. No key, customer detail or supplier note goes into Git.
 6. Work that must happen later, or must be tried again, is a Payload job. Locks and limits on tries are kept in Postgres. There is no Redis.
 7. Payload's admin panel keeps its own look. Screens the store adds use Payload's own parts.
 8. A package is added only when its step needs it: `@aws-sdk/client-sesv2`, `react-email`, `@react-pdf/renderer`, `@payloadcms/storage-s3` and `@sentry/nextjs`.
@@ -87,12 +89,28 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | Orders can't be edited after they are placed, which settles three findings by itself. | ORD-22 |
 | "New in" in the menu becomes "All pieces". | FRM-4 |
 | Limits for one internet address rise to 100 sign-ups an hour and 100 wrong passwords in 15 minutes. | ACC-12 |
+| A code signs in to any account with that email, one made with Google included. | ACC-30 |
+| A cash order that waits for its call is marked, and never cancelled by itself. | ORD-25 |
+| The admin panel signs out after 12 hours. | CAT-48 |
+| Everyone who can open the admin panel can do everything in it. There are no separate roles, but every change of a price, a count or a Business detail is recorded. | CAT-49 |
 | Four changes to the design itself: the home's three statements side by side, more tiles in the All types sheet, the order's list as wide as its cards, and the smaller account tick. | HOM-6, LST-7, ORD-11, FRM-26 |
 
-## Open questions for the store owner
+## Before the store opens
 
-1. **The photographs.** The report found a label inside 130 of the 147 source photographs saying that an AI tool made or changed them. What may About truthfully say? Until this is answered, About leaves out "Nothing is computer-generated" and makes no claim about how the photographs were made (WRT-3).
-2. **Email addresses.** Support and grievance need addresses at the store's own domain, forwarded to the right inboxes, before the store opens (WRT-2).
+These need the store owner or the accountant. The build doesn't wait for them.
+
+1. Support and grievance addresses at the store's own domain (WRT-2).
+2. The real materials of each product, so a search for "cotton", "silk" or "brass" finds it. The old catalogue says only "textile" or "metal" for most.
+3. The accountant's word on the GST class of sarees, which the old catalogue has at 5%, and on giving consumer care's name and address in the invoice's declaration.
+4. A real iPhone, a screen reader and the keyboard alone, tried by a person (FRM-24, FIN-13), and a payment inside Instagram's and Facebook's apps (PAY-12).
+
+## Kept as the old store has them
+
+Some points in the old issues were weighed and turned down:
+
+- Postgres stays at version 16, as in the old store.
+- The store's error page reports nothing by itself.
+- Two development packages that would only make the lint and the tests of the workflow neater aren't added: `eslint-plugin-better-tailwindcss` and `yaml`.
 
 ## Not in this build
 
