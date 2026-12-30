@@ -34,7 +34,7 @@ services:
       - "127.0.0.1:5436:5432"
     tmpfs: /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ak-labs-test -d ak-labs-test"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ak-labs-test -d ak-labs-test"]
       interval: 1s
       timeout: 5s
       retries: 30

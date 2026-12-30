@@ -105,3 +105,12 @@ test("the tests' Postgres starts only when it is asked for, and keeps nothing (D
   const { port } = new URL(POSTGRES)
   assert.match(service, new RegExp(`"127\\.0\\.0\\.1:${port}:5432"`))
 })
+
+// While a new container sets itself up, its Postgres answers on its own socket and to nobody else. A
+// check that asks there says "ready" too soon, and GitHub starts a new container on every run.
+test("the tests' Postgres is ready only once it answers as the tests ask it", () => {
+  const service = compose
+    .split(/^ {2}(?=[\w-]+:$)/m)
+    .find((part) => part.startsWith("test-postgres:"))
+  assert.match(service, /^ {6}test: \["CMD-SHELL", "pg_isready -h 127\.0\.0\.1 /m)
+})
