@@ -79,6 +79,12 @@ test("no image weighs more than 120 KB, in any load", () => {
   ])
 })
 
+test("an image of a template's page may weigh what its row says it does today", () => {
+  const loads = [report(SHOP, { requests: [image(284)] }), slowed]
+  assert.deepEqual(faultsOf(loads, [{ ...page, step: 4, today: { image: 290 } }]), [])
+  assert.equal(faultsOf(loads, [{ ...page, step: 4 }]).length, 1)
+})
+
 test("a load that ended on another page is a fault, since its numbers are that page's", () => {
   const away = report(SHOP, { end: "http://localhost:3100/login" })
   assert.deepEqual(faultsOf([away, slowed], [page]), [

@@ -9,12 +9,12 @@ The rules' IDs, such as DEV-12, are those of [step 0 of the spec](docs/spec/00-p
 - A pull request merges only after the job named `check` is green on GitHub. It is green only when every other job passed, or was skipped because the pull request changes no file that the job reads.
 - A test comes before its code, and fails first. A case for code that already works goes red on a deliberately broken copy of it, then green on the real one.
 - A failing test is fixed, or the code is. Nobody deletes it or skips it.
-- A skipped test waits for a ticket and names it: `it.skip("ticket 12: …")`. No test is marked `only`. A browser test may skip one width with `test.skip(isMobile, "why")`, since it runs at the other.
+- A skipped test waits for a ticket and names it: `it.skip("ticket 12: …")`. No test is marked `only`. A browser test may skip one width in `tests/e2e/pages/` with `test.skip(isMobile, "why")`, since it runs at the other.
 - No secret, key or `.env` file is committed. Tests and the fakes may hold stand-ins shaped like keys, so the check passes over them, and a review looks at each.
 
 ## Enforced today
 
-Each rule has a command, and a pull request fails when the command does. `pnpm check` runs on your Mac and in the job `quick`. "The unit tests" are `pnpm test:unit`, which `pnpm check` runs.
+Each rule has a command, and a pull request fails when the command does. `pnpm check` runs on your Mac and in the job `quick`. "The unit tests" are `pnpm test:unit`, which `pnpm check` runs. The jobs `integration`, `browser` and `speed` run the last commands of the table, in parts side by side, and you can run each on your Mac with Docker up.
 
 | Rule                                                                                                                             | Command                                      | Where it runs                        |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------ |
@@ -23,7 +23,7 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | No `@ts-ignore`, and no `eslint-disable` without a reason                                                                        | `node scripts/check-skips.mjs`               | `pnpm check`                         |
 | Every test file's cases can be read                                                                                              | `node scripts/changed-cases.mjs --all`       | `pnpm check`                         |
 | No type error                                                                                                                    | `pnpm typecheck`                             | `pnpm check`                         |
-| No lint error, and no more than 104 warnings                                                                                     | `pnpm lint`                                  | `pnpm check`                         |
+| No lint error, and no more than 95 warnings                                                                                      | `pnpm lint`                                  | `pnpm check`                         |
 | No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                  | `pnpm check`                         |
 | Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                             | `pnpm check`                         |
 | The store compiles, with no database and no settings (see below)                                                                 | `pnpm build:check`                           | `pnpm check`                         |
@@ -41,10 +41,18 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | actionlint finds nothing in a workflow                                                                                           | `actionlint`, pinned by its SHA-256          | `quick`, before any install          |
 | No secret in a workflow, its token only reads, each action is pinned                                                             | the unit tests                               | `pnpm check`                         |
 | Each job of the check ends within 25 minutes                                                                                     | the unit tests                               | `pnpm check`                         |
+| No browser test is skipped at both widths, and every spec file and every page has a run                                          | `check-skips.mjs`, and the unit tests        | `pnpm check`                         |
+| Every image is pinned by its digest                                                                                              | the unit tests                               | `pnpm check`                         |
+| No test reads this machine's settings, reaches its development database, or connects outside it                                  | the unit tests, on `tests/stack/sandbox.mjs` | `pnpm check`                         |
+| The store's own entry points work on Payload with a real Postgres                                                                | `pnpm test:int`                              | `integration`                        |
+| The store builds whole, and every page opens at 360 and at 1,280 px                                                              | `pnpm test:e2e`                              | `browser`                            |
+| axe finds no fault of the WCAG 2.2 AA rules, no page scrolls sideways, and forced colours take no edge or focus line away        | `pnpm test:e2e`                              | `browser`                            |
+| What shoppers and the store owner do works in a browser                                                                          | `pnpm test:e2e`                              | `browser`                            |
+| Each page stays within its row on a simulated slow phone: bytes, script, fonts, images, shifts, blocking and paint               | `pnpm test:speed`                            | `speed`                              |
 
-`pnpm build:check` compiles the store and draws no page, since a page reads the database. So a green check doesn't prove that the store builds: a static page that calls `useSearchParams()` outside a `<Suspense>` passes it, and fails `pnpm build`. Ticket 3 brings a full build with a database (DEV-29).
+`pnpm build:check` compiles the store and draws no page, since a page reads the database. A static page that calls `useSearchParams()` outside a `<Suspense>` passes it, and fails the full build that `pnpm test:e2e` makes.
 
-The tests on Postgres, the browser tests, the accessibility check and the speed budget join this table with ticket 3.
+Until its step comes, a page is the template's. It is held to what the template does today: the faults listed in `tests/e2e/pages/pages.ts`, where a new one fails and so does a listed one that is gone, and the limits named `TEMPLATE` in `tests/lhci/budgets.mjs`. The step that replaces the page takes both away.
 
 ## By hand
 
@@ -66,9 +74,9 @@ Every pull request runs `scope`, with the audit, and `quick`. The scope reads th
 
 | What                            | Today                             | Direction                                    |
 | ------------------------------- | --------------------------------- | -------------------------------------------- |
-| Lint warnings                   | 104, from 117 that morning        | only down, and 0 at the end of the spec      |
+| Lint warnings                   | 95, from 117 that morning         | only down, and 0 at the end of the spec      |
 | Script on the template's pages  | 226 to 286 KB, held to 290        | down to each row of `tests/lhci/budgets.mjs` |
-| Cases that wait for a ticket    | 1                                 | 0 at the end of the spec                     |
+| Cases that wait for a ticket    | 0                                 | 0 at the end of the spec                     |
 | Advisories                      | 4, all moderate, and no exception | none may be high                             |
 | Install scripts allowed         | none                              | a reason in `pnpm-workspace.yaml` for each   |
 | `pnpm check` on the owner's Mac | 34 s, and 40 s in a fresh clone   | the whole check stays under 20 minutes       |

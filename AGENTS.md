@@ -11,7 +11,11 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 ## Checks
 
 - `pnpm install` switches the git hooks on: the first install copies them from `.githooks` into git's own folder. After a hook changes, run `pnpm run prepare`, since pnpm skips it when no package is new.
-- `pnpm check` is what the check on GitHub runs: format, skips, types, lint, unit tests, the build and the weight of each page's script. It needs no database and no `.env`.
+- `pnpm check` is the quick job: format, skips, types, lint, unit tests, the build and the weight of each page's script. It needs no database and no `.env`.
+- `pnpm test:int`, `pnpm test:e2e` and `pnpm test:speed` are the slow jobs. Each starts a Postgres of the tests' own in Docker, and the last two build the store and serve it on port 3100. Run the ones whose files you change (`CONSTRAINTS.md` lists them). `pnpm test:e2e -g "<name>"` runs one browser case, and `LHCI_PART=1/4 pnpm test:speed` a quarter of the budget.
+- The tests run in a sandbox, so a new setting is missing there until `tests/stack/settings.mjs` gives it a made-up value, and a new service gets a fake in `tests/fakes`. See `docs/adr/0002-the-tests-run-in-a-sandbox-with-a-store-of-their-own.md`.
+- When you replace a page of the template, take `step`, `faults`, `today` and `waits` off its rows in `tests/e2e/pages/pages.ts` and `tests/lhci/budgets.mjs`. That holds the page to the store's own bar.
+- Steps 1 to 18 are built on `payload-port`, which is cut from `main` once step 0 is in. A ticket's branch starts there and joins it when its own tests and `pnpm check` pass (DEV-22).
 - A change reaches `main` through a pull request. The hooks and GitHub refuse a push to `main`.
 - Merge every pull request with a squash: `gh pr merge <number> --squash`. It becomes one commit on `main`, named after its title, so the title has a commit's form, `<type>: <short description>`. GitHub allows no other way. The one exception is the last pull request, `payload-port` into `main`: it gets a merge commit, and the ruleset has to allow that for it alone (DEV-23).
 

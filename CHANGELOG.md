@@ -10,3 +10,8 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - Each pull request becomes one commit on `main`, named after its title.
 - GitHub emails you when a package on `main` gets a serious security advisory. It looks once a day.
 - Dependabot proposes package updates every Monday at 09:00, in two pull requests: Payload's packages, and all others. A new major version is left to you.
+- Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
+
+### Fixed
+
+- A link that leads nowhere shows the page not found and stays there. In a production build that page loaded itself again for ever.

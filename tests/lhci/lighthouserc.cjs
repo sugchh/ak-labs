@@ -52,7 +52,7 @@ const timing = (url, audit, limit, line) => [
 
 /** The assertions of one page, over both of its passes. */
 function linesOf(page) {
-  const { lcp, tbt, cls, fonts, transfer, others = 0 } = limitsOf(page)
+  const { lcp, tbt, cls, fonts, transfer, others } = limitsOf(page)
   const url = urlOf(page)
   const steady = {
     "cumulative-layout-shift": ["error", median(cls)],

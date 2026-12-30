@@ -208,27 +208,14 @@ By default we ship with the Stripe adapter configured, so you'll need to setup t
 
 ## Tests
 
-We provide automated tests out of the box for both E2E and Int tests along with this template. They are being run in our CI to ensure the stability of this template over time. You can integrate them into your CI or run them locally as well via:
+Docker has to run, since each command below starts a Postgres of the tests' own. None reads your `.env` or touches your development database, and `pnpm dev` can keep running.
 
-To run Int tests with Vitest:
+- `pnpm test:int` tests the store's own entry points on Payload with Postgres, in Vitest.
+- `pnpm test:e2e` builds the store for production and tests it in Chromium with Playwright. The first time, run `pnpm exec playwright install chromium`.
+- `pnpm test` runs both.
+- `pnpm test:speed` loads every page on a simulated slow phone with Lighthouse, and takes about 20 minutes.
 
-```bash
-pnpm test:int
-```
-
-To run E2Es with Playwright:
-
-```bash
-pnpm test:e2e
-```
-
-or
-
-```bash
-pnpm test
-```
-
-To run both.
+`pnpm check` runs everything that needs no database. `CONSTRAINTS.md` says what each one holds.
 
 ## Jobs and Scheduled Publish
 

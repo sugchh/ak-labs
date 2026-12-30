@@ -7,9 +7,6 @@ import path from "node:path"
 import { KB, lcpFromSlowedLoad, limitsOf, slowedUrlOf, STOREFRONT_URL, urlOf } from "./budgets.mjs"
 
 const ADDRESS_WIDTH = 34
-// The most that an image weighs as served. Lighthouse doesn't say which image is the largest paint, so
-// this holds every one.
-const IMAGE = 120
 
 /** The reports in a folder, in the order the loads ended, which their names tell. */
 export const readReports = (folder) =>
@@ -64,18 +61,18 @@ export function faultsOf(reports, pages) {
     const away = [...new Set(ends)].filter((url) => url !== urlOf(page))
     if (away.length > 0) return [`${page.path}: a load ended at ${away.join(", ")}`]
 
-    const { script } = limitsOf(page)
+    const { script, image } = limitsOf(page)
     const bytes = middle(loads.get(urlOf(page)).map(ownScript))
     const heavy = runs
       .flatMap((run) => requestsOf(run, "Image"))
-      .filter(({ transferSize }) => transferSize > IMAGE * KB)
-    const images = new Map(heavy.map((image) => [image.url, image.transferSize]))
+      .filter(({ transferSize }) => transferSize > image * KB)
+    const images = new Map(heavy.map(({ url, transferSize }) => [url, transferSize]))
     return [
       ...(bytes > script * KB
         ? [`${page.path}: ${kb(bytes)} of the store's own script, over the ${script} KB of its row`]
         : []),
       ...[...images].map(
-        ([url, size]) => `${page.path}: an image of ${kb(size)}, over ${IMAGE} KB: ${url}`
+        ([url, size]) => `${page.path}: an image of ${kb(size)}, over ${image} KB: ${url}`
       ),
     ]
   })

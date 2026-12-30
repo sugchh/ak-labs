@@ -7,6 +7,8 @@ import { spawn, spawnSync } from "node:child_process"
 import { rmSync } from "node:fs"
 import path from "node:path"
 
+import { startFakes } from "../fakes/server.mjs"
+import { FAKES } from "../stack/settings.mjs"
 import { PAGES, pagesOfPart, STOREFRONT_URL } from "./budgets.mjs"
 import { calibrate } from "./calibrate.mjs"
 import { faultsOf, loadLines, readReports } from "./reports.mjs"
@@ -47,11 +49,15 @@ function lhci(command, env, ...flags) {
   return spawnSync("pnpm", args, options).status === 0
 }
 
+// The fakes' port is taken from the start, by this run or by one of the browser tests, so two runs never
+// share the store's database.
+const fakes = await startFakes(Number(new URL(FAKES).port))
 rmSync(REPORTS, { recursive: true, force: true })
 const pages = pagesOfPart(PAGES, process.env.LHCI_PART)
-const env = { LHCI_CPU_SLOWDOWN: String(await calibrate()) }
-const stop = await startStore()
+let stop
 try {
+  const env = { LHCI_CPU_SLOWDOWN: String(await calibrate()) }
+  stop = await startStore()
   const loaded =
     lhci("collect", { ...env, LHCI_THROTTLING: "simulate" }) &&
     lhci("collect", { ...env, LHCI_THROTTLING: "devtools" }, "--additive")
@@ -65,5 +71,6 @@ try {
   for (const fault of faults) console.error(fault)
   if (!lhci("assert", env) || faults.length > 0) process.exitCode = 1
 } finally {
-  await stop()
+  await stop?.()
+  fakes.close()
 }

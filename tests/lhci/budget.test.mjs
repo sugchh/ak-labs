@@ -40,11 +40,23 @@ test("a row waits for its page only while a step has still to bring it", () => {
   assert.ok(PAGES.every(({ waits }) => !waits))
 })
 
-test("a page of the store's own is held to its row, and one of the template's to the template's", () => {
+test("a page of the store's own is held to its row, and to what every page shares", () => {
   const own = { path: "/shop", script: 155, transfer: 800, photo: true }
-  assert.deepEqual(limitsOf(own), { lcp: 2000, tbt: 200, cls: 0.05, fonts: 84, ...own })
-  const limits = limitsOf({ ...own, step: 4 })
-  for (const [name, limit] of Object.entries(TEMPLATE)) assert.equal(limits[name], limit, name)
+  const shared = { lcp: 2000, tbt: 200, cls: 0.05, fonts: 84, image: 120, others: 0 }
+  assert.deepEqual(limitsOf(own), { ...shared, ...own })
+  assert.equal(limitsOf({ ...own, lcp: 1800 }).lcp, 1800)
+})
+
+test("a page of the template's is held to what the template does today, and its own row waits", () => {
+  const row = { path: "/shop", script: 155, transfer: 800, lcp: 1800, step: 4 }
+  for (const [name, limit] of Object.entries(TEMPLATE)) assert.equal(limitsOf(row)[name], limit)
+  const heavy = limitsOf({ ...row, today: { transfer: 790 } })
+  assert.equal(heavy.transfer, 790)
+  assert.equal(heavy.lcp, TEMPLATE.lcp)
+})
+
+test("a row says what the template does today only while it waits for its step", () => {
+  for (const row of ROWS.filter(({ today }) => today)) assert.ok(row.step, row.path)
 })
 
 /** lighthouserc.cjs as Lighthouse CI reads it in the pass of one throttling method. */
