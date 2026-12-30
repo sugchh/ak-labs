@@ -360,7 +360,7 @@ export const CheckoutPage: React.FC = () => {
             if (typeof item.product === "object" && item.product) {
               const {
                 product,
-                product: { id, meta, title, gallery },
+                product: { meta, title, gallery },
                 quantity,
                 variant,
               } = item

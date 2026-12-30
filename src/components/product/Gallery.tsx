@@ -1,6 +1,6 @@
 "use client"
 
-import type { Media as MediaType, Product } from "@/payload-types"
+import type { Product } from "@/payload-types"
 
 import { Media } from "@/components/Media"
 import { GridTileImage } from "@/components/Grid/tile"
@@ -18,12 +18,6 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
   const searchParams = useSearchParams()
   const [current, setCurrent] = React.useState(0)
   const [api, setApi] = React.useState<CarouselApi>()
-
-  useEffect(() => {
-    if (!api) {
-      return
-    }
-  }, [api])
 
   useEffect(() => {
     const values = Array.from(searchParams.values())

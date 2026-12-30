@@ -21,9 +21,10 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | Prettier finds nothing to change                                                                                                 | `pnpm format:check`                                | `pnpm check`                         |
 | No skip without a ticket, and no `only`                                                                                          | `node scripts/check-skips.mjs`                     | `pnpm check`                         |
 | No `@ts-ignore`, and no `eslint-disable` without a reason                                                                        | `node scripts/check-skips.mjs`                     | `pnpm check`                         |
+| No file of `src/` that nothing uses, and no such package but those of `unused-exceptions.json`                                   | `node scripts/check-unused.mjs`                    | `pnpm check`                         |
 | Every test file's cases can be read                                                                                              | `node scripts/changed-cases.mjs --all`             | `pnpm check`                         |
 | No type error                                                                                                                    | `pnpm typecheck`                                   | `pnpm check`                         |
-| No lint error, and no more than 95 warnings                                                                                      | `pnpm lint`                                        | `pnpm check`                         |
+| No lint error, and no more than 35 warnings                                                                                      | `pnpm lint`                                        | `pnpm check`                         |
 | No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                        | `pnpm check`                         |
 | Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                                   | `pnpm check`                         |
 | The store compiles, with no database and no settings (see below)                                                                 | `pnpm build:check`                                 | `pnpm check`                         |
@@ -74,7 +75,7 @@ Every pull request runs `scope`, with the audit, and `quick`. The scope reads th
 
 | What                                 | Today                             | Direction                                           |
 | ------------------------------------ | --------------------------------- | --------------------------------------------------- |
-| Lint warnings                        | 95, from 117 that morning         | only down, and 0 at the end of the spec             |
+| Lint warnings                        | 35, from 117 that morning         | only down, and 0 at the end of the spec             |
 | Script on the template's pages       | 226 to 286 KB, held to 290        | down to each row of `tests/lhci/budgets.mjs`        |
 | Paint of the template's pages        | 2.9 to 5.2 s on the slow phone    | down to 2 s, or its row in `tests/lhci/budgets.mjs` |
 | `pnpm test:speed` on the owner's Mac | 15 minutes, for 15 pages          | GitHub runs it in four parts                        |
