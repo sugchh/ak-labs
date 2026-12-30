@@ -36,7 +36,7 @@
 - **LST-14** Search looks at the title, the craft and its spellings, the item type and its everyday names, the category, the materials, the district and the SKU.
 - **LST-15** Simple plurals match: "birds" finds "bird". "Colorful" finds "colourful" and "gray" finds "grey". Fixes: G11.
 - **LST-16** When the words together find nothing, the words that match no product are dropped, and the page says so: "Nothing for 'stitch'. 17 pieces for kantha saree." Fixes: G11.
-- **LST-17** Everyday names live on each item type, where the store owner edits them. They start with: necklace and earrings for jewellery set; notebook and journal for diary; spoon and ladle for utensil; quilt and bedcover for bedspread; painting for wall hanging; and the Hindi and Bengali words for saree and Kantha. Fixes: G12.
+- **LST-17** Everyday names live on each item type, where the store owner edits them. They start with: necklace and earrings for jewellery set; notebook and journal for diary; spoon and ladle for utensil; quilt and bedcover for bedspread; and painting for wall hanging. They are in English letters, as search is in English alone. Fixes: G12.
 - **LST-18** Words that describe the whole store, such as "gift", "handmade" and "decor", open products in place of an empty page. Fixes: G12.
 - **LST-19** "Did you mean" compares each word with item types as well as with every word of a craft's name. "dairy" offers Diary, "bascket" offers Basket, "chau mask" offers Chhau mask making, and "sadi" finds sarees. The common spellings sadi, saadi, jwellery, jewelery and dairy are on the list. Fixes: G101, G64.
 - **LST-20** Results come best match first: whole words and item types before parts of words. "tea" shows the teapot before teal sarees. Fixes: U34.

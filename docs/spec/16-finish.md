@@ -2,7 +2,7 @@
 
 - **FIN-1** Error reports go to Sentry with a fixed label, the record's ID and no personal data. None are sent in development.
 - **FIN-2** Cloudflare's visitor count never runs on the checkout, order, account or sign-in pages, and is off in development.
-- **FIN-3** Nothing of the template's storefront is left: its pages, blocks, components, form builder, carousel, dark mode and unused packages.
+- **FIN-3** Nothing of the template's storefront is left: its pages, blocks, components, form builder, carousel, dark mode and unused packages. Its settings go too: `tailwind.config.mjs`, since the styles live in the CSS as in the old store, `redirects.ts`, `test.env`, the `stripe-webhooks` command and the template's description in `package.json`, and each name in `.env.example` that the store doesn't read.
 - **FIN-4** Nothing in the source or in `package.json` uses Radix.
 - **FIN-5** Every page is compared with the current store at 390 px and 1,440 px wide, with screenshots. Each difference is one this spec asks for.
 - **FIN-6** Every fix in [fixes.md](fixes.md) has a test, or a written check where a test can't show it.

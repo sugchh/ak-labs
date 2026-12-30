@@ -67,7 +67,7 @@ The report also lists what held up. These are part of the spec:
 - Main content shows in about a second on a slow phone, and nothing jumps as a page loads.
 - The automatic accessibility check finds nothing. The menu, filters, sort, viewer and bag work by keyboard and give the focus back.
 - Every sum agrees on every page and email. Delivery is free from exactly ₹1,500, and cash is allowed at exactly ₹5,000.
-- Names in Hindi, Bengali and emoji save and show correctly.
+- Names save and show as they were typed. This store takes them in English letters (ACC-44).
 - Courier messages that repeat or come late never move an order backwards.
 
 These were fixed in the old store during the test and must stay fixed:
@@ -96,6 +96,7 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | A code signs in to any account with that email, one made with Google included.                                                                                                       | ACC-30                       |
 | A cash order that waits for its call is marked, and never cancelled by itself.                                                                                                       | ORD-25                       |
 | The admin panel signs out after 12 hours.                                                                                                                                            | CAT-48                       |
+| The store and its search are in English alone, with no font for another script. Names and addresses are typed in English letters.                                                    | FRM-44, CRF-7, ACC-44        |
 | The new store starts beside the old one on the same server, is tried at a private address, and the old one is removed once the new one is live.                                      | LIV-1, LIV-13, LIV-29        |
 | Everyone who can open the admin panel can do everything in it. There are no separate roles, but every change of a price, a count or a Business detail is recorded.                   | CAT-49                       |
 | Four changes to the design itself: the home's three statements side by side, more tiles in the All types sheet, the order's list as wide as its cards, and the smaller account tick. | HOM-6, LST-7, ORD-11, FRM-26 |
