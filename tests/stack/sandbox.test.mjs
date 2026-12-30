@@ -44,6 +44,12 @@ test("a key that the shell holds is out of sight, and so is any name nobody list
     A_LATER_SERVICE_TOKEN: "the-real-one",
     // Lighthouse CI reads each name of its own as an option, and this one is a key.
     LHCI_GITHUB_APP_TOKEN: "the-real-one",
+    // Postgres's own client fills in what an address leaves out from these.
+    PGPASSWORD: "the-real-one",
+    // A name that passes stands inside each of these, at its start, its end or its middle.
+    PATH_TO_KEYS: "the-real-one",
+    MY_HOME: "the-real-one",
+    OUR_CI_TOKEN: "the-real-one",
   }
   const seen = await run(`console.log(JSON.stringify(process.env))`, shell)
   assert.doesNotMatch(JSON.stringify(seen), /the-real-one/)
@@ -78,10 +84,14 @@ test("an environment file reads as missing, however it is asked for, and the exa
       await later(readFile(".env")),
       await later(fs.promises.open(".env")),
       await new Promise((done) => fs.readFile(".env", (error) => done(error?.code ?? "read"))),
+      // A stream opens its file by the function that takes a callback.
+      await new Promise((done) =>
+        fs.createReadStream(".env").on("error", (error) => done(error.code)).on("data", () => done("read"))
+      ),
       readFileSync(".env.example", "utf8"),
     ]))
   `)
-  assert.deepEqual(seen, [false, ...Array(10).fill("ENOENT"), 'FROM_FILE=".env.example"\n'])
+  assert.deepEqual(seen, [false, ...Array(11).fill("ENOENT"), 'FROM_FILE=".env.example"\n'])
 })
 
 // The two readers that would fill a missing setting from the file: Next.js's own, and dotenv.
@@ -122,10 +132,16 @@ test("nothing outside this machine is reached, by any client", async () => {
       await get(http, "http://example.com/"),
       await socket(443, "example.com"),
       await socket({ port: 443, host: "93.184.215.14" }),
+      // Another machine of this network, and names that only start or end as this one's does.
+      await socket({ port: 5432, host: "192.168.0.1" }),
+      await socket({ port: 5432, host: "10.0.0.1" }),
+      await socket({ port: 5432, host: "localhost.example.com" }),
+      await socket({ port: 5432, host: "127.0.0.1.example.com" }),
+      await socket({ port: 5432, host: "notlocalhost" }),
     ]))
   `)
   for (const words of seen) assert.match(words, /^The tests reach nothing outside this machine/)
-  assert.equal(seen.length, 5)
+  assert.equal(seen.length, 10)
 })
 
 test("a server on this machine answers, and the development database doesn't", async (t) => {
