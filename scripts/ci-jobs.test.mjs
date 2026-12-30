@@ -206,7 +206,7 @@ test("a step that judges the pull request runs main's copy of its script", (t) =
 
 // A checkout that keeps its token leaves it in the runner's git settings, where any later step of
 // the pull request's code could read it.
-test("every checkout keeps no token, in each workflow", () => {
+test("every checkout keeps no token", () => {
   const folder = new URL("../.github/workflows/", import.meta.url)
   for (const name of readdirSync(folder)) {
     const text = readFileSync(new URL(name, folder), "utf8")

@@ -138,7 +138,7 @@ test("it fails on each setting that GitHub doesn't hold, and names its rule", (t
   }
 })
 
-test("with --apply it writes every setting whole: a new ruleset, or the one that is there", (t) => {
+test("with --apply it writes every setting: a new ruleset, or the one that is there", (t) => {
   const others = [
     [
       "PATCH",

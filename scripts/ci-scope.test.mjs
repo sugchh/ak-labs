@@ -83,7 +83,7 @@ test("a pull request with no changed file runs every job", () => {
 const SCRIPT = fileURLToPath(new URL("ci-scope.mjs", import.meta.url))
 const WORKFLOW = new URL("../.github/workflows/ci.yml", import.meta.url)
 
-/** Every output the script writes on the merge of a branch with that change, and what it says. */
+/** What the script writes and says on the merge of a branch with that change. */
 function runOnMerge(change) {
   const home = mkdtempSync(path.join(tmpdir(), "ci-scope-"))
   const repo = path.join(home, "repo")
@@ -120,8 +120,11 @@ function runOnMerge(change) {
   }
 }
 
+/** Every output the script writes on the merge of a branch with that change. */
+const outputsOfMerge = (change) => runOnMerge(change).outputs
+
 test("on a merge of docs alone, it writes every output false", () => {
-  const { outputs } = runOnMerge(({ git, write }) => {
+  const outputs = outputsOfMerge(({ git, write }) => {
     write("docs/notes.md")
     git("add", "-A")
   })
@@ -129,7 +132,7 @@ test("on a merge of docs alone, it writes every output false", () => {
 })
 
 test("a page moved out of src/ counts where it left, so it runs every job", () => {
-  const { outputs } = runOnMerge(({ git }) => {
+  const outputs = outputsOfMerge(({ git }) => {
     git("mv", "src/content/help.md", "help.md")
   })
   assert.deepEqual(outputs, { tests: "true", speed: "true" })
