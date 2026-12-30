@@ -48,11 +48,12 @@
 - **ACC-22** Saving an address the account already has adds nothing and says it is saved. Fixes: G118.
 - **ACC-23** Saving an address that was deleted in another tab says it is gone and offers to add it again. Fixes: G76.
 - **ACC-24** One rule for names holds on every form. A name needs at least one character that can be seen. The last name is optional everywhere. Fixes: G76, U78.
-- **ACC-25** Invisible marks that change the reading direction are taken out of every address line. The joiners that Hindi and Bengali need stay. Fixes: G133.
+- **ACC-25** Invisible marks that change the reading direction are taken out of every address line. Fixes: G133.
 - **ACC-26** A long word in an address wraps inside its card at 360 px. Fixes: G75.
 - **ACC-27** Deleting an address, making one the default, connecting Google and saving a password each say what happened, where it happened, and the focus goes there. Fixes: U40.
 - **ACC-28** The bin on a saved address stays where it is when it is pressed. Fixes: U43.
 - **ACC-29** When an account is closed, one last email says that it is closed, what was erased, and which invoices the law has the store keep. Fixes: U62.
+- **ACC-44** Names and addresses are typed in English letters, accents included, with digits and ordinary marks. A field that gets another script or an emoji keeps what was typed and says "Type this in English letters." A name that Google gives in another script is asked for again before the first order.
 
 ## Also open in the old store
 

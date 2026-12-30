@@ -44,6 +44,7 @@ The header, the phone menu, the footer, the design, and the behaviour that every
 - **FRM-22** An email address breaks before its "@" and nowhere else. Check the code page, the new-password page and Help at 768 px. Fixes: U47, G86.
 - **FRM-23** The page sets `viewport-fit=cover`, so the room kept for an iPhone's home indicator works. A plain number on an order isn't turned into a phone link. Fixes: G91.
 - **FRM-24** Before launch, someone opens the store on a real iPhone for ten minutes and checks: the scrim behind a sheet reaches the screen's end, the page behind a sheet doesn't scroll, Search opens with its keyboard, and the header holds as Safari's bar shrinks. The simulator can stand in until then. Fixes: G91.
+- **FRM-44** The store is in English alone. Its pages load the two typefaces and no other font, with English letters, digits and ₹. The "क" of the logo is a drawing, so it needs none.
 
 ## The menu and the account mark
 
