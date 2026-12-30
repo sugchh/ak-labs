@@ -81,4 +81,4 @@ These come from the old store's open GitHub issues, named at the end of each rul
 - **CAT-55** A page sends the browser a stock count only where it shows one. Old issue 271.
 - **CAT-56** The store owner can mark the point of a photograph that must stay in view, and every crop keeps it. Old issue 164.
 - **CAT-57** The upload reader opens only JPEG, PNG and WebP, and gives up after 15 seconds. The image resizer serves only this store's own photographs and follows no redirect. Old issues 128, 143, 259.
-- **CAT-58** The admin panel marks photographs that nothing uses. Deleting one removes its file and its copies. Old issue 259.
+- **CAT-58** The admin panel marks photographs that nothing uses. Deleting one removes its file and its copies. Step 17 changes this to 15 days later (BAK-24). Old issue 259.

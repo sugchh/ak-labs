@@ -4,7 +4,7 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 
 ## How to read this
 
-- There is one file for each step of the work, in order, from 0 to 16. Whoever builds a step reads this page and that step's file.
+- There is one file for each step of the work, in order, from 0 to 17. Step 17 is for later. Whoever builds a step reads this page and that step's file.
 - **The baseline is the old store's code at commit `a6b73be7`.** Where this spec is silent, this store does what that code does. Where the two differ, this spec wins.
 - Each rule has an ID, such as CHK-6. "Fixes: G130" names a finding in the report: G for a gap or bug, U for a change to the design or its use.
 - [fixes.md](fixes.md) lists every finding with the rules that fix it. The report itself isn't in this repo.
@@ -32,6 +32,7 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 | [14](14-refunds-and-returns.md) | Cancelling, refunds, returns and credit notes | 11, 13 |
 | [15](15-disputes.md) | Disputes, and refunds made at Razorpay | 14 |
 | [16](16-finish.md) | Error reports, the last of the template, and the full comparison | all |
+| [17](17-backups-and-rewind.md) | Later: backups, and going back to any minute of the last 14 days | 16 |
 
 Before step 10, a small throwaway test holds a product, pays for it and makes the order on Payload. The shop plugin has no stock holds, so the test decides whether to extend its payment steps or replace them. The answer becomes a decision record.
 
@@ -116,5 +117,5 @@ Some points in the old issues were weighed and turned down:
 
 ## Not in this build
 
-- **Services left out by decision:** order editing, discount codes, Redis, and going live with its customers' and orders' move, server, tunnel and backups.
+- **Services left out by decision:** order editing, discount codes, Redis, and going live with its customers' and orders' move, server, tunnel and release workflow. The backups are step 17, and turning them on for a real server belongs to going live.
 - **New features the report suggests.** Two small ones are in: facts people buy sarees by (PRD-11), and WhatsApp and Share on a product's page (PRD-22). The rest wait for a decision of their own: reviews from buyers, naming the makers with their consent, "tell me when it's back", gift wrap with a note, and a saved list.
