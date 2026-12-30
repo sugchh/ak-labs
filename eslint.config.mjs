@@ -64,6 +64,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next/",
+      ".claude/skills/",
       ".claude/worktrees/",
       "src/payload-types.ts",
       "src/payload-generated-schema.ts",

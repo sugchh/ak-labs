@@ -16,6 +16,10 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 
 ## Agent skills
 
+### Skills in this repo
+
+`.claude/skills/` holds skills from Payload, Vercel and shadcn, each pinned to a commit in `skills-lock.json`. Don't edit them: an update rewrites each folder whole. Where one differs from `docs/spec`, a record in `docs/adr/` or `CONSTRAINTS.md`, the repo wins.
+
 ### Issue tracker
 
 Issues and specs live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
