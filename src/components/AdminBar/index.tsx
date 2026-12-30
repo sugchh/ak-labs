@@ -8,7 +8,7 @@ import { PayloadAdminBar } from "@payloadcms/admin-bar"
 import React, { useState } from "react"
 import { User } from "@/payload-types"
 
-const collectionLabels = {
+const collectionLabels: Record<string, { plural: string; singular: string } | undefined> = {
   pages: {
     plural: "Pages",
     singular: "Page",
@@ -31,15 +31,17 @@ export const AdminBar: React.FC<{
   const { adminBarProps } = props || {}
   const segments = useSelectedLayoutSegments()
   const [show, setShow] = useState(false)
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore - todo fix, not sure why this is erroring
-  const collection = collectionLabels?.[segments?.[1]] ? segments?.[1] : "pages"
+  const labels = collectionLabels[segments?.[1] ?? "pages"] ?? collectionLabels.pages
 
-  const onAuthChange = React.useCallback((user: User) => {
-    const canSeeAdmin = user?.roles && Array.isArray(user?.roles) && user?.roles?.includes("admin")
+  const onAuthChange = React.useCallback<NonNullable<PayloadAdminBarProps["onAuthChange"]>>(
+    (user) => {
+      // The bar's own type for the user leaves out what this store's users have.
+      const roles = (user as Partial<User> | null | undefined)?.roles
 
-    setShow(Boolean(canSeeAdmin))
-  }, [])
+      setShow(Array.isArray(roles) && roles.includes("admin"))
+    },
+    []
+  )
 
   return (
     <div
@@ -58,17 +60,8 @@ export const AdminBar: React.FC<{
             user: "text-white",
           }}
           cmsURL={process.env.NEXT_PUBLIC_SERVER_URL}
-          collectionLabels={{
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore - todo fix, not sure why this is erroring
-            plural: collectionLabels[collection]?.plural || "Pages",
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore - todo fix, not sure why this is erroring
-            singular: collectionLabels[collection]?.singular || "Page",
-          }}
+          collectionLabels={labels}
           logo={<Title />}
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore - todo fix, not sure why this is erroring
           onAuthChange={onAuthChange}
           style={{
             backgroundColor: "transparent",

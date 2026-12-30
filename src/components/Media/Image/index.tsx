@@ -64,7 +64,7 @@ export const Image: React.FC<MediaProps> = (props) => {
           onLoadFromProps()
         }
       }}
-      priority={priority}
+      preload={priority}
       quality={90}
       sizes={sizes}
       src={src}

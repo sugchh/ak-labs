@@ -41,8 +41,7 @@ export const RenderBlocks: React.FC<{
             if (Block) {
               return (
                 <div className="my-16" key={index}>
-                  {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
-                  {/* @ts-ignore - weird type mismatch here */}
+                  {/* @ts-expect-error -- each component takes its own block's props, and TypeScript can't tie the two */}
                   <Block id={toKebabCase(blockName!)} {...block} />
                 </div>
               )

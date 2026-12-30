@@ -112,8 +112,9 @@ export default async function ProductPage({ params }: Args) {
   return (
     <React.Fragment>
       <script
+        // eslint-disable-next-line store/no-raw-html -- JSON-LD has no other way in, and with "<" escaped no product's name can close the script
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd),
+          __html: JSON.stringify(productJsonLd).replaceAll("<", "\\u003c"),
         }}
         type="application/ld+json"
       />

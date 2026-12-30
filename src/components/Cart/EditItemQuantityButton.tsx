@@ -45,7 +45,7 @@ export function EditItemQuantityButton({ type, item }: { item: CartItem; type: "
             "ml-auto": type === "minus",
           }
         )}
-        onClick={(e: React.FormEvent<HTMLButtonElement>) => {
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
           e.preventDefault()
 
           if (item.id) {

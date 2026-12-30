@@ -1,0 +1,122 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { readSkips, readSuppressions } from "./check-skips.mjs"
+
+test("a skipped case that names its ticket waits for it", () => {
+  const file = 'it.skip("ticket 12: sends the order email", () => {})'
+  assert.deepEqual(readSkips(file), { bad: [], waiting: 1 })
+})
+
+test("a skipped case without a ticket is reported with its line", () => {
+  const file = 'it("adds", () => {})\nit.skip("adds twice", () => {})'
+  assert.deepEqual(readSkips(file).bad, ['2: a skipped test must be named "ticket NN: …"'])
+})
+
+test("a name on the next line still counts", () => {
+  const file = 'describe.skip(\n  "ticket 12: late payments",\n  () => {}\n)'
+  assert.equal(readSkips(file).waiting, 1)
+})
+
+test("only is reported, because it stops every other test in the file", () => {
+  assert.equal(readSkips('test.only("adds", () => {})').bad.length, 1)
+  assert.equal(readSkips('test.only("ticket 12: adds", () => {})').bad.length, 1)
+})
+
+test("a browser test's skip by the run's width is allowed, and no case waits", () => {
+  const file = [
+    'test("the lockup", async ({ isMobile }) => {',
+    '  test.skip(isMobile, "the desktop run sets each width itself")',
+    "})",
+    'test("the sheets", async ({ isMobile }) => {',
+    '  test.skip(!isMobile, "the sheets are a phone\'s")',
+    "})",
+  ].join("\n")
+  assert.deepEqual(readSkips(file), { bad: [], waiting: 0 })
+})
+
+test("a skip on any other condition is reported", () => {
+  assert.equal(readSkips('test.skip(true, "later")').bad.length, 1)
+  assert.equal(readSkips('it.skip(isMobile, "later")').bad.length, 1)
+})
+
+// Each leaves a case out of the run: Vitest's, Playwright's and node:test's ways to say it.
+const SKIPS = {
+  todo: 'it.todo("NAME")',
+  fixme: 'test.fixme("NAME", async () => {})',
+  "a group's fixme": 'test.describe.fixme("NAME", () => {})',
+  skipIf: 'it.skipIf(process.env.CI)("NAME", () => {})',
+  runIf: 'describe.runIf(process.env.KEY)("NAME", () => {})',
+  "a table's skip": 'it.skip.each([[1], [2]])("NAME", () => {})',
+  "a skip from inside": 'test("adds", ({ page }) => { test.skip(process.env.CI, "NAME") })',
+  "a skip by the run's info": 'test("adds", ({}, info) => { info.skip(true, "NAME") })',
+  "a skip by node:test's context": 'test("adds", (t) => { t.skip("NAME") })',
+  "an option": 'test("NAME", { skip: true }, () => {})',
+  "an option with a reason": 'test("adds", { todo: "NAME" }, () => {})',
+  xit: 'xit("NAME", () => {})',
+  "a skip in brackets": 'it["skip"]("NAME", () => {})',
+}
+
+test("todo, fixme and a conditional skip count as skipped, and pass only by a ticket", () => {
+  for (const [way, code] of Object.entries(SKIPS)) {
+    const stray = readSkips(code.replace("NAME", "later"))
+    assert.deepEqual([stray.bad.length, stray.waiting], [1, 0], way)
+    const named = readSkips(code.replace("NAME", "ticket 12: later"))
+    assert.deepEqual([named.bad.length, named.waiting], [0, 1], way)
+  }
+})
+
+test("a skip that no call names is reported", () => {
+  assert.equal(
+    readSkips('const maybe = process.env.CI ? it.skip : it\nmaybe("a", f)').bad.length,
+    1
+  )
+})
+
+test("words in a string or a comment, and another object's skip, are no skip", () => {
+  const file = [
+    'const sample = `it.skip("later", () => {})`',
+    '// it.only("adds", () => {})',
+    'it("skips a row", () => { expect(table.skip).toBe(2) })',
+    'it("pages", { timeout: 9 }, () => find({ skip: 10 }))',
+  ].join("\n")
+  assert.deepEqual(readSkips(file), { bad: [], waiting: 0 })
+})
+
+const reasonless = 'give the reason, as in "eslint-disable-next-line <rule> -- <reason>"'
+test("an eslint-disable needs its reason, wherever the comment stands", () => {
+  const file = [
+    "// eslint-disable-next-line no-console",
+    "console.log(1) // eslint-disable-line no-console",
+    "/* eslint-disable no-console */",
+    '/* eslint no-console: "off" */',
+    "const a = <p>{/* eslint-disable-next-line no-console */}don't</p>",
+    "// eslint-disable-next-line no-console --",
+    "// eslint-disable-next-line no-console -- the build prints its result",
+  ].join("\n")
+  assert.deepEqual(
+    readSuppressions(file, "a.tsx"),
+    [1, 2, 3, 4, 5, 6].map((line) => `${line}: ${reasonless}`)
+  )
+})
+
+test("@ts-ignore and @ts-nocheck are reported, with a reason or without", () => {
+  const file = [
+    "// @ts-nocheck",
+    "// @ts-ignore - the types are wrong",
+    "const a = <p>{/* @ts-ignore */}</p>",
+    "// @ts-expect-error -- the types lack this field",
+  ].join("\n")
+  assert.deepEqual(
+    readSuppressions(file, "a.tsx").map((line) => line.split(":")[0]),
+    ["1", "2", "3"]
+  )
+})
+
+test("the words in a string or in a sentence suppress nothing", () => {
+  const file = [
+    'const a = "// eslint-disable-next-line no-console"',
+    "// An eslint-disable without a reason fails, and so does @ts-ignore.",
+    "const b = <a href='https://x.y'>// @ts-ignore</a>",
+  ].join("\n")
+  assert.deepEqual(readSuppressions(file, "a.tsx"), [])
+})

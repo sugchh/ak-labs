@@ -21,7 +21,7 @@ export function DeleteItemButton({ item }: { item: CartItem }) {
           }
         )}
         disabled={!itemId || isLoading}
-        onClick={(e: React.FormEvent<HTMLButtonElement>) => {
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
           e.preventDefault()
           if (itemId) removeItem(itemId)
         }}

@@ -1,0 +1,86 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { test } from "node:test"
+import { fileURLToPath } from "node:url"
+import { ESLint } from "eslint"
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url))
+const eslint = new ESLint({ cwd: ROOT })
+
+/** The errors of the repo's own lint in a file with that text, by their rule. */
+async function errorsIn(code, file) {
+  const [result] = await eslint.lintText(code, { filePath: path.join(ROOT, file) })
+  assert.ok(result, `the lint skips ${file}`)
+  return result.messages
+    .filter(({ severity }) => severity === 2)
+    .map(({ ruleId, message }) => ruleId ?? message)
+}
+
+// Every way a page's source puts a string into the page as HTML.
+const RAW = {
+  "a tag's attribute": "export const A = ({ h }) => <p dangerouslySetInnerHTML={{ __html: h }} />",
+  "a frame's page": "export const A = ({ h }) => <iframe srcDoc={h} title='a' />",
+  "props in an object": "export const p = (h) => ({ dangerouslySetInnerHTML: { __html: h } })",
+  "props in quotes": "export const p = (h) => ({ 'dangerouslySetInnerHTML': { __html: h } })",
+  "a property set later":
+    "export const f = (p, h) => { p.dangerouslySetInnerHTML = { __html: h } }",
+  innerHTML: "export const f = (e, h) => { e.innerHTML = h }",
+  "innerHTML, added to": "export const f = (e, h) => { e.innerHTML += h }",
+  "innerHTML in brackets": "export const f = (e, h) => { e['innerHTML'] = h }",
+  outerHTML: "export const f = (e, h) => { e.outerHTML = h }",
+  srcdoc: "export const f = (e, h) => { e.srcdoc = h }",
+  insertAdjacentHTML: "export const f = (e, h) => e.insertAdjacentHTML('beforeend', h)",
+  "a call that may not happen": "export const f = (e, h) => e?.insertAdjacentHTML('beforeend', h)",
+  setHTMLUnsafe: "export const f = (e, h) => e.setHTMLUnsafe(h)",
+  createContextualFragment: "export const f = (r, h) => r.createContextualFragment(h)",
+  "document.write": "export const f = (h) => document.write(h)",
+  "document.writeln": "export const f = (h) => window.document.writeln(h)",
+}
+
+test("the lint refuses raw HTML in every form, under a rule of its own (DEV-33)", async () => {
+  for (const [form, code] of Object.entries(RAW)) {
+    assert.deepEqual(await errorsIn(code, "src/a.jsx"), ["store/no-raw-html"], form)
+  }
+})
+
+test("the lint reads every kind of source file (DEV-33)", async () => {
+  const code = "export const f = (e, h) => { e.innerHTML = h }"
+  for (const kind of ["js", "jsx", "mjs", "cjs"]) {
+    assert.ok((await errorsIn(code, `src/a.${kind}`)).includes("store/no-raw-html"), kind)
+  }
+  // A typed file is read with its types, so it must be one that the project holds.
+  const typed = "export const f = (e: Element, h: string) => { e.innerHTML = h }"
+  for (const file of [
+    "src/utilities/deepMerge.ts",
+    "src/blocks/RenderBlocks.tsx",
+    "vitest.config.mts",
+  ]) {
+    assert.deepEqual(await errorsIn(typed, file), ["store/no-raw-html"], file)
+  }
+})
+
+test("reading HTML, and writing to a stream, is no raw HTML", async () => {
+  const code = "export const f = (e, stream) => { stream.write(e.innerHTML); e.textContent = 'a' }"
+  assert.deepEqual(await errorsIn(code, "src/a.jsx"), [])
+})
+
+test("the lint refuses a deprecated name (DEV-33)", async () => {
+  const code = [
+    "/** @deprecated Use `now`. */",
+    "const before = () => 1",
+    "export const now = () => before()",
+  ].join("\n")
+  assert.deepEqual(await errorsIn(code, "src/utilities/deepMerge.ts"), [
+    "@typescript-eslint/no-deprecated",
+  ])
+})
+
+// It started at 117 on 30 December 2026. A lower number goes here and in package.json; a higher
+// one goes in neither (CONSTRAINTS.md).
+const ALLOWED = 104
+test("the lint allows no new warning (DEV-15)", () => {
+  const { scripts } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"))
+  const allowed = scripts.lint.match(/--max-warnings (\d+)/)?.[1]
+  assert.ok(Number(allowed) <= ALLOWED, `the lint allows ${allowed} warnings`)
+})

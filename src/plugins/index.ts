@@ -80,8 +80,8 @@ export const plugins: Plugin[] = [
     access: {
       adminOnlyFieldAccess,
       adminOrPublishedStatus,
-      customerOnlyFieldAccess,
       isAdmin,
+      isCustomer: customerOnlyFieldAccess,
       isDocumentOwner,
     },
     customers: {

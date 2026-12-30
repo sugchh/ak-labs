@@ -4,7 +4,7 @@ import { Message } from "@/components/Message"
 import { Button } from "@/components/ui/button"
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useRouter } from "next/navigation"
-import React, { useCallback, FormEvent } from "react"
+import React, { useCallback } from "react"
 import { useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
 import { Address } from "@/payload-types"
 
@@ -29,7 +29,7 @@ export const CheckoutForm: React.FC<Props> = ({
   const { confirmOrder } = usePayments()
 
   const handleSubmit = useCallback(
-    async (e: FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault()
       setIsLoading(true)
       setProcessingPayment(true)

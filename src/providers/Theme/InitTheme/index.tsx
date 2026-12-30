@@ -5,8 +5,9 @@ import { defaultTheme, themeLocalStorageKey } from "../shared"
 
 export const InitTheme: React.FC = () => {
   return (
-    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
+    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document -- the root layout draws this, and it sets the theme before the first paint
     <Script
+      // eslint-disable-next-line store/no-raw-html -- a fixed script of our own, with nothing in it from outside
       dangerouslySetInnerHTML={{
         __html: `
   (function () {

@@ -300,8 +300,7 @@ export const CheckoutPage: React.FC = () => {
         )}
 
         <Suspense fallback={<React.Fragment />}>
-          {/* @ts-ignore */}
-          {paymentData && paymentData?.["clientSecret"] && (
+          {paymentData && typeof paymentData["clientSecret"] === "string" && (
             <div className="pb-16">
               <h2 className="font-medium text-3xl">Payment</h2>
               {error && <p>{`Error: ${error}`}</p>}
@@ -316,8 +315,8 @@ export const CheckoutPage: React.FC = () => {
                       gridRowSpacing: "20px",
                       colorBackground: theme === "dark" ? "#0a0a0a" : cssVariables.colors.base0,
                       colorDanger: cssVariables.colors.error500,
-                      colorDangerText: cssVariables.colors.error500,
-                      colorIcon:
+                      accessibleColorOnColorDanger: cssVariables.colors.error500,
+                      iconColor:
                         theme === "dark" ? cssVariables.colors.base0 : cssVariables.colors.base1000,
                       colorText: theme === "dark" ? "#858585" : cssVariables.colors.base1000,
                       colorTextPlaceholder: "#858585",
