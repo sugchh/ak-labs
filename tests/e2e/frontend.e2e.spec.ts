@@ -18,6 +18,19 @@ test.describe("Frontend", () => {
     await expect(heading).toHaveText("Payload Ecommerce Template")
   })
 
+  // Payload asks a new browser for its colour scheme with a header, Critical-CH, that makes it ask for
+  // the page again. On a phone that took half a second, and only the admin panel draws itself by it.
+  test("a new shopper's browser asks for a page once, and the admin panel may ask twice", async ({
+    page,
+  }) => {
+    for (const address of ["/", "/shop"]) {
+      const answer = await page.goto(address)
+      expect(answer!.request().redirectedFrom(), address).toBeNull()
+    }
+    const panel = await page.goto("/admin/login")
+    expect(panel!.headers()["critical-ch"]).toBe("Sec-CH-Prefers-Color-Scheme")
+  })
+
   test("can sign up and subsequently login", async ({ page }) => {
     await logoutAndExpectSuccess(page)
 

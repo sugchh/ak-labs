@@ -97,3 +97,30 @@ test("a page that should have loaded and has no report is a fault, in either pas
   assert.deepEqual(faultsOf([slowed], [page]), ["/shop: no report"])
   assert.deepEqual(faultsOf([report(SHOP)], [page]), ["/shop#slowed: no report"])
 })
+
+// Lighthouse CI takes its median from the loads that have a number, so one good load of three passes.
+test("a load that lacks a number is a fault, which names it, in either pass", () => {
+  const without = (url, audit) => {
+    const load = report(url, { end: SHOP })
+    delete load.audits[audit]
+    return load
+  }
+  const lacks = (audit) => faultsOf([report(SHOP), without(SHOP, audit), slowed], [page])
+  assert.deepEqual(lacks("largest-contentful-paint"), ["/shop: a load has no LCP"])
+  assert.deepEqual(lacks("total-blocking-time"), ["/shop: a load has no TBT"])
+  assert.deepEqual(lacks("cumulative-layout-shift"), ["/shop: a load has no CLS"])
+  assert.deepEqual(lacks("resource-summary"), ["/shop: a load has no KB"])
+  assert.deepEqual(lacks("network-requests"), ["/shop: a load has no list of requests"])
+  const second = without(`${SHOP}#slowed`, "largest-contentful-paint")
+  assert.deepEqual(faultsOf([report(SHOP), slowed, second], [page]), [
+    "/shop#slowed: a load has no LCP",
+  ])
+})
+
+// Payload's Critical-CH header made Chrome ask for the page again. Only the first load of a pass pays for
+// that, as a new shopper does on every visit's first page, and a median leaves the first load out.
+test("a load that was sent on before its page came is a fault, however fast the others were", () => {
+  const again = [{ url: SHOP, resourceType: "Document", statusCode: 307 }]
+  const loads = [report(SHOP, { requests: again }), report(SHOP), report(SHOP), slowed]
+  assert.deepEqual(faultsOf(loads, [page]), ["/shop: a load was sent on, with 307"])
+})

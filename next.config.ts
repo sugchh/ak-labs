@@ -49,4 +49,16 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(nextConfig)
+const withPanel = withPayload(nextConfig)
+
+export default {
+  ...withPanel,
+  // Payload asks each page's browser for its colour scheme, with a header that makes a new browser ask
+  // for its first page again. The admin panel alone draws itself by it.
+  headers: async () =>
+    (await withPanel.headers!()).map((rule) =>
+      rule.headers.some(({ key }) => key === "Critical-CH")
+        ? { ...rule, source: "/admin/:path*" }
+        : rule
+    ),
+} satisfies NextConfig

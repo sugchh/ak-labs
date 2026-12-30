@@ -15,7 +15,7 @@ export const readReports = (folder) =>
     .sort()
     .map((file) => JSON.parse(readFileSync(path.join(folder, file), "utf8")))
 
-// A load that Lighthouse couldn't finish has no number: it prints NaN, and the assertion says why.
+// A load that Lighthouse couldn't finish has no number. It prints NaN, and faultsOf() names it.
 const numeric = (id) => (report) => report.audits[id]?.numericValue ?? NaN
 const sentKb = (report) =>
   report.audits["resource-summary"]?.details?.items.find((item) => item.resourceType === "total")
@@ -49,7 +49,33 @@ const ownScript = (report) =>
     .filter(({ url }) => url.startsWith(`${STOREFRONT_URL}/`))
     .reduce((sum, { transferSize }) => sum + transferSize, 0)
 
-/** What is wrong with a page's reports: none there, another page's, or too much script or image. */
+const NUMBERS = {
+  LCP: numeric("largest-contentful-paint"),
+  TBT: numeric("total-blocking-time"),
+  CLS: numeric("cumulative-layout-shift"),
+  KB: sentKb,
+}
+/**
+ * What a load lacks, or did besides showing its page. Lighthouse CI asserts on the loads that have a
+ * number and on their median, so it passes a page that one load of three measured, and never sees what
+ * the first load alone waits for.
+ */
+function faultsOfLoad(report) {
+  const requests = report.audits["network-requests"]?.details?.items
+  const answered = requests?.[0]?.statusCode
+  return [
+    ...Object.keys(NUMBERS)
+      .filter((name) => !Number.isFinite(NUMBERS[name](report)))
+      .map((name) => `a load has no ${name}`),
+    ...(requests ? [] : ["a load has no list of requests"]),
+    ...(answered >= 300 && answered < 400 ? [`a load was sent on, with ${answered}`] : []),
+  ].map((fault) => `${addressOf(report.requestedUrl)}: ${fault}`)
+}
+
+/**
+ * What is wrong with a page's reports: none there, another page's, a load that lacks a number or was
+ * sent on, or too much script or image.
+ */
 export function faultsOf(reports, pages) {
   const loads = Map.groupBy(reports, (report) => report.requestedUrl)
   return pages.flatMap((page) => {
@@ -60,6 +86,9 @@ export function faultsOf(reports, pages) {
     const ends = runs.map((run) => run.finalDisplayedUrl.replace(/#slowed$/, ""))
     const away = [...new Set(ends)].filter((url) => url !== urlOf(page))
     if (away.length > 0) return [`${page.path}: a load ended at ${away.join(", ")}`]
+
+    const incomplete = [...new Set(runs.flatMap(faultsOfLoad))]
+    if (incomplete.length > 0) return incomplete
 
     const { script, image } = limitsOf(page)
     const bytes = middle(loads.get(urlOf(page)).map(ownScript))

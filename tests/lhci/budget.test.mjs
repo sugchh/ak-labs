@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { test } from "node:test"
 
+import { STAYS_HERE } from "../stack/settings.mjs"
 import {
   lcpFromSlowedLoad,
   limitsOf,
@@ -79,6 +80,14 @@ test("a page whose largest paint is a photograph, or streams in, loads again wit
   assert.deepEqual(url, PAGES.filter(lcpFromSlowedLoad).map(slowedUrlOf))
   assert.ok(url.includes(`${HOME}#slowed`))
   assert.ok(url.includes(`${PRODUCT}#slowed`))
+})
+
+// tests/e2e/pages/checks.e2e.spec.ts proves that the switch does what it says.
+test("Chrome finds no other host than this machine (DEV-13)", () => {
+  for (const throttling of ["simulate", "devtools"]) {
+    const { args } = configFor(throttling).collect.puppeteerLaunchOptions
+    assert.ok(args.includes(STAYS_HERE), throttling)
+  }
 })
 
 const linesOf = (audit, url) =>
@@ -164,6 +173,10 @@ test("every part has a row to load with Chrome slowed", () => {
 test("a part's passes load its own rows, and its assertions name no other row", () => {
   const part = pagesOfPart(PAGES, "2/4")
   assert.deepEqual(configFor("simulate", "2/4").collect.url, part.map(urlOf))
+  assert.deepEqual(
+    configFor("devtools", "2/4").collect.url,
+    part.filter(lcpFromSlowedLoad).map(slowedUrlOf)
+  )
   const others = PAGES.filter((page) => !part.includes(page)).map(urlOf)
   for (const { matchingUrlPattern } of configFor("simulate", "2/4").assert.assertMatrix) {
     assert.ok(!others.some((url) => new RegExp(matchingUrlPattern).test(url)), matchingUrlPattern)
