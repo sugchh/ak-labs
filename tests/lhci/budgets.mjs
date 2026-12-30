@@ -98,7 +98,15 @@ export const ROWS = [
   { path: "/checkout/confirm-order", ...FORM, step: 11 },
   { path: "/find-order", ...FORM, step: 12 },
   { path: "/orders", ...FORM, as: "shopper", step: 12 },
-  { path: "/orders/1", ...FORM, as: "shopper", step: 12, today: PHOTO_TODAY },
+  // Its photograph and a line of its words are about the same size, so which one is the largest paint
+  // hangs on how wide a system draws the letters: the photograph on Linux, and the words on a Mac.
+  {
+    path: "/orders/1",
+    ...FORM,
+    as: "shopper",
+    step: 12,
+    today: { ...PHOTO_TODAY, lcp: 5000 },
+  },
 ]
 
 /** The rows whose pages load on every run. */
