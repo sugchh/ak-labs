@@ -21,10 +21,10 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "stripe-webhooks": "stripe listen --forward-to localhost:3000/api/payments/stripe/webhooks",
     "test": "pnpm run test:int && pnpm run test:e2e",
-    "test:e2e": "docker compose up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation playwright test --config=playwright.config.ts",
+    "test:e2e": "docker compose --env-file /dev/null up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation playwright test --config=playwright.config.ts",
     "test:hooks": "sh scripts/commit-msg.test.sh && sh scripts/pre-commit.test.sh && sh scripts/pre-push.test.sh",
-    "test:int": "docker compose up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-    "test:speed": "docker compose up --wait test-postgres && node tests/lhci/run.mjs",
+    "test:int": "docker compose --env-file /dev/null up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:speed": "docker compose --env-file /dev/null up --wait test-postgres && node tests/lhci/run.mjs",
     "test:unit": "vitest run --config vitest.unit.config.mts && node --import=./tests/stack/sandbox.mjs --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" \"tests/stack/*.test.mjs\" \"tests/fakes/**/*.test.mjs\" \"tests/e2e/*.test.mjs\" && pnpm run test:hooks",
     "typecheck": "next typegen && tsc --noEmit"
   },

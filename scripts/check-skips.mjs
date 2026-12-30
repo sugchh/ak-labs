@@ -11,6 +11,7 @@ import ts from "typescript"
 const RUNNERS = new Set(["it", "test", "describe", "suite", "bench"])
 const WAYS = new Set(["skip", "only", "todo", "fixme", "skipIf", "runIf"])
 const SHORT_WAYS = new Set(["xit", "xtest", "xdescribe"])
+const HOOKS = new Set(["beforeEach", "beforeAll"])
 const TICKET = /^ticket \d+: /
 
 const SOURCE = /\.[cm]?[jt]sx?$/
@@ -63,8 +64,14 @@ function neverRun(source, skips, file) {
     const why = "only tests/e2e/pages/ runs at both widths, so a skip by width leaves this out"
     return skips.map((node) => `${line(node)}: ${why}`)
   }
-  /** The test, the group or the file that a skip stands in, and leaves out. */
-  const scopeOf = (node) => ts.findAncestor(node, ts.isFunctionLike) ?? source
+  /** The test, the group or the file that a skip stands in, and leaves out. A hook's skip leaves out each
+   * test that the hook runs before, so it stands where the hook does. */
+  const scopeOf = (node) => {
+    const around = ts.findAncestor(node, ts.isFunctionLike)
+    const call = around?.parent
+    const isHook = call && ts.isCallExpression(call) && HOOKS.has(memberOf(call.expression))
+    return isHook ? scopeOf(call) : (around ?? source)
+  }
   const isWithin = (inner, outer) => ts.findAncestor(inner, (each) => each === outer) !== undefined
   const isLeftOut = (node) =>
     skips.some((other) => {

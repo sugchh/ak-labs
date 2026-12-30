@@ -55,6 +55,15 @@ test("a browser test that skips both widths is reported, wherever its two skips 
   assert.deepEqual(readSkips(apart).bad, [])
 })
 
+test("a hook's skip by width counts for every test of its group, or of its file", () => {
+  const hook = 'test.beforeEach(({ isMobile }) => {\n  test.skip(isMobile, "a laptop\'s")\n})'
+  const laptop = 'test("a", ({ isMobile }) => {\n  test.skip(!isMobile, "a phone\'s")\n})'
+  assert.deepEqual(readSkips(`${hook}\n${laptop}`).bad, [`5: ${NO_WIDTH}`])
+  const group = `test.describe("b", () => {\n${hook}\n})`
+  assert.deepEqual(readSkips(`${group}\n${laptop}`).bad, [])
+  assert.deepEqual(readSkips(`${hook}\ntest("c", () => {})`).bad, [])
+})
+
 test("a skip by width is reported in a browser test that runs at one width alone", () => {
   const file = 'test("a", ({ isMobile }) => {\n  test.skip(isMobile, "why")\n})'
   assert.deepEqual(readSkips(file, "tests/e2e/pages/a.e2e.spec.ts").bad, [])
