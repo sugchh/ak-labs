@@ -14,6 +14,8 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+A Claude Code cloud session refuses `gh issue` and `gh pr`, since they use GitHub's GraphQL. There, use the session's own GitHub tools, or `gh api repos/{owner}/{repo}/…`.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
