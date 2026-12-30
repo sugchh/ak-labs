@@ -16,3 +16,4 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 - A link that leads nowhere shows the page not found and stays there. In a production build that page loaded itself again for ever.
 - A new shopper's first page shows about half a second sooner on a phone. The browser asked for it twice.
+- The home page's heading stays inside a narrow phone's screen. Its longest word ran past the edge.

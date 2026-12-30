@@ -22,7 +22,7 @@ type Row = {
 }
 
 export const PAGES: Row[] = [
-  { path: "/", faults: { phone: ["sideways-scroll"], laptop: [] } },
+  { path: "/" },
   { path: "/shop", faults: { phone: ["color-contrast", "list"], laptop: ["color-contrast"] } },
   { path: "/products/sky-blue-floral-diary", faults: ["color-contrast"] },
   { path: "/about" },
