@@ -6,6 +6,8 @@
 - An open dispute holds the order: nothing is shipped or cancelled, and Refund asks first. A lost dispute counts as money already given back.
 - A refund made in Razorpay's dashboard reaches its order by itself.
 
+Disputes reuse the old store's logic, as [step 11](11-razorpay.md) says.
+
 ## Requirements
 
 - **DSP-1** On a Mac, Razorpay's messages can't arrive. The admin panel says so on the order's page in development, so nobody waits for one.

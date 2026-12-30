@@ -9,6 +9,8 @@
 - Prices include GST. It is CGST and SGST inside West Bengal and IGST elsewhere. Delivery takes the highest rate in the bag. Clothing changes rate at ₹2,500 before tax.
 - An order gets the next number from AK-1001.
 
+The hold, the limits, GST and cash on delivery reuse the old store's logic, as [step 11](11-razorpay.md) says.
+
 ## One press counts once
 
 - **BAG-1** Each press of Add to bag, Undo, plus and minus carries an ID of its own. The store acts on an ID once, so a repeat after a lost answer changes nothing. Fixes: G102.

@@ -46,6 +46,8 @@ Before step 10, a small throwaway test holds a product, pays for it and makes th
 7. Payload's admin panel keeps its own look. Screens the store adds use Payload's own parts.
 8. A package is added only when its step needs it: `@aws-sdk/client-sesv2`, `react-email`, `@react-pdf/renderer`, `@payloadcms/storage-s3` and `@sentry/nextjs`.
 
+9. The old store's payment logic is reused, not thought out again. It covers holds, cash on delivery, Razorpay, refunds, disputes and GST. [Step 11](11-razorpay.md) says what is copied, what is rewritten around the same rules, and how each is proven.
+
 ## How each fix is proven
 
 - Each fix has a test that would fail on the old behaviour. It checks what a shopper or the store owner sees, not how the code does it.

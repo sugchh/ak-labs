@@ -9,6 +9,8 @@
 - A credit note follows each refund and return. An order cancelled in the invoice's own month, before it leaves, cancels the invoice instead.
 - The last refusal stays on the order until it is dismissed.
 
+Refunds and the sums behind them reuse the old store's logic, as [step 11](11-razorpay.md) says.
+
 ## Requirements
 
 - **REF-1** A refund larger than the products that came back plus the delivery that was charged asks once, with both sums, before anything is sent. Fixes: G111.

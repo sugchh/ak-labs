@@ -10,6 +10,27 @@
 - The webhook's address and its twelve events are built, and tested with signed samples.
 - Payer details aren't kept.
 
+## Reuse the old store's payment logic
+
+That logic has been through the most careful testing of anything in the old store, and its records explain why each step stands where it does. So steps 10, 11, 14 and 15 start from it.
+
+**Copy as it is.** These don't touch Medusa, or only borrow its copy of `zod`:
+
+- in `packages/shared/src`: `payment-attempt.ts`, `pay-limits.ts`, `payment.ts`, `second-payment.ts`, `waiting-refund.ts`, `dispute.ts`, `cod.ts`, `gst.ts` and `money.ts`
+- in `apps/backend/src/modules/razorpay`: `signature.ts`, `client.ts`, `payments.ts`, `refund-delivery.ts`, `dispute-delivery.ts` and `account.ts`
+- in `apps/backend/src/modules/checkout`: `content-hash.ts`, `reconcile.ts`, `pay-limits.ts` and `unsettled.ts`
+- `apps/backend/src/lib/cod-offer.ts`
+
+**Rewrite around the same rules.** These are tied to Medusa's orders, locks and payment sessions: `attempt.ts`, `holds.ts`, `cart.ts` and `gateway.ts` in the checkout module, `razorpay/service.ts`, and `refund-work.ts`, `refunds-owed.ts`, `waiting-refunds.ts`, `money-to-give-back.ts`, `follow-ups.ts` and `order-refunds.ts` in `apps/backend/src/lib`. Only what reads and writes data changes. The order of the steps, what is checked before money moves, what is locked and what each failure leads to stay the same.
+
+**How it is held to that:**
+
+- Read the old records for the part first: ADRs 0010, 0103, 0137, 0138, 0190 to 0192, 0194 to 0205, 0209, 0210, 0213 and 0225.
+- A step that differs from the old logic needs a reason in the pull request and a test. The rules in this spec are such reasons.
+- The old test cases for the part come over with it. The money stories, which play cancelling, refunding, returning and failing in every order, run against the new code.
+- What Medusa did unseen is written down and tested here: undoing a half-finished step, holding stock, and one press at a time for one cart or order.
+- Every payment ticket ends with a security review of its own: forged and repeated messages, changed amounts, another shopper's cart or order, and two presses at once.
+
 ## Requirements
 
 - **PAY-1** Stripe, its adapter, its packages, its settings and its pages are removed in this step.
