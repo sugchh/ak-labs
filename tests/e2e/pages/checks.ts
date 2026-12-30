@@ -18,8 +18,15 @@ const faultsIn = (rule: string, found: { words: string; inMain: boolean }[]): Fa
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
-/** Waits until a check can read the page: its title is there, and nothing fades or moves any more. */
+/**
+ * Waits until a check can read the page: every section has streamed in, its title is there, and nothing
+ * fades or moves any more.
+ */
 export async function waitForStillPage(page: Page) {
+  // React shows its late sections together, some 300 ms after the page has loaded. Until then a marker
+  // stands in the place of each, and the page is its loader. The section itself waits in a hidden element,
+  // which stays for ever when it failed.
+  await page.waitForFunction(() => !document.querySelector("template[id^='B:']"))
   // A title can stream in just after its page. A page that never gets one fails axe's own rule.
   await page.waitForFunction(() => document.title !== "", null, { timeout: 5_000 }).catch(() => {})
   // axe reads the colours as drawn. A spinner turns for ever, so it is left out.
@@ -34,9 +41,10 @@ export async function waitForStillPage(page: Page) {
 async function axeFaults(page: Page): Promise<Fault[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
   const found = violations.map(async ({ id, nodes }) => {
+    // A place inside a frame, or in a shadow root, starts with the element of the page that holds it.
     const places = await page.evaluate(
       (targets) => targets.map((target) => document.querySelector(target)?.closest("main") != null),
-      nodes.map(({ target }) => target.join())
+      nodes.map(({ target }) => [target[0]!].flat()[0]!)
     )
     return faultsIn(
       id,
@@ -62,7 +70,8 @@ async function overflowFaults(page: Page): Promise<Fault[]> {
  * one colour: the edge of a control that had one, and the line around the control with the focus.
  */
 async function forcedColourFaults(page: Page): Promise<Fault[]> {
-  const CONTROLS = "a[href], button, input:not([type=hidden]), select, textarea, [role=button]"
+  const CONTROLS =
+    "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex='0']"
   await page.evaluate((controls) => {
     const isClear = (colour: string) => /^(transparent|rgba\(.*, 0\))$/.test(colour)
     for (const control of document.querySelectorAll(controls)) {

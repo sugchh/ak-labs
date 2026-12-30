@@ -53,16 +53,16 @@ test("a group that names no project of the config stops the run", () => {
 })
 
 // A page that no row names is never opened. A folder such as [slug] needs a row that no other page has.
+// The admin panel's own pages have none, since Payload draws them.
 test("every page of the store has a row in pages/pages.ts", () => {
-  const app = path.join(ROOT, "src/app/(app)")
-  const rows = [
-    ...readFileSync(path.join(ROOT, "tests/e2e/pages/pages.ts"), "utf8").matchAll(
-      / path: "(.+?)"/g
-    ),
-  ]
-  const paths = rows.map(([, address]) => address)
+  const app = path.join(ROOT, "src/app")
+  // From the start of its line, so that a row in a comment is none.
+  const rows = readFileSync(path.join(ROOT, "tests/e2e/pages/pages.ts"), "utf8").matchAll(
+    /^ *(?:\{ )?path: "(.+?)"/gm
+  )
+  const paths = [...rows].map(([, address]) => address)
   const folders = readdirSync(app, { recursive: true })
-    .filter((file) => path.basename(file) === "page.tsx")
+    .filter((file) => path.basename(file) === "page.tsx" && !file.startsWith("(payload)"))
     .map((file) =>
       path
         .dirname(file)

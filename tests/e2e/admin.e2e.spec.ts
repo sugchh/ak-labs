@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto"
+
 import { expect, test } from "./fixtures"
 import { login } from "../helpers/login"
+import { photograph } from "../stack/photograph.mjs"
 
 test.describe("Admin Panel", () => {
   test.beforeEach(async ({ page, admin }) => {
@@ -26,6 +29,19 @@ test.describe("Admin Panel", () => {
     await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
+  })
+
+  test("a photograph is uploaded, and the store serves it as it was", async ({ page }) => {
+    const [name, buffer] = [`${randomUUID()}.webp`, await photograph(200)]
+    await page.goto("/admin/collections/media/create")
+    await page.locator('input[type="file"]').setInputFiles({ name, buffer, mimeType: "image/webp" })
+    await page.locator('input[name="alt"]').fill("A bowl")
+    await page.locator("#action-save").click()
+    await expect(page.getByText("Media successfully created")).toBeVisible()
+    await expect(page).toHaveURL(/\/admin\/collections\/media\/\d+/)
+
+    const served = await page.request.get(`/api/media/file/${name}`)
+    expect(buffer.equals(await served.body())).toBe(true)
   })
 
   // The store's pages listen for the admin panel on a draft alone (src/app/(app)/layout.tsx).
