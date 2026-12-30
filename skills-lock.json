@@ -1,11 +1,59 @@
 {
   "skills": {
+    "code-review": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "1bcd7a01fbe7aac807def8ae9248b2c30ee8ccf0c4b66971de1b2f44eb8fcd9f",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "implement": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "1404da6071a7fbce0cc37fcb035339f9181bb421d9c5751c3d59259389e21558",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "implement-spec": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "e7c9931a6b11f437d035be6138870be99e924ff717b5c568e80b4252cf316a2e",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/implement-spec/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "payload": {
       "commit": "832d5bc4258ae784f08cb7f03a3a674d6b2fa5f1",
       "computedHash": "f67e1ea36ba5b1bf2d1743801f3b0e55af145bd1f3aebb671c71c8add3a1400e",
       "installMode": "copy",
       "skillPath": "skills/payload/SKILL.md",
       "source": "payloadcms/skills",
+      "sourceType": "github"
+    },
+    "pr": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/pr/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "retro": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "b8a9784599cae6ee8fcb214ae02ed857a1b36503ea1bc82bbe9fd8c149a87aaf",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "shadcn": {
@@ -16,12 +64,28 @@
       "source": "shadcn-ui/ui",
       "sourceType": "github"
     },
+    "tdd": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "vercel-react-best-practices": {
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
       "installMode": "copy",
       "skillPath": "skills/react-best-practices/SKILL.md",
       "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "writing-for-agents": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "source": "mattpocock/skills",
       "sourceType": "github"
     }
   },
