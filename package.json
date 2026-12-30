@@ -6,8 +6,12 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "build:check": "cross-env NODE_OPTIONS=--no-deprecation next build --experimental-build-mode compile",
+    "check": "pnpm run format:check && node scripts/check-skips.mjs && node scripts/changed-cases.mjs --all && pnpm run typecheck && pnpm run lint && pnpm run test:unit && pnpm run build:check && node tests/lhci/first-load.mjs",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && pnpm build && pnpm start",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint . --max-warnings 104",
@@ -20,7 +24,8 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:hooks": "sh scripts/commit-msg.test.sh && sh scripts/pre-commit.test.sh && sh scripts/pre-push.test.sh",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-    "test:unit": "node --test \"scripts/*.test.mjs\" && pnpm run test:hooks"
+    "test:unit": "node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" && pnpm run test:hooks",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
