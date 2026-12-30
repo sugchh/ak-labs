@@ -1,17 +1,19 @@
+name: ak-labs
+
 services:
   postgres:
     image: postgres:16.16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ak
-      POSTGRES_PASSWORD: ak_dev_only
-      POSTGRES_DB: ak
+      POSTGRES_USER: ak-labs
+      POSTGRES_PASSWORD: ak_labs_dev_only
+      POSTGRES_DB: ak-labs
     ports:
       - '127.0.0.1:5435:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ak -d ak']
+      test: ['CMD-SHELL', 'pg_isready -U ak-labs -d ak-labs']
       interval: 3s
       timeout: 5s
       retries: 20

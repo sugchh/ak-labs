@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "ak",
+      "name": "ak-labs",
       "runtimeExecutable": "fnm",
       "runtimeArgs": ["exec", "--using=.node-version", "pnpm", "dev"],
       "port": 3000
