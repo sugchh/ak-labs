@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Only src/ holds the store's classes. Without a folder Tailwind reads the whole repo, and puts each
+   class that a doc, a test or an agent skill names into every page's CSS. */
+@import "tailwindcss" source("../../");
 @import "tw-animate-css";
 
 @config '../../../tailwind.config.mjs';
