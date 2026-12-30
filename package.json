@@ -23,8 +23,8 @@
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:hooks": "sh scripts/commit-msg.test.sh && sh scripts/pre-commit.test.sh && sh scripts/pre-push.test.sh",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-    "test:unit": "vitest run --config vitest.unit.config.mts && node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" && pnpm run test:hooks",
+    "test:int": "docker compose up --wait test-postgres && cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:unit": "vitest run --config vitest.unit.config.mts && node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" \"tests/stack/*.test.mjs\" \"tests/fakes/**/*.test.mjs\" && pnpm run test:hooks",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
@@ -75,9 +75,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/eslintrc": "^3.2.0",
+    "@lhci/cli": "0.18.0",
     "@next/eslint-plugin-next": "^15.5.4",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "^0.5.19",
     "@testing-library/react": "16.3.0",
@@ -92,9 +94,11 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "jsdom": "28.0.0",
+    "lighthouse": "13.9.1",
     "postcss": "^8.5.28",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "^0.6.11",
+    "puppeteer-core": "25.19.0",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "tw-animate-css": "^1.4.0",
