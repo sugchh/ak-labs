@@ -33,3 +33,35 @@ test("no script of package.json installs past pnpm-workspace.yaml and its rules"
   const { scripts } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"))
   assert.doesNotMatch(Object.values(scripts).join("\n"), /ignore-workspace|allow-build|trust-lock/)
 })
+
+// Read as text: each group starts on a line with six spaces and its name.
+const dependabot = readFileSync(path.join(ROOT, ".github/dependabot.yml"), "utf8")
+const [npm, actions] = dependabot.split(/^ {2}- package-ecosystem: /m).slice(1)
+
+test("Dependabot proposes npm updates weekly, and leaves major versions to the store owner (DEV-17)", () => {
+  assert.match(npm, /^npm\n/)
+  assert.match(npm, /^ {6}interval: weekly$/m)
+  assert.match(npm, /^ {6}default-days: 7$/m)
+  assert.match(npm, /- dependency-name: "\*"\n {8}update-types: \["version-update:semver-major"\]/)
+})
+
+test("Dependabot checks the workflows' actions monthly (DEV-17)", () => {
+  assert.match(actions, /^github-actions\n/)
+  assert.match(actions, /^ {6}interval: monthly$/m)
+})
+
+// Dependabot puts a package in the first group that names it. Payload refuses to start on a mix of
+// its versions.
+test("Payload's packages move together: one group names them all, and they are at one version (DEV-17)", () => {
+  const [first, patterns] = npm.match(/^ {4}groups:\n {6}(\w+):\n {8}patterns: \[(.+)\]$/m).slice(1)
+  assert.equal(first, "payload")
+  const names = patterns.split(", ").map((pattern) => JSON.parse(pattern))
+  const inGroup = (name) =>
+    names.some((each) => (each.endsWith("*") ? name.startsWith(each.slice(0, -1)) : name === each))
+
+  const { dependencies } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"))
+  const payloads = Object.keys(dependencies).filter((name) => /payload/.test(name))
+  assert.ok(payloads.length > 1)
+  for (const name of payloads) assert.ok(inGroup(name), `${name} is in no group of Payload's`)
+  assert.equal(new Set(payloads.map((name) => dependencies[name])).size, 1)
+})
