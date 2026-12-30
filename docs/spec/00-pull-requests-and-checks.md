@@ -8,9 +8,9 @@ The old store's branch rule, git hooks, pull request template, check workflow, D
 
 ## `main`
 
-- **DEV-1** Nobody pushes to `main`. A ruleset on GitHub asks for a pull request and a green `check`, with no exceptions for anyone, and refuses a force push or a deletion. The test: a direct push from this machine is refused by GitHub itself, with the local hook switched off.
+- **DEV-1** Nobody pushes to `main`. A ruleset on GitHub asks for a pull request and a green `check`, with no exceptions for anyone, and refuses a force push or a deletion. A pull request merges with a squash alone, so each is one commit on `main`; DEV-23 has the one exception. The test: a direct push from this machine is refused by GitHub itself, with the local hook switched off.
 - **DEV-2** The pre-push hook refuses a push to `main` and any `v*` tag before anything leaves the machine.
-- **DEV-3** The commit-msg hook asks for `<type>: <short description>`, with one of `feat`, `fix`, `refactor`, `test`, `docs` or `chore`.
+- **DEV-3** The commit-msg hook asks for `<type>: <short description>`, with one of `feat`, `fix`, `refactor`, `test`, `docs` or `chore`. A pull request's title takes the same form, since GitHub names the squash after it, and the check reads it. git's own subject for a merge or an autosquash passes on a branch's commit and not as a title. A revert's passes as both.
 - **DEV-4** The pre-commit hook refuses an environment file and any added line that holds a key: a private key, or a key of Amazon, Razorpay, Stripe, Google, GitHub, Sentry or Cloudflare. It names the file and never prints the key.
 - **DEV-5** Installing the packages switches the hooks on. The hooks have tests of their own.
 - **DEV-6** GitHub's secret scanning, push protection and Dependabot security updates are on.
@@ -52,7 +52,7 @@ The old store's branch rule, git hooks, pull request template, check workflow, D
 
 - **DEV-21** This step reaches `main` in a pull request of its own.
 - **DEV-22** The other steps are built on one integration branch, `payload-port`. Each ticket has its own branch and worktree. It joins the integration branch when its own tests and the quick check pass.
-- **DEV-23** A draft pull request from `payload-port` to `main` opens with the first ticket, so the whole check runs as the work grows. It becomes ready when every ticket is done and the final review's findings are fixed.
+- **DEV-23** A draft pull request from `payload-port` to `main` opens with the first ticket, so the whole check runs as the work grows. It becomes ready when every ticket is done and the final review's findings are fixed. It alone reaches `main` with a merge commit, which keeps each ticket's commits. The ruleset has to allow a merge commit for it, and a squash alone again after it.
 
 ## Also open in the old store
 
