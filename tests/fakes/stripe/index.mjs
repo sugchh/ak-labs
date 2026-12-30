@@ -9,6 +9,8 @@ import { text } from "node:stream/consumers"
 import { KEYS } from "../../stack/settings.mjs"
 
 const DECLINED = "4000000000000002"
+/** The most characters that one value of the metadata holds: docs.stripe.com/api/metadata. */
+const LONGEST_VALUE = 500
 const STRIPE_JS = readFileSync(new URL("stripe-js.js", import.meta.url), "utf8")
 
 const customers = new Map()
@@ -40,6 +42,12 @@ function listCustomers(query) {
 }
 
 function createPayment(form) {
+  const metadata = groupOf(form, "metadata")
+  const long = Object.values(metadata).find((value) => value.length > LONGEST_VALUE)
+  if (long) {
+    const message = `Metadata values can have up to ${LONGEST_VALUE} characters, but you passed in a value that is ${long.length} characters. Invalid value: ${long}`
+    return refusal(400, { message })
+  }
   const id = idOf("pi")
   const payment = {
     id,
@@ -51,7 +59,7 @@ function createPayment(form) {
     currency: form.get("currency").toLowerCase(),
     customer: form.get("customer"),
     livemode: false,
-    metadata: groupOf(form, "metadata"),
+    metadata,
     status: "requires_payment_method",
   }
   payments.set(id, payment)

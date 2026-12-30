@@ -14,6 +14,8 @@ function json(response, status, body) {
 }
 
 async function answer(request, response) {
+  if (!URL.canParse(request.url, "http://fakes"))
+    return json(response, 400, { error: "no address" })
   const url = new URL(request.url, "http://fakes")
   if (url.pathname === "/health") return json(response, 200, { status: "ok" })
   const fake = FAKES.get(url.pathname.split("/")[1])

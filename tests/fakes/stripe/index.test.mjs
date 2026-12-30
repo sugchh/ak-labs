@@ -25,14 +25,14 @@ before(async () => {
 })
 after(() => server.close())
 
-const newPayment = async () => {
+const newPayment = async (cartItemsSnapshot = '[{"product":1,"quantity":2}]') => {
   const customer = await stripe.customers.create({ email: "buyer@artisankatha.test" })
   return stripe.paymentIntents.create({
     amount: 1000,
     currency: "USD",
     customer: customer.id,
     automatic_payment_methods: { enabled: true },
-    metadata: { cartID: 7, cartItemsSnapshot: '[{"product":1,"quantity":2}]' },
+    metadata: { cartID: 7, cartItemsSnapshot },
   })
 }
 /** A press of Pay, as Stripe.js sends it: the public key, and the secret of this one payment. */
@@ -111,6 +111,18 @@ test("another payment's secret pays nothing", async () => {
   const [one, other] = [await newPayment(), await newPayment()]
   assert.equal((await pay(one, undefined, other.client_secret)).status, 400)
   assert.equal((await stripe.paymentIntents.retrieve(one.id)).status, "requires_payment_method")
+})
+
+// docs.stripe.com/api/metadata: "values up to 500 characters long". The words are the real API's, as
+// github.com/payloadcms/payload/issues/19017 gives them.
+test("a payment whose metadata holds a value of more than 500 characters is refused", async () => {
+  assert.equal((await newPayment("x".repeat(500))).metadata.cartItemsSnapshot.length, 500)
+  await assert.rejects(newPayment("x".repeat(501)), {
+    statusCode: 400,
+    type: "StripeInvalidRequestError",
+    message:
+      /^Metadata values can have up to 500 characters, but you passed in a value that is 501/,
+  })
 })
 
 test("a key that isn't the tests' own is refused, so a real one never seems to work", async () => {

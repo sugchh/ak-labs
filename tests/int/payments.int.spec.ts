@@ -38,9 +38,8 @@ async function payAtStripe({ clientSecret, paymentIntentID }: Record<string, str
   expect(answer.status).toBe(200)
 }
 
-/** A guest's cart that holds that many of a new product. */
-async function cartOf(quantity: number, title: string) {
-  const product: Product = await payload.create({
+const newProduct = (title: string): Promise<Product> =>
+  payload.create({
     collection: "products",
     data: {
       title,
@@ -52,19 +51,27 @@ async function cartOf(quantity: number, title: string) {
       layout: [],
     },
   })
+
+/** What a guest's checkout sends for a new cart that holds that many of each product. */
+async function guestWith(products: Product[], quantity: number) {
+  const items = products.map(({ id }) => ({ product: id, quantity }))
   const cart: Cart = await payload.create({
     collection: "carts",
-    data: { items: [{ product: product.id, quantity }], currency: "USD" },
+    data: { items, currency: "USD" },
   })
-  return { product, guest: { cartID: cart.id, secret: cart.secret, customerEmail } }
+  return { cartID: cart.id, secret: cart.secret, customerEmail }
 }
 
-const ordersOf = async (cart: { cartID: number }) => {
-  const paid = await payload.find({
-    collection: "transactions",
-    where: { cart: { equals: cart.cartID }, order: { exists: true } },
-  })
-  return paid.docs.map(({ order }) => order)
+/** A guest's cart that holds that many of a new product. */
+async function cartOf(quantity: number, title: string) {
+  const product = await newProduct(title)
+  return { product, guest: await guestWith([product], quantity) }
+}
+
+/** Every order of the store, the oldest first. A payment names one order, whatever else was made. */
+const allOrders = async () => {
+  const { docs } = await payload.find({ collection: "orders", sort: "id", pagination: false })
+  return docs
 }
 
 describe("paying for a cart", () => {
@@ -72,8 +79,9 @@ describe("paying for a cart", () => {
     payload = await getPayload({ config })
   })
 
-  it("makes one order, of what the guest paid for", async () => {
+  it("makes one order, of what the guest paid for, however often it is confirmed", async () => {
     const { product, guest } = await cartOf(2, "Dokra owl")
+    const before = await allOrders()
     const started = await post("payments/stripe/initiate", guest)
     expect(started.status).toBe(200)
     await payAtStripe(started.body)
@@ -81,10 +89,12 @@ describe("paying for a cart", () => {
     const { paymentIntentID } = started.body
     const placed = await post("payments/stripe/confirm-order", { ...guest, paymentIntentID })
     expect(placed.status).toBe(200)
+    const again = await post("payments/stripe/confirm-order", { ...guest, paymentIntentID })
+    expect(again.body.orderID).toBe(placed.body.orderID)
 
-    const orders = await ordersOf(guest)
-    expect(orders).toHaveLength(1)
-    expect(orders[0]).toMatchObject({
+    const made = (await allOrders()).slice(before.length)
+    expect(made).toHaveLength(1)
+    expect(made[0]).toMatchObject({
       id: placed.body.orderID,
       amount: 2500,
       currency: "USD",
@@ -95,11 +105,13 @@ describe("paying for a cart", () => {
 
   it("makes no order while the payment waits for its card", async () => {
     const { guest } = await cartOf(1, "Kantha runner")
+    const before = await allOrders()
     const started = await post("payments/stripe/initiate", guest)
+    expect(started.status).toBe(200)
     const { paymentIntentID } = started.body
     const placed = await post("payments/stripe/confirm-order", { ...guest, paymentIntentID })
     expect(placed.status).toBeGreaterThanOrEqual(400)
-    expect(await ordersOf(guest)).toEqual([])
+    expect(await allOrders()).toHaveLength(before.length)
   })
 
   it("starts no payment once a product in the cart has sold out", async () => {
@@ -108,5 +120,17 @@ describe("paying for a cart", () => {
     const started = await post("payments/stripe/initiate", guest)
     expect(started.status).toBe(400)
     expect(started.body.cause.code).toBe("OutOfStock")
+  })
+
+  // A fault of the shop plugin (github.com/payloadcms/payload/issues/19017): it hands the whole cart to
+  // Stripe as one value of the payment's metadata, which holds 500 characters. It goes at step 11.
+  it("starts a payment for a cart of eight products, and none for nine", async () => {
+    const products = await Promise.all(
+      Array.from({ length: 9 }, (_, i) => newProduct(`Terracotta tile ${i + 1}`))
+    )
+    const statusFor = async (cart: Product[]) =>
+      (await post("payments/stripe/initiate", await guestWith(cart, 1))).status
+    expect(await statusFor(products.slice(0, 8))).toBe(200)
+    expect(await statusFor(products)).toBe(500)
   })
 })

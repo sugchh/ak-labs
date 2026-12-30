@@ -85,6 +85,8 @@ export default buildConfig({
   plugins,
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {
+    // The tests write none of the repo's files: Payload would write this one after their run.
+    autoGenerate: process.env.NODE_ENV !== "test",
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   // Sharp is now an optional dependency -
