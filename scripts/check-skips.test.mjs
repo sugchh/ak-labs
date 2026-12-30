@@ -40,6 +40,29 @@ test("a browser test's skip by the run's width is allowed, and no case waits", (
   assert.deepEqual(readSkips(file), { bad: [], waiting: 0 })
 })
 
+// Issue 114 of the old store: each of the two skips is allowed, and the two together leave no run.
+const NO_WIDTH = "skipped at both widths, so it never runs"
+test("a browser test that skips both widths is reported, wherever its two skips stand", () => {
+  const phone = 'test.skip(isMobile, "a laptop\'s")'
+  const laptop = 'test.skip(!isMobile, "a phone\'s")'
+  const inOne = `test("a", async ({ isMobile }) => {\n  ${phone}\n  ${laptop}\n})`
+  assert.deepEqual(readSkips(inOne).bad, [`3: ${NO_WIDTH}`])
+  const inGroup = `test.describe("a", () => {\n  ${phone}\n  test("b", () => {\n    ${laptop}\n  })\n})`
+  assert.deepEqual(readSkips(inGroup).bad, [`4: ${NO_WIDTH}`])
+  const inFile = `test("b", () => {\n  ${laptop}\n})\n${phone}`
+  assert.deepEqual(readSkips(inFile).bad, [`2: ${NO_WIDTH}`])
+  const apart = `test("a", () => { ${phone} })\ntest("b", () => { ${laptop} })`
+  assert.deepEqual(readSkips(apart).bad, [])
+})
+
+test("a skip by width is reported in a browser test that runs at one width alone", () => {
+  const file = 'test("a", ({ isMobile }) => {\n  test.skip(isMobile, "why")\n})'
+  assert.deepEqual(readSkips(file, "tests/e2e/pages/a.e2e.spec.ts").bad, [])
+  assert.deepEqual(readSkips(file, "tests/e2e/admin.e2e.spec.ts").bad, [
+    "2: only tests/e2e/pages/ runs at both widths, so a skip by width leaves this out",
+  ])
+})
+
 test("a skip on any other condition is reported", () => {
   assert.equal(readSkips('test.skip(true, "later")').bad.length, 1)
   assert.equal(readSkips('it.skip(isMobile, "later")').bad.length, 1)

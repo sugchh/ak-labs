@@ -65,8 +65,7 @@ test("every job but the scope waits for the scope, which audits and installs not
 })
 
 test("the quick job runs the command that a Mac runs, on the lockfile's packages (DEV-10)", () => {
-  const runs = [...jobs.get("quick").matchAll(/^ {8}run: (?!\|)(.+)$/gm)].map(([, run]) => run)
-  assert.deepEqual(runs, ["pnpm install --frozen-lockfile", "pnpm check"])
+  assert.deepEqual(runsOf("quick"), ["pnpm install --frozen-lockfile", "pnpm check"])
   const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
   for (const part of [
     "pnpm run format:check",
@@ -80,6 +79,67 @@ test("the quick job runs the command that a Mac runs, on the lockfile's packages
   ]) {
     assert.ok(scripts.check.split(" && ").includes(part), `pnpm check leaves out ${part}`)
   }
+})
+
+/** The one-line commands of a job's steps, in their order. */
+const runsOf = (id) => [...jobs.get(id).matchAll(/^ {8}run: (?!\|)(.+)$/gm)].map(([, run]) => run)
+const MIRROR = "sh scripts/docker-mirror.sh"
+const BROWSER = "pnpm exec playwright install --with-deps chromium"
+const SLOW = {
+  integration: { reached: "tests", runs: [MIRROR, 'pnpm test:int --shard="$SHARD"'] },
+  browser: { reached: "tests", runs: [BROWSER, MIRROR, "pnpm test:e2e"] },
+  speed: { reached: "speed", runs: [BROWSER, MIRROR, "pnpm test:speed"] },
+}
+
+test("a slow job runs unless the scope says that no file reaches it (DEV-11)", () => {
+  assert.deepEqual(
+    others.filter((id) => !["scope", "quick"].includes(id)),
+    Object.keys(SLOW)
+  )
+  for (const [id, { reached }] of Object.entries(SLOW)) {
+    assert.equal(key(id, "if"), `needs.scope.outputs.${reached} != 'false'`, id)
+  }
+})
+
+// The mirror comes before the command, which starts Postgres itself (DEV-28).
+test("a slow job runs the command that a Mac runs, on the lockfile's packages (DEV-10)", () => {
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+  for (const [id, { runs }] of Object.entries(SLOW)) {
+    assert.deepEqual(runsOf(id), ["pnpm install --frozen-lockfile", ...runs], id)
+    const script = runs.at(-1).split(" ")[1]
+    assert.match(scripts[script], /^docker compose up --wait test-postgres && /, script)
+  }
+})
+
+test("a slow job's parts run side by side, and one that fails leaves the others running", () => {
+  const parts = { integration: "shard", browser: "projects", speed: "part" }
+  for (const [id, name] of Object.entries(parts)) {
+    const block = jobs.get(id)
+    assert.match(block, /^ {4}strategy:\n(?: {6}#.*\n)* {6}fail-fast: false$/m, id)
+    const listed = block.match(new RegExp(`^ {8}${name}: \\[(.+)\\]$`, "m"))[1].split(", ")
+    assert.ok(listed.length > 1, id)
+    assert.match(block, new RegExp(`^ {6}\\w+: \\$\\{\\{ matrix\\.${name} \\}\\}$`, "m"), id)
+  }
+  const [first, ...rest] = [...jobs.get("integration").matchAll(/"(\d)\/(\d)"/g)]
+  assert.deepEqual(
+    [first, ...rest].map(([, part]) => Number(part)),
+    Array.from({ length: Number(first[2]) }, (_, i) => i + 1)
+  )
+})
+
+test("a failed browser job keeps its traces for 7 days, and no other job keeps a file (DEV-32)", () => {
+  const steps = [...jobs].flatMap(([id, block]) =>
+    block
+      .split(/^(?= {6}- )/m)
+      .filter((step) => step.includes("actions/upload-artifact@"))
+      .map((step) => [id, step])
+  )
+  assert.equal(steps.length, 1)
+  const [[id, step]] = steps
+  assert.equal(id, "browser")
+  assert.match(step, /^ {8}if: \$\{\{ failure\(\) \}\}$/m)
+  assert.match(step, /^ {10}path: test-results\/$/m)
+  assert.match(step, /^ {10}retention-days: 7$/m)
 })
 
 test("every job ends within a limit of its own, 25 minutes at most (DEV-10)", () => {

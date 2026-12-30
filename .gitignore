@@ -11,6 +11,7 @@
 playwright-report/
 /test-results/
 playwright-report/index.html
+/.lighthouseci/
 
 # next.js
 /.next/

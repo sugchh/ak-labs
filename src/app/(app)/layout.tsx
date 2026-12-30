@@ -9,6 +9,7 @@ import { Providers } from "@/providers"
 import { InitTheme } from "@/providers/Theme/InitTheme"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
+import { draftMode } from "next/headers"
 import React from "react"
 import "./globals.css"
 
@@ -40,6 +41,8 @@ const twitterSite = TWITTER_SITE ? ensureStartsWith(TWITTER_SITE, 'https://') : 
 } */
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { isEnabled: isDraft } = await draftMode()
+
   return (
     <html
       className={[GeistSans.variable, GeistMono.variable].filter(Boolean).join(" ")}
@@ -54,7 +57,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <Providers>
           <AdminBar />
-          <LivePreviewListener />
+          {/* It reads the page again as it starts. On a page not found that loaded the page again, and so
+              on for ever, so it stands on a draft alone, which only the admin panel opens. */}
+          {isDraft && <LivePreviewListener />}
 
           <Header />
           <main>{children}</main>

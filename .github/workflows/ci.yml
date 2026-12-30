@@ -1,6 +1,7 @@
 # The check on every pull request into main, a draft too (docs/spec, step 0). GitHub's ruleset lets a
-# pull request merge only when the job named check is green. Each job runs the command you run on your
-# Mac. The slow jobs, on Postgres, in the browser and for speed, join between quick and check.
+# pull request merge only when the job named check is green. The jobs run side by side, and each runs
+# the command you run on your Mac: the quick check, then the slow jobs, on Postgres, in the browser and
+# for speed, which a pull request that can't reach them skips.
 name: ci
 
 on:
@@ -170,12 +171,150 @@ jobs:
       - name: Check
         run: pnpm check
 
+  # The store's own entry points on Payload with a real Postgres, in shards of the test files. Each
+  # file has a database and a folder of photographs of its own.
+  integration:
+    name: integration (${{ matrix.shard }})
+    needs: scope
+    if: needs.scope.outputs.tests != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # A failed shard leaves the others running, so a rerun of the failed jobs runs it alone.
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Pull images from a mirror
+        run: sh scripts/docker-mirror.sh
+
+      - name: Test on Postgres
+        run: pnpm test:int --shard="$SHARD"
+
+  # The store in Chromium, in groups of playwright.config.ts's projects, each on a store of its own: every
+  # page at a phone's width and at a laptop's, with axe, and what shoppers and the store owner do.
+  # tests/e2e/groups.test.mjs proves that the groups hold every test once.
+  browser:
+    name: browser (${{ matrix.projects }})
+    needs: scope
+    if: needs.scope.outputs.tests != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        projects: [phone, laptop, journeys admin]
+    env:
+      E2E_PROJECTS: ${{ matrix.projects }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Playwright's Chromium, of the lockfile's version, and the libraries it needs on Ubuntu. Playwright's
+      # docs advise against a cache: to restore one takes about as long as the download.
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Pull images from a mirror
+        run: sh scripts/docker-mirror.sh
+
+      # It fills a database and builds the store, then runs the group's projects.
+      - name: Test in the browser
+        run: pnpm test:e2e
+
+      # What each failed case did, step by step, to open with `playwright show-trace` (DEV-32). A trace
+      # holds the tests' own store alone: made-up users, products and keys.
+      - name: Keep the traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces (${{ matrix.projects }})
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The speed budget, in parts of tests/lhci/budgets.mjs's rows: each page's bytes, script, fonts and
+  # paint times on a simulated slow phone. The log lists every load's numbers.
+  speed:
+    name: speed (${{ matrix.part }})
+    needs: scope
+    if: needs.scope.outputs.speed != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
+    env:
+      LHCI_PART: ${{ matrix.part }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Playwright's Chromium, of the lockfile's version, and the libraries it needs on Ubuntu. Playwright's
+      # docs advise against a cache: to restore one takes about as long as the download.
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Pull images from a mirror
+        run: sh scripts/docker-mirror.sh
+
+      - name: Measure the speed budget
+        run: pnpm test:speed
+
   # The one result, which the ruleset asks for. It runs always, after a cancel too, and reads red
   # unless the scope and the quick check passed and every other job passed or was skipped: GitHub
   # counts a skipped job as a pass, so a run cancelled before this job ran must not end skipped.
   # It holds no step that could hang, which is why GitHub's docs warn against always() elsewhere.
   check:
-    needs: [scope, quick]
+    needs: [scope, quick, integration, browser, speed]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

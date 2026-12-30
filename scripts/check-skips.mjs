@@ -51,7 +51,31 @@ function callsOf(node) {
 }
 
 // Inside a browser test, Playwright's skip by the run's width: `test.skip(isMobile, "why")` or
-// `test.skip(!isMobile, "why")`. The case runs at the other width, so nothing waits.
+// `test.skip(!isMobile, "why")`. The case runs at the other width, so nothing waits, as long as there
+// is another width (DEV-29): the test runs at both, and nothing skips the other one too.
+const AT_ONE_WIDTH = /^tests\/e2e\/(?!pages\/)/
+const byWidthOf = (node) => callsOf(node)[0].arguments[0].getText()
+
+/** The lines of the skips by width that leave their test without a run. */
+function neverRun(source, skips, file) {
+  const line = (node) => lineAt(source, node.getStart())
+  if (AT_ONE_WIDTH.test(file)) {
+    const why = "only tests/e2e/pages/ runs at both widths, so a skip by width leaves this out"
+    return skips.map((node) => `${line(node)}: ${why}`)
+  }
+  /** The test, the group or the file that a skip stands in, and leaves out. */
+  const scopeOf = (node) => ts.findAncestor(node, ts.isFunctionLike) ?? source
+  const isWithin = (inner, outer) => ts.findAncestor(inner, (each) => each === outer) !== undefined
+  const isLeftOut = (node) =>
+    skips.some((other) => {
+      if (byWidthOf(other) === byWidthOf(node) || !isWithin(node, scopeOf(other))) return false
+      return scopeOf(other) !== scopeOf(node) || other.pos < node.pos
+    })
+  return skips
+    .filter(isLeftOut)
+    .map((node) => `${line(node)}: skipped at both widths, so it never runs`)
+}
+
 function isByWidth(node, [call]) {
   if (node.getText() !== "test.skip" || !call) return false
   const [condition, why] = call.arguments
@@ -71,6 +95,7 @@ function optionOf(node) {
 export function readSkips(text, file = "a.test.tsx") {
   const source = parse(text, file)
   const bad = []
+  const byWidth = []
   let waiting = 0
   const leavesOut = (node, way, texts) => {
     const line = lineAt(source, node.getStart())
@@ -84,7 +109,8 @@ export function readSkips(text, file = "a.test.tsx") {
     if (WAYS.has(member)) {
       const calls = callsOf(node)
       const isCalled = calls[0]?.expression === node
-      if ((startsAtRunner(node) || isCalled) && !isByWidth(node, calls)) {
+      if (isByWidth(node, calls)) byWidth.push(node)
+      else if (startsAtRunner(node) || isCalled) {
         leavesOut(
           node,
           member,
@@ -101,7 +127,7 @@ export function readSkips(text, file = "a.test.tsx") {
     ts.forEachChild(node, read)
   }
   read(source)
-  return { bad, waiting }
+  return { bad: [...bad, ...neverRun(source, byWidth, file)], waiting }
 }
 
 /** Every comment of a file. Between two tokens stand only space and comments, and the words
