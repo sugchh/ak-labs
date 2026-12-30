@@ -41,3 +41,5 @@ next-env.d.ts
 
 public/media
 
+# worktrees, each with a branch of its own
+/.claude/worktrees/
