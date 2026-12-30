@@ -21,7 +21,7 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 
 `.claude/skills/` holds skills from Payload, Vercel, shadcn and Matt Pocock, each pinned to a commit in `skills-lock.json`. Don't edit them: an update rewrites each folder whole. Where one differs from `docs/spec`, a record in `docs/adr/` or `CONSTRAINTS.md`, the repo wins.
 
-`/code-review` is Matt Pocock's review, for the standards and the spec. Claude Code's own review, for bugs, is `/review`.
+`/code-review` is Matt Pocock's review, for the standards and the spec. Claude Code's own review, for bugs, is `/review`. Only the user can start that one, by typing it: to an agent, the Skill tool answers "Unknown skill: review".
 
 ### Issue tracker
 
