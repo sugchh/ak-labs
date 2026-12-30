@@ -22,6 +22,12 @@ An unattended run is one that nobody watches: a Payload job, a run over SSH or f
 
 The lessons: a deploy died at its next write after its connection dropped, halfway through the store's step, and two deploys migrated the database at once.
 
+## A slow case has a time limit of its own
+
+A case that loads a part's code on a press, or draws a PDF, names its own limit, with room for a busy runner: 60 seconds for a PDF, as in the old store. The limits in the configs are for every other case.
+
+The lesson: in the old store, such a case ran out of Vitest's own 5 seconds on a busy machine.
+
 ## A review keeps the old cases
 
 A case that a change didn't set out to change stays as it was, and a case from the old store changes only where `docs/spec` says the behaviour does. On a pull request, the quick job lists the old cases that it touched: open the job's run, and read "Old test cases that this pull request changes" on its summary. To see the list before that, run:

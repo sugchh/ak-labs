@@ -1,33 +1,15 @@
-import path from "path"
-import { test, expect, Page } from "@playwright/test"
-import { fileURLToPath } from "url"
-
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
+import { expect, type Page, test } from "./fixtures"
 
 test.describe("Frontend", () => {
-  let page: Page
-  const baseURL = "http://localhost:3000"
-  const mediaURL = `${baseURL}/admin/collections/media`
-  const adminEmail = "admin@test.com"
-  const adminPassword = "admin"
-  const userEmail = "user@test.com"
-  const userPassword = "user"
   const testPaymentDetails = {
     cardNumber: "5454 5454 5454 5454",
     expiryDate: "0330",
     cvc: "737",
     postcode: "WS11 1DB",
   }
-  test.beforeAll(async ({ browser, request }, testInfo) => {
-    const context = await browser.newContext()
-    page = await context.newPage()
-    await createUserAndLogin(request, adminEmail, adminPassword)
-    await createVariantsAndProducts(page, request)
-  })
 
   test("can go on homepage", async ({ page }) => {
-    await page.goto(baseURL)
+    await page.goto("/")
 
     await expect(page).toHaveTitle(/Payload Ecommerce Template/)
 
@@ -36,10 +18,23 @@ test.describe("Frontend", () => {
     await expect(heading).toHaveText("Payload Ecommerce Template")
   })
 
+  // Payload asks a new browser for its colour scheme with a header, Critical-CH, that makes it ask for
+  // the page again. On a phone that took half a second, and only the admin panel draws itself by it.
+  test("a new shopper's browser asks for a page once, and the admin panel may ask twice", async ({
+    page,
+  }) => {
+    for (const address of ["/", "/shop"]) {
+      const answer = await page.goto(address)
+      expect(answer!.request().redirectedFrom(), address).toBeNull()
+    }
+    const panel = await page.goto("/admin/login")
+    expect(panel!.headers()["critical-ch"]).toBe("Sec-CH-Prefers-Color-Scheme")
+  })
+
   test("can sign up and subsequently login", async ({ page }) => {
     await logoutAndExpectSuccess(page)
 
-    await page.goto(`${baseURL}/create-account`)
+    await page.goto("/create-account")
 
     const emailInput = page.locator('input[name="email"]')
     const passwordInput = page.locator('input[name="password"]')
@@ -57,7 +52,7 @@ test.describe("Frontend", () => {
     await expect(successMessage).toBeVisible()
 
     await logoutAndExpectSuccess(page)
-    await loginFromUI(page, email, password)
+    await loginFromUI(page, { email, password })
   })
 
   test("can add products to cart", async ({ page }) => {
@@ -110,9 +105,10 @@ test.describe("Frontend", () => {
   })
 
   test("can view and sort via search page", async ({ page }) => {
-    await page.goto(`${baseURL}/search`)
+    await page.goto("/shop")
 
-    const productCard = page.locator(`a[href="/products/test-product"]`)
+    // A list that streams in stands twice in the page for a moment, and once in its main part.
+    const productCard = page.getByRole("main").locator(`a[href="/products/test-product"]`)
     await productCard.waitFor({ state: "visible" })
     await expect(productCard).toBeVisible()
 
@@ -122,28 +118,30 @@ test.describe("Frontend", () => {
 
     const priceSort = page.getByText("Price: Low to high")
     await priceSort.click()
-    await expect(page).toHaveURL(/\/search\?sort=priceInUSD/)
+    await expect(page).toHaveURL(/\/shop\?sort=priceInUSD/)
 
     await expect(title).toHaveText("Hoodie")
   })
 
-  test("authenticated users can view account", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("authenticated users can view account", async ({ page, newShopper }) => {
+    await loginFromUI(page, newShopper)
 
-    await page.goto(`${baseURL}/account`)
+    await page.goto("/account")
 
     const heading = page.locator("h1").first()
     await expect(heading).toHaveText("Account settings")
   })
 
-  test("authenticated users can update their name", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("authenticated users can update their name", async ({ page, newShopper }) => {
+    await loginFromUI(page, newShopper)
 
-    await page.goto(`${baseURL}/account`)
+    await page.goto("/account")
 
     const heading = page.locator("h1").first()
     await expect(heading).toHaveText("Account settings")
 
+    // The form fills itself once the account is read, and takes away what was typed before.
+    await expect(page.locator('input[name="email"]')).toHaveValue(newShopper.email)
     const nameInput = page.locator('input[name="name"]')
     const newName = `Test User`
     await nameInput.fill(newName)
@@ -155,17 +153,17 @@ test.describe("Frontend", () => {
     await expect(successMessage).toBeVisible()
   })
 
-  test("authenticated users can view orders page", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("authenticated users can view orders page", async ({ page, newShopper }) => {
+    await loginFromUI(page, newShopper)
 
-    await page.goto(`${baseURL}/orders`)
+    await page.goto("/orders")
 
     const heading = page.locator("h1").first()
     await expect(heading).toHaveText("Orders")
   })
 
-  test("authenticated users can view order details", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("authenticated users can view order details", async ({ page, newShopper }) => {
+    await loginFromUI(page, newShopper)
     await addToCartAndConfirm(page, {
       productName: "Test Product",
       productSlug: "test-product",
@@ -176,9 +174,9 @@ test.describe("Frontend", () => {
     await expectOrderIsDisplayed(page)
   })
 
-  test("authenticated customers cannot access /admin", async ({ page }) => {
-    await createUserAndLogin(page.request, userEmail, userPassword, false)
-    await page.goto(`${baseURL}/admin`)
+  test("authenticated customers cannot access /admin", async ({ page, newShopper }) => {
+    await loginFromUI(page, newShopper)
+    await page.goto("/admin")
     const heading = page.locator("h1").first()
     await expect(heading).toContainText("Unauthorized")
   })
@@ -208,22 +206,22 @@ test.describe("Frontend", () => {
     const orderHeader = await page.locator("h1.text-sm.uppercase.font-mono > span").textContent()
     const orderNumber = orderHeader?.replace(/^Order #/, "").trim()
 
-    await page.goto(`${baseURL}/find-order`)
+    await page.goto("/find-order")
     const orderNumberInput = page.locator('input[name="orderID"]')
     const emailInput = page.locator('input[name="email"]')
     await orderNumberInput.fill(orderNumber || "")
     await emailInput.fill(guestEmail)
 
-    const findOrderButton = page.getByRole("button", { name: "Find my order" })
+    const findOrderButton = page.getByRole("button", { name: "Find order" })
     await findOrderButton.click()
 
-    await expect(orderHeader).not.toBeNull()
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible()
   })
 
-  test("Admins can update and view prices on products", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("Admins can update and view prices on products", async ({ page, admin }) => {
+    await loginFromUI(page, admin)
 
-    await page.goto(`${baseURL}/admin/collections/products`)
+    await page.goto("/admin/collections/products")
     const testProductLink = page.getByRole("link", { name: "Test Product", exact: true })
     await testProductLink.click()
 
@@ -236,10 +234,10 @@ test.describe("Frontend", () => {
     await saveAndConfirmSuccess(page)
   })
 
-  test("Admins can update and view prices on variants", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("Admins can update and view prices on variants", async ({ page, admin }) => {
+    await loginFromUI(page, admin)
 
-    await page.goto(`${baseURL}/admin/collections/variants`)
+    await page.goto("/admin/collections/variants")
     const testProductWithVariantsLink = page.getByRole("link", {
       name: "Test Product With Variants — Payload",
       exact: true,
@@ -252,18 +250,27 @@ test.describe("Frontend", () => {
     await saveAndConfirmSuccess(page)
   })
 
-  test("Admins can create new products with new variants", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("Admins can create new products with new variants", async ({ page, admin }) => {
+    await loginFromUI(page, admin)
 
-    await page.goto(`${baseURL}/admin/collections/products/create`)
+    await page.goto("/admin/collections/products/create")
     const titleInput = page.locator("input#field-title")
     await titleInput.fill("New Product with Variants")
     const slugInput = page.locator("input#field-slug")
-    await slugInput.fill("new-product-with-variants")
+    await expect(slugInput).toHaveValue("new-product-with-variants")
+    await page.getByRole("button", { name: "Add Gallery" }).click()
     const chooseFromExistingButton = page.getByRole("button", { name: "Choose from existing" })
     await chooseFromExistingButton.click()
     const firstFileButton = page.locator("button.default-cell__first-cell").first()
+    // The draft saves itself as it is filled in, and what is typed on top of a save can be lost. So the
+    // case goes on, as a person would, once a save holds the photograph.
+    const saved = page.waitForResponse(async (answer) => {
+      if (!answer.url().includes("autosave=true")) return false
+      const { doc } = await answer.json()
+      return Boolean(doc?.gallery?.[0]?.image)
+    })
     await firstFileButton.click()
+    await saved
 
     const productDetailsButton = page.getByRole("button", { name: "Product Details" })
     await productDetailsButton.click()
@@ -305,234 +312,84 @@ test.describe("Frontend", () => {
 
     const publishChangesButton = page.getByRole("button", { name: "Publish changes" })
     await publishChangesButton.click()
+    await expect(page.locator(".status__value")).toHaveText("Published")
 
-    await page.goto(`${baseURL}/shop`)
+    await page.goto("/shop")
     const newProductCard = page.locator(`a[href="/products/new-product-with-variants"]`).first()
     await newProductCard.waitFor({ state: "visible" })
     await expect(newProductCard).toBeVisible()
   })
 
-  test("Admins can view transactions and orders", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("Admins can view transactions and orders", async ({ page, admin }) => {
     await addToCartAndConfirm(page, {
       productName: "Test Product",
       productSlug: "test-product",
     })
-    await checkout(page, testPaymentDetails)
+    await checkout(page, testPaymentDetails, "guest@test.com")
     await expectOrderIsDisplayed(page)
     const orderHeader = await page.locator("h1.text-sm.uppercase.font-mono > span").textContent()
     const orderNumber = orderHeader?.replace(/^Order #/, "").trim()
 
-    await page.goto(`${baseURL}/admin/collections/orders`)
-    const rowCount = await page.locator("div.table table tbody tr").count()
-    expect(rowCount).toBeGreaterThan(1)
+    await loginFromUI(page, admin)
+    await page.goto("/admin/collections/orders")
+    await expect(page.locator("div.table table tbody tr").nth(1)).toBeVisible()
 
-    await page.goto(`${baseURL}/admin/collections/orders/${orderNumber}`)
+    await page.goto(`/admin/collections/orders/${orderNumber}`)
+    await page.getByRole("button", { name: "Show All" }).click()
     const product = page.locator("div.rs__control", { hasText: "Test Product" })
     await expect(product).toBeVisible()
 
-    await page.goto(`${baseURL}/admin/collections/transactions`)
-    const transactionRows = await page.locator("div.table table tbody tr").count()
-    expect(transactionRows).toBeGreaterThan(0)
+    await page.goto("/admin/collections/transactions")
+    await expect(page.locator("td.cell-createdAt > a").first()).toBeVisible()
 
-    const firstRow = page.locator("td.cell-createdAt > a").first()
-    await firstRow.click()
+    // Another case's payment may stand first in the list, still waiting for its card.
+    const paid = await page.request.get(`/api/transactions?where[order][equals]=${orderNumber}`)
+    const [transaction] = (await paid.json()).docs
+    await page.goto(`/admin/collections/transactions/${transaction.id}`)
 
     const status = page.locator("div.rs__control", { hasText: "Succeeded" })
     await expect(status).toBeVisible()
   })
 
   test("should disable add to cart when product has no inventory", async ({ page }) => {
-    await page.goto(`${baseURL}/products/no-inventory-product`)
+    await page.goto("/products/no-inventory-product")
     const addToCartButton = page.getByRole("button", { name: "Add to Cart" })
     await expect(addToCartButton).toBeDisabled()
   })
 
-  // This test fails, it should not let you checkout but it does
-  test.skip("ticket 3: should fail checkout when inventory is 0", async ({ page }) => {
-    await loginFromUI(page, adminEmail, adminPassword)
+  test("should fail checkout when inventory is 0", async ({ page, admin, browser }) => {
+    await addToCartAndConfirm(page, {
+      productName: "Last One Product",
+      productSlug: "last-one-product",
+    })
 
-    // update inventory to 1
-    await page.goto(`${baseURL}/admin/collections/products`)
-    const testProductLink = page.getByRole("link", { name: "No Inventory Product", exact: true })
-    await testProductLink.click()
-    const productDetailsButton = page.getByRole("button", { name: "Product Details" })
-    await productDetailsButton.click()
-    const inventoryInput = page.locator('input[name="inventory"]')
-    await inventoryInput.fill("1")
-    await saveAndConfirmSuccess(page)
+    // Someone else buys the last one: the store owner, in another browser, updates inventory to 0
+    const owner = await browser.newPage()
+    await loginFromUI(owner, admin)
+    await owner.goto("/admin/collections/products")
+    await owner.getByRole("link", { name: "Last One Product", exact: true }).click()
+    await owner.getByRole("button", { name: "Product Details" }).click()
+    await owner.locator('input[name="inventory"]').fill("0")
+    await saveAndConfirmSuccess(owner)
 
-    await page.goto(`${baseURL}/products/no-inventory-product`)
-    const addToCartButton = page.getByRole("button", { name: "Add to Cart" })
-    await expect(addToCartButton).toBeVisible()
-    await addToCartButton.click()
-
-    // update inventory to 0
-    await page.goto(`${baseURL}/admin/collections/products`)
-    await testProductLink.click()
-    await productDetailsButton.click()
-    await inventoryInput.fill("")
-    await saveAndConfirmSuccess(page)
-
-    await checkout(page, testPaymentDetails)
-    const errorMessage = page.locator("text=This product is out of stock")
+    await fillInCheckout(page, "guest@test.com")
+    const errorMessage = page.getByRole("main").getByText("in your cart are out of stock")
     await expect(errorMessage).toBeVisible()
+    await expect(page.getByRole("button", { name: "Pay now" })).toBeHidden()
   })
 
-  async function createUserAndLogin(
-    request: any,
-    email: string,
-    password: string,
-    isAdmin: boolean = true
-  ) {
-    const data: any = {
-      email,
-      password,
-    }
-
-    if (isAdmin) {
-      data.roles = ["admin"]
-    }
-
-    const response = await request.post(`${baseURL}/api/users`, {
-      data,
-    })
-
-    console.log({ response })
-
-    const login = await request.post(`${baseURL}/api/users/login`, {
-      data: {
-        email,
-        password,
-      },
-    })
-
-    console.log({ login })
-  }
-
-  async function createVariantsAndProducts(page: Page, request: any) {
-    const variantType = await request.post(`${baseURL}/api/variantTypes`, {
-      data: {
-        name: "brand",
-        label: "Brand",
-      },
-    })
-
-    const variantTypeID = (await variantType.json()).doc.id
-
-    const brands = [
-      { label: "Payload", value: "payload" },
-      { label: "Figma", value: "figma" },
-    ]
-
-    const [payload, figma] = await Promise.all(
-      brands.map((option) =>
-        request.post(`${baseURL}/api/variantOptions`, {
-          data: {
-            ...option,
-            variantType: variantTypeID,
-          },
-        })
-      )
-    )
-
-    const payloadVariantID = (await payload.json()).doc.id
-    const figmaVariantID = (await figma.json()).doc.id
-
-    await loginFromUI(page, adminEmail, adminPassword)
-    await page.goto(`${mediaURL}/create`)
-    const fileInput = page.locator('input[type="file"]')
-    const altInput = page.locator('input[name="alt"]')
-    const filePath = path.resolve(dirname, "../../public/media/image-post1.webp")
-    await fileInput.setInputFiles(filePath)
-    await altInput.fill("Test Image")
-    const uploadButton = page.locator("#action-save")
-    await uploadButton.click()
-    const successMessage = page.locator("text=Media successfully created")
-    await expect(successMessage).toBeVisible()
-    await expect(page).toHaveURL(/\/admin\/collections\/media\/\d+/)
-    const imageID = page.url().split("/").pop()
-
-    const productWithVariants = await request.post(`${baseURL}/api/products`, {
-      data: {
-        title: "Test Product With Variants",
-        slug: "test-product-variants",
-        enableVariants: true,
-        variantTypes: [variantTypeID],
-        inventory: 100,
-        _status: "published",
-        layout: [],
-        gallery: [imageID],
-        priceInUSDEnabled: true,
-        priceInUSD: 1000,
-      },
-    })
-
-    const productID = (await productWithVariants.json()).doc.id
-
-    const variantPayload = await request.post(`${baseURL}/api/variants`, {
-      data: {
-        product: productID,
-        variantType: variantTypeID,
-        options: [payloadVariantID],
-        priceInUSDEnabled: true,
-        priceInUSD: 1000,
-        inventory: 50,
-        _status: "published",
-      },
-    })
-
-    const variantFigma = await request.post(`${baseURL}/api/variants`, {
-      data: {
-        product: productID,
-        variantType: variantTypeID,
-        options: [figmaVariantID],
-        priceInUSDEnabled: true,
-        priceInUSD: 1000,
-        inventory: 50,
-        _status: "published",
-      },
-    })
-
-    const product = await request.post(`${baseURL}/api/products`, {
-      data: {
-        title: "Test Product",
-        slug: "test-product",
-        inventory: 100,
-        _status: "published",
-        layout: [],
-        gallery: [imageID],
-        priceInUSDEnabled: true,
-        priceInUSD: 1000,
-      },
-    })
-
-    const noInventoryProduct = await request.post(`${baseURL}/api/products`, {
-      data: {
-        title: "No Inventory Product",
-        slug: "no-inventory-product",
-        inventory: 0,
-        _status: "published",
-        layout: [],
-        gallery: [imageID],
-        priceInUSDEnabled: true,
-        priceInUSD: 1000,
-      },
-    })
-  }
-
   async function logoutAndExpectSuccess(page: Page) {
-    await page.goto(`${baseURL}/logout`)
+    await page.goto("/logout")
     const heading = page.locator("h1").first()
     await expect(heading).toContainText(/logged out/i)
   }
 
-  async function loginFromUI(page: Page, email: string, password: string) {
+  async function loginFromUI(page: Page, { email, password }: { email: string; password: string }) {
     const emailInput = page.locator('input[name="email"]')
     const passwordInput = page.locator('input[name="password"]')
     const submitButton = page.locator('button[type="submit"]')
 
-    await page.goto(`${baseURL}/login`)
+    await page.goto("/login")
     await emailInput.fill(email)
     await passwordInput.fill(password)
     await submitButton.click()
@@ -551,7 +408,7 @@ test.describe("Frontend", () => {
       variant?: string
     }
   ) {
-    await page.goto(`${baseURL}/shop`)
+    await page.goto("/shop")
     await expect(page).toHaveURL(/\/shop/)
 
     const productCard = page.locator(`a[href="/products/${productSlug}"]`).first()
@@ -585,6 +442,32 @@ test.describe("Frontend", () => {
     await expect(emptyCartMessage).toBeVisible()
   }
 
+  /** Fills in the checkout up to its payment, and asks for that. */
+  async function fillInCheckout(page: Page, guestEmail?: string | null): Promise<void> {
+    await page.goto("/checkout")
+
+    if (guestEmail) {
+      const emailInput = page.locator('input[type="email"]')
+      await emailInput.fill(guestEmail)
+
+      const continueGuestBtn = page.getByRole("button", { name: /continue as guest/i })
+      await continueGuestBtn.click()
+    }
+
+    await page.getByRole("button", { name: "Add a new address" }).click()
+    const addressForm = page.getByRole("dialog", { name: "Add a new address" })
+    await addressForm.getByLabel("First name").fill("Asha")
+    await addressForm.getByLabel("Last name").fill("Sen")
+    await addressForm.getByLabel("Address line 1").fill("12 Lake Road")
+    await addressForm.getByLabel("City").fill("London")
+    await addressForm.getByLabel("Zip Code").fill(testPaymentDetails.postcode)
+    await addressForm.getByLabel("Country").click()
+    await page.getByRole("option", { name: "United Kingdom" }).click()
+    await addressForm.getByRole("button", { name: "Submit" }).click()
+
+    await page.getByRole("button", { name: "Go to payment" }).click()
+  }
+
   async function checkout(
     page: Page,
     paymentDetails: {
@@ -595,18 +478,7 @@ test.describe("Frontend", () => {
     },
     guestEmail?: string | null
   ): Promise<void> {
-    await page.goto(`${baseURL}/checkout`)
-
-    if (guestEmail) {
-      const emailInput = page.locator('input[type="email"]')
-      await emailInput.fill(guestEmail)
-
-      const continueGuestBtn = page.getByRole("button", { name: /continue as guest/i })
-      await continueGuestBtn.click()
-    }
-
-    const confirmAddress = page.getByRole("button", { name: "Confirm address" })
-    await confirmAddress.click()
+    await fillInCheckout(page, guestEmail)
 
     const { cardNumber, expiryDate, cvc, postcode } = paymentDetails
 

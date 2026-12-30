@@ -10,8 +10,9 @@ import { fileURLToPath } from "node:url"
 const isDocs = (file) =>
   file.startsWith("docs/") || /^(\.claude\/.*|\.github\/.*|[^/]*)\.md$/.test(file)
 
-// Where no page is made from. Not tests/lhci/, which holds the speed budget itself.
-const NO_PAGE = /^(tests\/(e2e|int|fakes|helpers)|scripts|\.claude)\//
+// Where nothing is that the speed budget reads. Not tests/lhci/, which holds it, nor the store it loads
+// and the fakes beside that, nor the mirror that its job pulls Postgres from.
+const NO_PAGE = /^(tests\/(e2e|int|helpers)|scripts(?!\/docker-mirror\.)|\.claude)\//
 
 /** Whether each slow part runs: the tests on Postgres and in the browser, and the speed budget. No
  * file at all runs both. */

@@ -37,3 +37,23 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: chore
+
+  # The Postgres image of docker-compose.yml, pinned by its digest (DEV-28). Postgres stays at version
+  # 16, so a major version is left out here too.
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      images:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

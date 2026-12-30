@@ -91,9 +91,11 @@ export default {
             "--tw-prose-body": "var(--text)",
             "--tw-prose-headings": "var(--text)",
             h1: {
-              fontSize: "4rem",
+              // On a phone 360 px wide, "Ecommerce" at 4rem ran out of its column and past the screen.
+              fontSize: "3.5rem",
               fontWeight: "normal",
               marginBottom: "0.25em",
+              "@media (min-width: 40rem)": { fontSize: "4rem" },
             },
             a: {
               color: "inherit",

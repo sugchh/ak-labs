@@ -40,11 +40,10 @@ test("Markdown in src/ may be a page's words, so it runs every job", () => {
   assert.deepEqual(outputsOf(["src/content/help.md"]), EVERY)
 })
 
-test("the tests, the fakes, scripts and .claude/ skip only the speed budget", () => {
+test("the tests, scripts and .claude/ skip only the speed budget", () => {
   const files = [
     "tests/e2e/frontend.e2e.spec.ts",
     "tests/int/api.int.spec.ts",
-    "tests/fakes/server.mjs",
     "scripts/check-audit.mjs",
     ".claude/settings.json",
   ]
@@ -52,8 +51,15 @@ test("the tests, the fakes, scripts and .claude/ skip only the speed budget", ()
   assert.deepEqual(outputsOf(files), NO_SPEED)
 })
 
-test("the speed budget's own files run it", () => {
-  assert.deepEqual(outputsOf(["tests/lhci/budgets.mjs"]), EVERY)
+test("the speed budget's own files run it, the store it loads and its mirror too", () => {
+  for (const file of [
+    "tests/lhci/budgets.mjs",
+    "tests/stack/store.mjs",
+    "tests/fakes/server.mjs",
+    "scripts/docker-mirror.sh",
+  ]) {
+    assert.deepEqual(outputsOf([file]), EVERY, file)
+  }
 })
 
 test("a file anywhere else runs every job, in a new folder too", () => {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { POSTGRES } from "../tests/stack/settings.mjs"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 
@@ -40,7 +41,7 @@ test("no script of package.json installs past pnpm-workspace.yaml and its rules"
 
 // Read as text: each group starts on a line with six spaces and its name.
 const dependabot = readFileSync(path.join(ROOT, ".github/dependabot.yml"), "utf8")
-const [npm, actions] = dependabot.split(/^ {2}- package-ecosystem: /m).slice(1)
+const [npm, actions, images] = dependabot.split(/^ {2}- package-ecosystem: /m).slice(1)
 
 test("Dependabot proposes npm updates weekly, and leaves major versions to the store owner (DEV-17)", () => {
   assert.match(npm, /^npm\n/)
@@ -70,4 +71,46 @@ test("Payload's packages move together: one group names them all, and they are a
   assert.ok(payloads.length > 1)
   for (const name of payloads) assert.ok(inGroup(name), `${name} is in no group of Payload's`)
   assert.equal(new Set(payloads.map((name) => dependencies[name])).size, 1)
+})
+
+// A publisher can move a tag to another image, and a digest names one for ever (DEV-28).
+const compose = readFileSync(path.join(ROOT, "docker-compose.yml"), "utf8")
+test("every image is pinned by its digest, and the tests' Postgres is the development one's (DEV-28)", () => {
+  const named = [...compose.matchAll(/^ {4}image: (.+)$/gm)].map(([, image]) => image)
+  assert.equal(named.length, 2)
+  // Postgres stays at version 16, as in the old store (docs/spec/README.md).
+  for (const image of named) assert.match(image, /^postgres:16\.\d+-alpine@sha256:[0-9a-f]{64}$/)
+  assert.equal(new Set(named).size, 1)
+})
+
+test("Dependabot proposes a new image weekly, never of another major version (DEV-28)", () => {
+  assert.match(images, /^docker-compose\n/)
+  assert.match(images, /^ {6}interval: weekly$/m)
+  assert.match(images, /^ {6}default-days: 7$/m)
+  assert.match(
+    images,
+    /- dependency-name: "\*"\n {8}update-types: \["version-update:semver-major"\]/
+  )
+  assert.match(images, /^ {4}groups:\n {6}images:\n {8}patterns: \["\*"\]$/m)
+})
+
+// So `docker compose up` starts your own database alone, and a test's can't outlive its container.
+test("the tests' Postgres starts only when it is asked for, and keeps nothing (DEV-13)", () => {
+  const service = compose
+    .split(/^ {2}(?=[\w-]+:$)/m)
+    .find((part) => part.startsWith("test-postgres:"))
+  assert.match(service, /^ {4}profiles: \[test\]$/m)
+  assert.match(service, /^ {4}tmpfs: \/var\/lib\/postgresql\/data$/m)
+  assert.doesNotMatch(service, /^ {4}volumes:/m)
+  const { port } = new URL(POSTGRES)
+  assert.match(service, new RegExp(`"127\\.0\\.0\\.1:${port}:5432"`))
+})
+
+// While a new container sets itself up, its Postgres answers on its own socket and to nobody else. A
+// check that asks there says "ready" too soon, and GitHub starts a new container on every run.
+test("the tests' Postgres is ready only once it answers as the tests ask it", () => {
+  const service = compose
+    .split(/^ {2}(?=[\w-]+:$)/m)
+    .find((part) => part.startsWith("test-postgres:"))
+  assert.match(service, /^ {6}test: \["CMD-SHELL", "pg_isready -h 127\.0\.0\.1 /m)
 })

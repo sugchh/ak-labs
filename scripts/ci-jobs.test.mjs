@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
+import playwright from "../playwright.config.ts"
 import { GIT_ENV } from "./git-env.mjs"
 
 // The check's jobs (DEV-8 to DEV-11). The workflow is read as text: each job
@@ -80,6 +81,99 @@ test("the quick job runs the command that a Mac runs, on the lockfile's packages
   ]) {
     assert.ok(scripts.check.split(" && ").includes(part), `pnpm check leaves out ${part}`)
   }
+})
+
+/** The one-line commands of a job's steps, in their order. */
+const runsOf = (id) => [...jobs.get(id).matchAll(/^ {8}run: (?!\|)(.+)$/gm)].map(([, run]) => run)
+const MIRROR = "sh scripts/docker-mirror.sh"
+const BROWSER = "pnpm exec playwright install --with-deps chromium"
+const SLOW = {
+  integration: { reached: "tests", runs: [MIRROR, 'pnpm test:int --shard="$SHARD"'] },
+  browser: { reached: "tests", runs: [BROWSER, MIRROR, "pnpm test:e2e"] },
+  speed: { reached: "speed", runs: [BROWSER, MIRROR, "pnpm test:speed"] },
+}
+
+test("a slow job runs unless the scope says that no file reaches it (DEV-11)", () => {
+  assert.deepEqual(
+    others.filter((id) => !["scope", "quick"].includes(id)),
+    Object.keys(SLOW)
+  )
+  for (const [id, { reached }] of Object.entries(SLOW)) {
+    assert.equal(key(id, "if"), `needs.scope.outputs.${reached} != 'false'`, id)
+  }
+})
+
+// The mirror comes before the command, which starts Postgres itself (DEV-28). Docker Compose reads this
+// machine's .env by itself, stops at a line it can't read, and prints a part of a value that holds a $.
+test("a slow job runs the command that a Mac runs, on the lockfile's packages (DEV-10)", () => {
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+  for (const [id, { runs }] of Object.entries(SLOW)) {
+    assert.deepEqual(runsOf(id), ["pnpm install --frozen-lockfile", ...runs], id)
+    const script = runs.at(-1).split(" ")[1]
+    const start = "docker compose --env-file /dev/null up --wait test-postgres && "
+    assert.ok(scripts[script].startsWith(start), script)
+  }
+})
+
+test("a slow job's parts run side by side, and one that fails leaves the others running", () => {
+  const parts = {
+    integration: ["shard", "SHARD"],
+    browser: ["projects", "E2E_PROJECTS"],
+    speed: ["part", "LHCI_PART"],
+  }
+  for (const [id, [name, setting]] of Object.entries(parts)) {
+    const block = jobs.get(id)
+    assert.match(block, /^ {4}strategy:\n(?: {6}#.*\n)* {6}fail-fast: false$/m, id)
+    const listed = block.match(new RegExp(`^ {8}${name}: \\[(.+)\\]$`, "m"))[1].split(", ")
+    assert.ok(listed.length > 1, id)
+    assert.match(block, new RegExp(`^ {6}${setting}: \\$\\{\\{ matrix\\.${name} \\}\\}$`, "m"), id)
+  }
+  const [first, ...rest] = [...jobs.get("integration").matchAll(/"(\d)\/(\d)"/g)]
+  assert.deepEqual(
+    [first, ...rest].map(([, part]) => Number(part)),
+    Array.from({ length: Number(first[2]) }, (_, i) => i + 1)
+  )
+})
+
+// Each of these would leave a job green that tested nothing: a step or a part that is left out, and a
+// failure that doesn't count.
+test("no step or part of a job is left out, and no failure is let through", () => {
+  const code = workflow.replace(/^\s*#.*$/gm, "")
+  assert.doesNotMatch(code, /continue-on-error|^ +(ex|in)clude:/m)
+  assert.deepEqual(
+    [...code.matchAll(/^ {6,}(?:- )?if: (.+)$/gm)].map(([, condition]) => condition),
+    ["${{ failure() }}"],
+    "only the traces wait for a condition"
+  )
+  for (const id of ["scope", "quick"]) assert.equal(key(id, "if"), undefined, id)
+  for (const id of jobs.keys()) assert.equal(key(id, "runs-on"), "ubuntu-latest", id)
+})
+
+test("a failed browser job keeps its traces for 7 days, and no other job keeps a file (DEV-32)", () => {
+  const steps = [...jobs].flatMap(([id, block]) =>
+    block
+      .split(/^(?= {6}- )/m)
+      .filter((step) => step.includes("actions/upload-artifact@"))
+      .map((step) => [id, step])
+  )
+  assert.equal(steps.length, 1)
+  const [[id, step]] = steps
+  assert.equal(id, "browser")
+  assert.match(step, /^ {8}if: \$\{\{ failure\(\) \}\}$/m)
+  assert.match(step, /^ {10}path: test-results\/$/m)
+  // Two groups that fail would clash on one name, and one would lose its traces.
+  assert.match(step, /^ {10}name: .*\$\{\{ matrix\.projects \}\}/m)
+  assert.match(step, /^ {10}retention-days: 7$/m)
+  // Without a trace there is nothing to keep, and the step above says nothing of it.
+  assert.equal(playwright.use.trace, "retain-on-failure")
+  assert.equal(playwright.outputDir, undefined, "Playwright's own is test-results/")
+  // A job that runs out of time is cancelled, which is no failure. So the tests' own step ends first.
+  const tests = jobs
+    .get("browser")
+    .split(/^(?= {6}- )/m)
+    .find((each) => /test:e2e$/m.test(each))
+  const minutes = Number(tests.match(/^ {8}timeout-minutes: (\d+)$/m)?.[1])
+  assert.ok(minutes <= Number(key("browser", "timeout-minutes")) - 3, `${minutes}`)
 })
 
 test("every job ends within a limit of its own, 25 minutes at most (DEV-10)", () => {

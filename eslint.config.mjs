@@ -31,7 +31,8 @@ const eslintConfig = [
     },
   },
   {
-    files: ["tailwind.config.mjs"],
+    // A .cjs file has no other way to import, and Lighthouse CI loads its config with require().
+    files: ["tailwind.config.mjs", "tests/lhci/*.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },
@@ -68,6 +69,7 @@ const eslintConfig = [
       "coverage/",
       "playwright-report/",
       "test-results/",
+      ".lighthouseci/",
       ".claude/skills/",
       ".claude/worktrees/",
       "src/payload-types.ts",

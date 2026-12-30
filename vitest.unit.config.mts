@@ -1,3 +1,6 @@
+// First, so Vitest and each process it starts are in the sandbox (DEV-13).
+import "./tests/stack/sandbox.mjs"
+
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
 import tsconfigPaths from "vite-tsconfig-paths"
@@ -9,5 +12,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Vitest's own 5 seconds ran out in the old store on a busy machine, in a case that loaded a part's
+    // code or drew a PDF (DEV-34).
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
   },
 })

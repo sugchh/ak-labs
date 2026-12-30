@@ -41,6 +41,7 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    staticDir: path.resolve(dirname, "../../public/media"),
+    // The tests name a folder of their own (DEV-30). Nobody else sets it.
+    staticDir: process.env.MEDIA_DIR || path.resolve(dirname, "../../public/media"),
   },
 }
