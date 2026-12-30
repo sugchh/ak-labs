@@ -28,7 +28,7 @@ for hook in commit-msg pre-commit pre-push; do
     mv "$hooks/$hook" "$kept"
     echo "install-hooks: a $hook hook of your own was there. It is kept as $kept, and git no longer runs it" >&2
   fi
-  # Not over a link, which would write to the file it names.
+  # Not through a link to .githooks, which would run a branch's hook.
   rm -f "$hooks/$hook"
   cp ".githooks/$hook" "$hooks/$hook"
   chmod +x "$hooks/$hook"

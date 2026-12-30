@@ -14,6 +14,7 @@ import path from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { outputsOf } from "./ci-scope.mjs"
+import { GIT_ENV } from "./git-env.mjs"
 
 const NONE = { tests: false, speed: false }
 const NO_SPEED = { tests: true, speed: false }
@@ -82,14 +83,11 @@ test("a pull request with no changed file runs every job", () => {
 const SCRIPT = fileURLToPath(new URL("ci-scope.mjs", import.meta.url))
 const WORKFLOW = new URL("../.github/workflows/ci.yml", import.meta.url)
 
-/** Every output the script writes on the merge of a branch with that change. */
-function outputsOfMerge(change) {
+/** Every output the script writes on the merge of a branch with that change, and what it says. */
+function runOnMerge(change) {
   const home = mkdtempSync(path.join(tmpdir(), "ci-scope-"))
   const repo = path.join(home, "repo")
-  const git = (...args) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
-      cwd: repo,
-    })
+  const git = (...args) => execFileSync("git", args, { cwd: repo, env: GIT_ENV })
   const write = (file) => {
     mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
     writeFileSync(path.join(repo, file), file)
@@ -110,23 +108,20 @@ function outputsOfMerge(change) {
     symlinkSync(path.join(home, "script"), path.join(home, "link"))
     copyFileSync(SCRIPT, path.join(home, "script", "ci-scope.mjs"))
     const output = path.join(home, "output")
-    execFileSync(process.execPath, [path.join(home, "link", "ci-scope.mjs")], {
+    const said = execFileSync(process.execPath, [path.join(home, "link", "ci-scope.mjs")], {
       cwd: repo,
-      env: { ...process.env, GITHUB_OUTPUT: output },
+      env: { ...GIT_ENV, GITHUB_OUTPUT: output },
+      encoding: "utf8",
     })
-    return Object.fromEntries(
-      readFileSync(output, "utf8")
-        .trim()
-        .split("\n")
-        .map((line) => line.split("="))
-    )
+    const lines = readFileSync(output, "utf8").trim().split("\n")
+    return { outputs: Object.fromEntries(lines.map((line) => line.split("="))), said }
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
 }
 
 test("on a merge of docs alone, it writes every output false", () => {
-  const outputs = outputsOfMerge(({ git, write }) => {
+  const { outputs } = runOnMerge(({ git, write }) => {
     write("docs/notes.md")
     git("add", "-A")
   })
@@ -134,10 +129,20 @@ test("on a merge of docs alone, it writes every output false", () => {
 })
 
 test("a page moved out of src/ counts where it left, so it runs every job", () => {
-  const outputs = outputsOfMerge(({ git }) => {
+  const { outputs } = runOnMerge(({ git }) => {
     git("mv", "src/content/help.md", "help.md")
   })
   assert.deepEqual(outputs, { tests: "true", speed: "true" })
+})
+
+// GitHub's runner obeys a line of the log that starts with "::", and "##[" anywhere in one.
+test("a file's name can't write a command into the log", () => {
+  const { said } = runOnMerge(({ git, write }) => {
+    write("docs/a\n::error::b ##[error]c.md")
+    git("add", "-A")
+  })
+  assert.match(said, /1 file changed/)
+  assert.doesNotMatch(said, /^::|##\[/m)
 })
 
 test("the workflow passes on the outputs that the script writes, and its jobs read no other", () => {

@@ -28,9 +28,10 @@ function repository(use) {
     rmSync(path.join(repo, file), { force: true })
     if (target) symlinkSync(target, path.join(repo, file))
   }
-  const run = (...args) => {
+  const run = (...args) => runIn(repo, ...args)
+  const runIn = (folder, ...args) => {
     const ran = spawnSync(process.execPath, [SCRIPT, ...args], {
-      cwd: repo,
+      cwd: folder,
       env: GIT_ENV,
       encoding: "utf8",
     })
@@ -39,7 +40,7 @@ function repository(use) {
   try {
     git("init", "-q", "-b", "main")
     commit("chore: start", { "README.md": "one\n" })
-    return use({ repo, git, write, commit, link, run })
+    return use({ repo, git, write, commit, link, run, runIn })
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -137,6 +138,12 @@ test("a random value on the line after its name stops a commit", () => {
     write("src/pay.ts", `one\n\nconst secret =\n${line}\n`)
     git("add", "src/pay.ts")
     assert.match(run("--staged").said, /src\/pay\.ts:4 holds/)
+    // Nor is a key that was there before this commit's, though the line it stands in runs on.
+    const legacy = `const secret = "${UNNAMED}", other =\n`
+    commit("feat: other", { "src/pay.ts": `${legacy}  read()\n` })
+    write("src/pay.ts", `${legacy}  write()\n`)
+    git("add", "src/pay.ts")
+    assert.equal(run("--staged").status, 0)
     // A line is held to the name right above it, and to no other line's value.
     write("src/pay.ts", `one\n\nconst secret =\n  read()\nconst id =\n${line}\n`)
     git("add", "src/pay.ts")
@@ -159,6 +166,17 @@ test("a hash in the lockfile that reads like a Turnstile key passes, and the key
       git("add", "-A")
       assert.equal(run("--staged").status, 1, line)
     }
+  })
+})
+
+// Without a limit on a name's length, one such line took 20 seconds.
+test("a long line that only repeats a secret's name is read at once", () => {
+  repository(({ git, write, run }) => {
+    write("src/long.js", `${"secret".repeat(40_000)}\n`)
+    git("add", "-A")
+    const start = performance.now()
+    assert.equal(run("--staged").status, 0)
+    assert.ok(performance.now() - start < 5_000)
   })
 })
 
@@ -334,6 +352,8 @@ test("a key can't hide in a merge, in a moved file, in a message or behind the r
     },
     "a message": ({ git }) =>
       git("commit", "-q", "--allow-empty", "-m", "feat: pay", "-m", `With ${KEYS.GitHub}`),
+    "a message, on the line after its name": ({ git }) =>
+      git("commit", "-q", "--allow-empty", "-m", "feat: pay", "-m", `secret:\n"${UNNAMED}"`),
   }
   for (const [where, hide] of Object.entries(hidden)) {
     repository((tools) => {
@@ -372,5 +392,19 @@ test("a clean pull request passes and says how many commits it read; a range it 
     // An empty range would pass a pull request that nobody read.
     assert.notEqual(run("main", "main").status, 0)
     assert.notEqual(run("no-such-ref", "branch").status, 0)
+  })
+})
+
+// A clone of a few commits deep ends where it was cut, so a commit before that would go unread.
+test("a clone that doesn't hold the whole history fails", () => {
+  repository(({ repo, git, commit, run, runIn }) => {
+    git("switch", "-q", "-c", "branch")
+    commit("feat: one", { "a.ts": "1\n" })
+    commit("feat: two", { "a.ts": "2\n" })
+    assert.equal(run("main", "branch").status, 0)
+    git("clone", "-q", "--depth=2", "--no-single-branch", `file://${repo}`, ".git/shallow")
+    const { status, said } = runIn(path.join(repo, ".git/shallow"), "origin/main", "HEAD")
+    assert.equal(status, 1, said)
+    assert.match(said, /no whole range of commits/)
   })
 })

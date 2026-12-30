@@ -5,6 +5,7 @@ import {
   constants,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -117,6 +118,13 @@ test("a hook that is a link to someone's own file leaves that file as it was", (
   symlinkSync(theirs, path.join(hooks, "pre-push"))
   assert.equal(install().status, 0)
   assert.equal(readFileSync(theirs, "utf8"), "#!/bin/sh\necho theirs\n")
+
+  // A link to the repo's own hook would run a branch's: a copy takes its place.
+  const linked = path.join(hooks, "pre-commit")
+  rmSync(linked)
+  symlinkSync(path.join(repo, ".githooks/pre-commit"), linked)
+  assert.deepEqual(install(), { status: 0, said: "" })
+  assert.ok(!lstatSync(linked).isSymbolicLink())
 })
 
 test("the hooks run where git reads them from another folder, and never from .githooks itself", (t) => {

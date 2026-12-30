@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
@@ -206,9 +206,13 @@ test("a step that judges the pull request runs main's copy of its script", (t) =
 
 // A checkout that keeps its token leaves it in the runner's git settings, where any later step of
 // the pull request's code could read it.
-test("every checkout keeps no token", () => {
-  const checkouts = workflow.match(/uses: actions\/checkout@/g) ?? []
-  const without = workflow.match(/^ {10}persist-credentials: false$/gm) ?? []
-  assert.ok(checkouts.length > 0)
-  assert.equal(without.length, checkouts.length)
+test("every checkout keeps no token, in each workflow", () => {
+  const folder = new URL("../.github/workflows/", import.meta.url)
+  for (const name of readdirSync(folder)) {
+    const text = readFileSync(new URL(name, folder), "utf8")
+    const checkouts = text.match(/uses: actions\/checkout@/g) ?? []
+    const without = text.match(/^ {10}persist-credentials: false$/gm) ?? []
+    assert.ok(checkouts.length > 0, name)
+    assert.equal(without.length, checkouts.length, name)
+  }
 })
