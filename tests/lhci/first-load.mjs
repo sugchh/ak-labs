@@ -25,7 +25,7 @@ const GZIPPED_FROM = 1024
 const HEADERS = 520
 // React and Next.js alone weigh about 137 KB on every page. A page that seems to hold less than this
 // wasn't read whole.
-const LEAST_KB = 100
+const LEAST_KB = 130
 
 // Entries of the old store's list of common passwords, which only the server may hold (DEV-33). One
 // alone may be a row of a keyboard, and four are the list.

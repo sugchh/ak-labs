@@ -4,4 +4,10 @@
 # git runs it from the worktree's root, also on a branch older than the script.
 set -eu
 [ -f scripts/check-commits.mjs ] || exit 0
+# An app that no terminal started has no fnm on its PATH: try fnm's default.
+PATH="$PATH:${HOME:-}/.local/share/fnm/aliases/default/bin"
+if ! command -v node >/dev/null; then
+  echo "commit-msg: this check needs Node.js, and there is none on the PATH or in fnm's default. Commit from a terminal, or set the default with: fnm default <version>" >&2
+  exit 1
+fi
 exec node scripts/check-commits.mjs --message "$1"

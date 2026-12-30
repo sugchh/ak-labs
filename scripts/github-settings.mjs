@@ -1,5 +1,5 @@
-// Holds GitHub's settings for this repo to what the spec asks (DEV-1, DEV-6 and DEV-24), which no
-// file of the repo can do. Run it from the repo, signed in to gh as its owner:
+// Holds GitHub's settings for this repo to what the spec asks (DEV-1, DEV-3, DEV-6 and DEV-24), which
+// no file of the repo can do. Run it from the repo, signed in to gh as its owner:
 //
 //   node scripts/github-settings.mjs            says what GitHub holds, and fails on what is wrong
 //   node scripts/github-settings.mjs --apply    writes every setting

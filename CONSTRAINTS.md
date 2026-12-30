@@ -26,10 +26,10 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | No lint error, and no more than 104 warnings                                                                                     | `pnpm lint`                                  | `pnpm check`                         |
 | No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                  | `pnpm check`                         |
 | Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                             | `pnpm check`                         |
-| The store builds, with no database and no settings                                                                               | `pnpm build:check`                           | `pnpm check`                         |
+| The store compiles, with no database and no settings (see below)                                                                 | `pnpm build:check`                           | `pnpm check`                         |
 | No page loads more script than its row allows, or 290 KB until its step comes, and each page has a row                           | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
 | No page's script holds the list of common passwords                                                                              | `node tests/lhci/first-load.mjs`             | `pnpm check`                         |
-| A commit's subject, and a pull request's title, has one of the six types, or is git's own for a merge, a revert or an autosquash | `node scripts/check-commits.mjs`             | the commit-msg hook, and `quick`     |
+| A commit's subject, and a pull request's title, has one of six types, or is a revert's; a commit's may be a merge's or a fixup's | `check-commits.mjs`, and `ci.yml` for titles | the commit-msg hook, and `quick`     |
 | No environment file and no key in a commit                                                                                       | `node scripts/check-commits.mjs`             | the pre-commit hook, and `quick`     |
 | No push to `main`; no `v*` tag, pushed or deleted                                                                                | `.githooks/pre-push`                         | each push from a Mac                 |
 | Nobody changes `main` but through a green pull request, squashed to one commit                                                   | the ruleset `.github/rulesets/main.json`     | GitHub, once `--apply` ran (By hand) |
@@ -42,11 +42,13 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | No secret in a workflow, its token only reads, each action is pinned                                                             | the unit tests                               | `pnpm check`                         |
 | Each job of the check ends within 25 minutes                                                                                     | the unit tests                               | `pnpm check`                         |
 
+`pnpm build:check` compiles the store and draws no page, since a page reads the database. So a green check doesn't prove that the store builds: a static page that calls `useSearchParams()` outside a `<Suspense>` passes it, and fails `pnpm build`. Ticket 3 brings a full build with a database (DEV-29).
+
 The tests on Postgres, the browser tests, the accessibility check and the speed budget join this table with ticket 3.
 
 ## By hand
 
-GitHub's own settings are in no file that GitHub reads, so no pull request can prove them. `node scripts/github-settings.mjs` says whether GitHub holds each one, and `--apply` writes them: the ruleset on `main`, how a squash is named, secret scanning with push protection, Dependabot's alerts and security updates, and your approval before an outsider's pull request runs a workflow (DEV-1, DEV-6 and DEV-24).
+GitHub's own settings are in no file that GitHub reads, so no pull request can prove them. `node scripts/github-settings.mjs` says whether GitHub holds each one, and `--apply` writes them: the ruleset on `main`, how a squash is named, secret scanning with push protection, Dependabot's alerts and security updates, and your approval before an outsider's pull request runs a workflow (DEV-1, DEV-3, DEV-6 and DEV-24).
 
 GitHub fills each new pull request with `.github/pull_request_template.md` (DEV-7). A reviewer checks that its headings are kept and its boxes are true.
 

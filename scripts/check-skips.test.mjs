@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
+import { execFileSync, spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { test } from "node:test"
+import { fileURLToPath } from "node:url"
 import { readSkips, readSuppressions } from "./check-skips.mjs"
+import { GIT_ENV } from "./git-env.mjs"
 
 test("a skipped case that names its ticket waits for it", () => {
   const file = 'it.skip("ticket 12: sends the order email", () => {})'
@@ -125,4 +131,42 @@ test("the words in a string or in a sentence suppress nothing", () => {
     "const b = <a href='https://x.y'>// @ts-ignore</a>",
   ].join("\n")
   assert.deepEqual(readSuppressions(file, "a.tsx"), [])
+})
+
+/** Runs the script, as `pnpm check` does, in a repository with those files. */
+function checkSkips(t, files) {
+  const repo = mkdtempSync(path.join(tmpdir(), "check-skips-"))
+  t.after(() => rmSync(repo, { recursive: true, force: true }))
+  execFileSync("git", ["init", "-q"], { cwd: repo, env: GIT_ENV })
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
+    writeFileSync(path.join(repo, file), text)
+  }
+  const script = fileURLToPath(new URL("check-skips.mjs", import.meta.url))
+  const ran = spawnSync(process.execPath, [script], { cwd: repo, env: GIT_ENV, encoding: "utf8" })
+  return { status: ran.status, out: ran.stdout, err: ran.stderr }
+}
+
+test("the script passes a repo whose every skip names its ticket, and counts them", (t) => {
+  const files = {
+    "src/a.ts": "export const a = 1\n",
+    "src/a.test.ts": 'it.skip("ticket 12: adds", () => {})\n',
+    "tests/e2e/b.spec.ts": 'test("opens", () => {})\n',
+    ".gitignore": "out/\n",
+    "out/c.test.ts": 'it.only("adds", () => {})\n',
+  }
+  assert.deepEqual(checkSkips(t, files), {
+    status: 0,
+    out: "check-skips: 3 files, 2 of them tests; 1 cases wait for a ticket\n",
+    err: "",
+  })
+})
+
+test("the script fails on a stray skip in a test, and on a reasonless comment in any source file", (t) => {
+  const skipped = checkSkips(t, { "src/a.test.ts": '\nit.skip("adds", () => {})\n' })
+  assert.equal(skipped.status, 1)
+  assert.equal(skipped.err, 'src/a.test.ts:2: a skipped test must be named "ticket NN: …"\n')
+  const ignored = checkSkips(t, { "src/a.ts": "// @ts-ignore\nexport const a = 1\n" })
+  assert.equal(ignored.status, 1)
+  assert.match(ignored.err, /^src\/a\.ts:1: /)
 })

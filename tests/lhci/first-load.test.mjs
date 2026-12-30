@@ -16,6 +16,9 @@ const ROWS = [
   { path: PIECE, script: 160 },
   { path: "/shop", script: 155, step: 4 },
   { path: "/crafts/kantha", script: 155, step: 6 },
+  { path: "/login", script: 180, step: 8 },
+  { path: "/bag", script: 170, step: 10 },
+  { path: "/order/view", script: 180, step: 12 },
 ]
 const made = []
 after(() => made.forEach((folder) => rmSync(folder, { recursive: true })))
@@ -153,6 +156,58 @@ test("a page that wasn't read whole fails", () => {
   const { status, about } = weigh(pagesWith({ "/about": [20] }))
   assert.equal(status, 1)
   assert.match(about("/about")[0], /^Not weighed: the build names 20\.5 KB of script/)
+})
+
+// Next.js's docs describe none of these files, so a new version may write one another way.
+test("a page fails when the build names no script for it, or less than any page weighs", () => {
+  const { status, about } = weigh(pagesWith({ "/about": [], "/login": [102] }), (lists) => {
+    const stats = lists["diagnostics/route-bundle-stats.json"]
+    delete stats.find(({ route }) => route === "/shop").firstLoadChunkPaths
+  })
+  assert.equal(status, 1)
+  const read = (weight) =>
+    `Not weighed: the build names ${weight} of script, less than any page holds, for`
+  assert.deepEqual(about("/about"), [`${read("0.0 KB")} /about`])
+  // As when a script that every page loads is missing from its list.
+  assert.deepEqual(about("/login"), [`${read("102.6 KB")} /login`])
+  assert.deepEqual(about("/shop"), [`${read("0.0 KB")} /shop`])
+})
+
+for (const name of [
+  "routes-manifest.json",
+  "diagnostics/route-bundle-stats.json",
+  "app-path-routes-manifest.json",
+  dynamicsOf("about"),
+]) {
+  test(`a build whose ${name} is gone, or written another way, fails and says so`, () => {
+    const gone = weigh(pagesWith(), (lists) => delete lists[name])
+    assert.equal(gone.status, 1)
+    assert.ok(gone.lines.at(-2).startsWith("No page weighed: "), gone.lines.at(-2))
+    assert.ok(gone.lines.at(-2).includes(name), gone.lines.at(-2))
+    assert.match(gone.lines.at(-1), /^Build the store first\. .*Next\.js/)
+
+    const other = weigh(pagesWith(), (lists) => (lists[name] = { pages: {} }))
+    assert.equal(other.status, 1)
+    assert.match(other.lines.at(-2), /^No page weighed: /)
+  })
+}
+
+test("a script weighs what next start sends: gzipped, or as it is under 1 KB", () => {
+  const small = Buffer.alloc(1000, "a")
+  const { about } = weigh(
+    pagesWith({ "/about": [140, Buffer.alloc(60 * KB, "a")], "/bag": [140, small, small, small] })
+  )
+  // 140 KB that gzip can't shrink, 60 KB that it makes next to nothing, and 520 bytes for each.
+  assert.deepEqual(about("/about"), [
+    "First load 141.2 KB of script, within the 155 KB row: /about",
+  ])
+  // Three small ones keep their 1,000 bytes each.
+  assert.match(about("/bag")[0], /^First load 145\.0 KB of script, within /)
+})
+
+test("a page of its own wins over the page with a part to fill in, as in Next.js", () => {
+  const { about } = weigh(pagesWith({ "/order/view": [140], "/order/[token]": [300] }))
+  assert.match(about("/order/view")[0], /^First load 140\.6 KB of script, within /)
 })
 
 test("no build at all fails", () => {

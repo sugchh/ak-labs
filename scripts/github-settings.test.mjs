@@ -44,21 +44,29 @@ const RIGHT = {
   },
 }
 
-/** The script beside a gh that answers so, and writes down each call that changes something. */
+/** The script beside a gh that answers so, and writes down each call that changes something, with the
+ * body it was handed. The real gh would change the repo, so this one reads the body from stdin at
+ * `--input -`, as its manual says (https://cli.github.com/manual/gh_api). A write of a ruleset or of
+ * the repo answers with the thing written, and the others with nothing, as GitHub's manual says
+ * (https://docs.github.com/en/rest). The answer to a path that isn't there is what gh 2.108.0 gave. */
 function settings(t, answers, ...args) {
   const folder = mkdtempSync(path.join(tmpdir(), "github-settings-"))
   t.after(() => rmSync(folder, { recursive: true, force: true }))
   mkdirSync(path.join(folder, "bin"))
   const gh = `#!${process.execPath}
-const { appendFileSync } = require("node:fs")
+const { appendFileSync, readFileSync } = require("node:fs")
 const args = process.argv.slice(2)
 const answers = ${JSON.stringify(answers)}
 const asked = args.find((arg) => arg.startsWith("repos/")).replace("repos/{owner}/{repo}", "").slice(1)
 if (args.includes("--method")) {
-  appendFileSync(${JSON.stringify(path.join(folder, "calls"))}, args[args.indexOf("--method") + 1] + " " + asked + "\\n")
+  const method = args[args.indexOf("--method") + 1]
+  const body = args[args.indexOf("--input") + 1] === "-" ? JSON.parse(readFileSync(0, "utf8")) : null
+  appendFileSync(${JSON.stringify(path.join(folder, "calls"))}, JSON.stringify([method, asked, body]) + "\\n")
+  if (asked === "" || asked.startsWith("rulesets")) console.log(JSON.stringify(body))
 } else if (!(asked in answers)) {
+  console.log(JSON.stringify({ message: "Not Found", status: "404" }))
   console.error("gh: Not Found (HTTP 404)")
-  process.exit(1)
+  process.exitCode = 1
 } else if (answers[asked]) console.log(JSON.stringify(answers[asked]))
 `
   writeFileSync(path.join(folder, "bin/gh"), gh, { mode: 0o755 })
@@ -69,7 +77,7 @@ if (args.includes("--method")) {
   })
   let calls = []
   try {
-    calls = readFileSync(path.join(folder, "calls"), "utf8").trim().split(/\s*\n/)
+    calls = readFileSync(path.join(folder, "calls"), "utf8").trim().split("\n").map(JSON.parse)
   } catch {}
   return { status: ran.status, said: ran.stdout + ran.stderr, calls }
 }
@@ -132,19 +140,32 @@ test("it fails on each setting that GitHub doesn't hold, and names its rule", (t
 
 test("with --apply it writes every setting: a new ruleset, or the one that is there", (t) => {
   const others = [
-    "PATCH ",
-    "PATCH ",
-    "PUT vulnerability-alerts",
-    "PUT automated-security-fixes",
-    "PUT actions/permissions/fork-pr-contributor-approval",
+    [
+      "PATCH",
+      "",
+      { squash_merge_commit_title: "PR_TITLE", squash_merge_commit_message: "COMMIT_MESSAGES" },
+    ],
+    [
+      "PATCH",
+      "",
+      {
+        security_and_analysis: {
+          secret_scanning: { status: "enabled" },
+          secret_scanning_push_protection: { status: "enabled" },
+        },
+      },
+    ],
+    ["PUT", "vulnerability-alerts", null],
+    ["PUT", "automated-security-fixes", null],
+    [
+      "PUT",
+      "actions/permissions/fork-pr-contributor-approval",
+      { approval_policy: "all_external_contributors" },
+    ],
   ]
-  const sorted = (calls) => [...calls].sort()
-  assert.deepEqual(
-    sorted(settings(t, { ...RIGHT, rulesets: [] }, "--apply").calls),
-    sorted(["POST rulesets", ...others.map((call) => call.trim())])
-  )
-  assert.deepEqual(
-    sorted(settings(t, RIGHT, "--apply").calls),
-    sorted(["PUT rulesets/7", ...others.map((call) => call.trim())])
-  )
+  assert.deepEqual(settings(t, { ...RIGHT, rulesets: [] }, "--apply").calls, [
+    ["POST", "rulesets", ruleset],
+    ...others,
+  ])
+  assert.deepEqual(settings(t, RIGHT, "--apply").calls, [["PUT", "rulesets/7", ruleset], ...others])
 })

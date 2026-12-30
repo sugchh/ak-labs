@@ -43,11 +43,40 @@ const RAW = {
   createContextualFragment: "export const f = (r, h) => r.createContextualFragment(h)",
   "document.write": "export const f = (h) => document.write(h)",
   "document.writeln": "export const f = (h) => window.document.writeln(h)",
+  parseHTMLUnsafe: "export const f = (h) => Document.parseHTMLUnsafe(h)",
+  "a page read from a string":
+    "export const f = (h) => new DOMParser().parseFromString(h, 'text/html')",
+  "innerHTML, set by Reflect": "export const f = (e, h) => Reflect.set(e, 'innerHTML', h)",
+  "innerHTML in an object's pattern": "export const f = (e, o) => { ({ h: e.innerHTML } = o) }",
+  "innerHTML in a pattern, with a value to fall back on":
+    "export const f = (e, o) => { ({ h: e.innerHTML = '' } = o) }",
+  "innerHTML, set by a loop": "export const f = (e, a) => { for (e.innerHTML of a); }",
+  "an editor's command": "export const f = (h) => document.execCommand('insertHTML', false, h)",
+  "a document under another name":
+    "export const f = (w, h) => { const doc = w.document; doc.write(h) }",
+  "a document taken out of its window":
+    "export const f = (w, h) => { const { document: doc } = w; doc.write(h) }",
 }
 
 test("the lint refuses raw HTML in every form, under a rule of its own (DEV-33)", async () => {
   for (const [form, code] of Object.entries(RAW)) {
     assert.deepEqual(await errorsIn(code, "src/a.jsx"), ["store/no-raw-html"], form)
+  }
+})
+
+// What a type adds hides none of them. The lint reads a typed file only when the project holds it.
+test("the lint refuses raw HTML behind a type's marks too (DEV-33)", async () => {
+  const f = "export const f = (e: HTMLIFrameElement, h: string) =>"
+  for (const body of [
+    "{ const doc = e.contentDocument!; doc.write(h) }",
+    "e.contentDocument!.write(h)",
+    "{ const doc = e?.contentDocument; doc?.write(h) }",
+    "{ e.innerHTML! = h }",
+    "{ (e.innerHTML as string) = h }",
+    "new DOMParser().parseFromString(h, 'text/html' as const)",
+  ]) {
+    const found = await errorsIn(`${f} ${body}`, "src/utilities/deepMerge.ts")
+    assert.ok(found.includes("store/no-raw-html"), body)
   }
 })
 
@@ -70,6 +99,31 @@ test("the lint reads every kind of source file (DEV-33)", async () => {
 test("reading HTML, and writing to a stream, is no raw HTML", async () => {
   const code = "export const f = (e, stream) => { stream.write(e.innerHTML); e.textContent = 'a' }"
   assert.deepEqual(await errorsIn(code, "src/a.jsx"), [])
+})
+
+test("what only looks like the ways above is no raw HTML", async () => {
+  for (const code of [
+    "export const f = (s) => new DOMParser().parseFromString(s, 'application/xml')",
+    "export const f = (e, o) => { ({ h: e.textContent } = o) }",
+    "export const f = (e, o) => { const { innerHTML: h, [e.innerHTML]: other } = o; return [h, other] }",
+    "export const f = (e, a) => { for (const h of e.innerHTML) a.push(h) }",
+    "export const f = (e, a) => Reflect.set(a, 'html', e.innerHTML)",
+    "export const f = () => document.execCommand('copy')",
+    // A PDF is a doc too, and what a document holds may be a stream.
+    "export const f = (s) => { const doc = newPdf(); doc.write(s) }",
+    "export const f = (document, s) => { const { stream } = document; stream.write(s) }",
+    "export const f = (document, s) => { const { stream = s } = document; stream.write(s) }",
+  ]) {
+    assert.deepEqual(await errorsIn(code, "src/a.jsx"), [], code)
+  }
+})
+
+// A browser test that kept its trace leaves a viewer's own script there, and git ignores it.
+test("the lint leaves out what a test run writes", async () => {
+  for (const folder of ["playwright-report", "test-results", "coverage"]) {
+    assert.ok(await eslint.isPathIgnored(path.join(ROOT, folder, "trace/a.js")), folder)
+  }
+  assert.equal(await eslint.isPathIgnored(path.join(ROOT, "tests/e2e/a.js")), false)
 })
 
 test("the lint refuses a deprecated name (DEV-33)", async () => {

@@ -18,6 +18,7 @@ import { cssVariables } from "@/cssVariables"
 import { CheckoutForm } from "@/components/forms/CheckoutForm"
 import { useAddresses, useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
 import { CheckoutAddresses } from "@/components/checkout/CheckoutAddresses"
+import { clientSecretOf } from "@/components/checkout/clientSecretOf"
 import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 import type { CartItem } from "@/components/Cart"
 import type { Address } from "@/payload-types"
@@ -42,6 +43,7 @@ export const CheckoutPage: React.FC = () => {
   const [email, setEmail] = useState("")
   const [emailEditable, setEmailEditable] = useState(true)
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
+  const clientSecret = clientSecretOf(paymentData)
   const { initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
@@ -283,7 +285,7 @@ export const CheckoutPage: React.FC = () => {
           </Button>
         )}
 
-        {!paymentData?.["clientSecret"] && error && (
+        {!clientSecret && error && (
           <div className="my-8">
             <Message error={error} />
 
@@ -300,7 +302,7 @@ export const CheckoutPage: React.FC = () => {
         )}
 
         <Suspense fallback={<React.Fragment />}>
-          {paymentData && typeof paymentData["clientSecret"] === "string" && (
+          {clientSecret && (
             <div className="pb-16">
               <h2 className="font-medium text-3xl">Payment</h2>
               {error && <p>{`Error: ${error}`}</p>}
@@ -327,7 +329,7 @@ export const CheckoutPage: React.FC = () => {
                       spacingUnit: "4px",
                     },
                   },
-                  clientSecret: paymentData["clientSecret"] as string,
+                  clientSecret,
                 }}
                 stripe={stripe}
               >
