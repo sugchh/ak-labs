@@ -34,7 +34,10 @@ export function judge(report, exceptions, today) {
 }
 
 if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const audit = spawnSync("pnpm", ["audit", "--json"], { encoding: "utf8", maxBuffer: 1 << 28 })
+  // pnpm-workspace.yaml can ignore an advisory, or a whole level, and pnpm then leaves it out of its
+  // report. The last flags have it read no such setting.
+  const flags = ["--json", "--audit-level", "low", "--ignore-workspace"]
+  const audit = spawnSync("pnpm", ["audit", ...flags], { encoding: "utf8", maxBuffer: 1 << 28 })
   const report = JSON.parse(audit.stdout || "{}")
   const exceptions = JSON.parse(readFileSync("audit-exceptions.json", "utf8"))
   const lines = judge(report, exceptions, new Date().toISOString().slice(0, 10))

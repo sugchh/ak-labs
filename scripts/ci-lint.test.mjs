@@ -124,7 +124,7 @@ cat "${tarball}" >"$to"
   const runner = path.join(made, "runner")
   mkdirSync(runner)
   const env = { ...own, ...(matching ? { ACTIONLINT_SHA256: sha256 } : {}) }
-  const ran = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", run], {
+  const ran = spawnSync("bash", ["--noprofile", "--norc", "-e", "-c", run], {
     cwd: made,
     env: { PATH: `${bin}:/usr/bin:/bin`, HOME: made, RUNNER_TEMP: runner, ...env },
     encoding: "utf8",

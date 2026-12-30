@@ -1,29 +1,19 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { GIT_ENV } from "./git-env.mjs"
 
 const SCRIPT = fileURLToPath(new URL("check-commits.mjs", import.meta.url))
-
-// git of the test's own: no inherited GIT_DIR, and no config of the machine's.
-const ENV = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))),
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_AUTHOR_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.invalid",
-  GIT_COMMITTER_NAME: "test",
-  GIT_COMMITTER_EMAIL: "test@example.invalid",
-}
 
 /** A throwaway repository with one commit on main, which `use` changes and runs the script in. */
 function repository(use) {
   const repo = mkdtempSync(path.join(tmpdir(), "check-commits-"))
   const git = (...args) =>
-    execFileSync("git", args, { cwd: repo, env: ENV, encoding: "utf8", stdio: "pipe" })
+    execFileSync("git", args, { cwd: repo, env: GIT_ENV, encoding: "utf8", stdio: "pipe" })
   const write = (file, text) => {
     mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
     writeFileSync(path.join(repo, file), text)
@@ -34,10 +24,14 @@ function repository(use) {
     git("commit", "-q", "-m", subject)
     return git("rev-parse", "--short=10", "HEAD").trim()
   }
+  const link = (target, file) => {
+    rmSync(path.join(repo, file), { force: true })
+    if (target) symlinkSync(target, path.join(repo, file))
+  }
   const run = (...args) => {
     const ran = spawnSync(process.execPath, [SCRIPT, ...args], {
       cwd: repo,
-      env: ENV,
+      env: GIT_ENV,
       encoding: "utf8",
     })
     return { status: ran.status, said: ran.stdout + ran.stderr }
@@ -45,7 +39,7 @@ function repository(use) {
   try {
     git("init", "-q", "-b", "main")
     commit("chore: start", { "README.md": "one\n" })
-    return use({ git, write, commit, run })
+    return use({ git, write, commit, link, run })
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -54,6 +48,7 @@ function repository(use) {
 // Each is made up, and put together here so that no scanner takes this file for a leak.
 const KEYS = {
   "a private key": "-----BEGIN RSA " + "PRIVATE KEY-----",
+  "a PGP private key": "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----",
   Amazon: "AKIA" + "QWERTYUIOPASDFGH",
   "Razorpay, live": "rzp_" + "live_A1b2C3d4E5f6G7",
   "Razorpay, test": "rzp_" + "test_A1b2C3d4E5f6G7",
@@ -99,6 +94,12 @@ test("a random value set as a secret, a token, a password or a key stops a commi
       `{ "shiprocket_password": "${UNNAMED}" }`,
       `ENCRYPTION_KEY=${HEX}`,
       `SIGNING_SECRET=${LETTERS}`,
+      `const secret = process.env.PAYLOAD_SECRET || "${UNNAMED}"`,
+      `const secret = process.env.PAYLOAD_SECRET ?? "${UNNAMED}"`,
+      `{ token: "a short one", secret: "${UNNAMED}" }`,
+      `headers: { Authorization: "Bearer ${HEX}" }`,
+      `{ site: process.env.NEXT_PUBLIC_SITE_KEY, secret: "${UNNAMED}" }`,
+      "DATABASE_URL=postgres://owner:a-plain-word" + "@db.example.com/store",
     ]) {
       write("deploy/settings.txt", `${line}\n`)
       git("add", "deploy/settings.txt")
@@ -121,6 +122,9 @@ test("a line that names a secret and holds none passes", () => {
       'const RESET_TOKEN_COOKIE = "forgotPasswordTokenV2"',
       "  NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA",
       `NEXT_PUBLIC_CF_BEACON_TOKEN=${HEX}`,
+      "DATABASE_URL=postgres://ak-labs:ak_labs_dev_only@127.0.0.1:5435/ak-labs",
+      "DATABASE_URL=postgres://store:store@postgres:5432/store",
+      "DATABASE_URL=postgres://${USER}:${PASSWORD}@db.example.com/store",
       "  access_key_id: config.s3.accessKeyId,",
       "  accessKeyId: values.S3_ACCESS_KEY_ID,",
       "  token: ${{ steps.app-token.outputs.token }}",
@@ -165,6 +169,30 @@ test("each commit's subject is read, and git's own subjects pass", () => {
   })
 })
 
+test("a subject is the message's first line, and only a merge may call itself one", () => {
+  for (const words of [["#12 a wrong subject", "feat: x"], ["Merge stuff I wrote"]]) {
+    repository(({ git, run }) => {
+      git("switch", "-q", "-c", "branch")
+      git("commit", "-q", "--allow-empty", ...words.flatMap((each) => ["-m", each]))
+      const { status, said } = run("main", "branch")
+      assert.equal(status, 1, words[0])
+      assert.match(said, /the subject must read/, words[0])
+    })
+  }
+})
+
+// GitHub's runner obeys a line of the log that starts with "::", and "##[" anywhere in one.
+test("a file's name can't write a command into the log", () => {
+  repository(({ git, commit, run }) => {
+    git("switch", "-q", "-c", "branch")
+    commit("feat: a setting", { "a\n::error::b ##[error]c/.env": "A=1\n" })
+    const { status, said } = run("main", "branch")
+    assert.equal(status, 1)
+    assert.equal(said.trim().split("\n").length, 1, said)
+    assert.doesNotMatch(said, /##\[/)
+  })
+})
+
 test("an environment file in any commit of the pull request is found", () => {
   repository(({ git, commit, run }) => {
     git("switch", "-q", "-c", "branch")
@@ -200,6 +228,15 @@ test("a key can't hide in a merge, in a moved file, in a message or behind the r
     "a file whose first line reads as a header": ({ commit }) =>
       commit("feat: pay", { "src/pay.ts": `++ b/src/pay.test.ts\n${held}` }),
     "a file with a name git quotes": ({ commit }) => commit("feat: pay", { 'src/"pay".ts': held }),
+    "a file after a test, with a line's end in its name": ({ commit }) =>
+      commit("feat: pay", { "a.test.ts": "1\n", "b\u2028.ts": held }),
+    "a file in place of a link": ({ git, commit, link }) => {
+      link("README.md", "pay.ts")
+      git("add", "-A")
+      git("commit", "-q", "-m", "feat: a link")
+      link(null, "pay.ts")
+      commit("feat: pay", { "pay.ts": held })
+    },
     "a message": ({ git }) =>
       git("commit", "-q", "--allow-empty", "-m", "feat: pay", "-m", `With ${KEYS.GitHub}`),
   }
@@ -212,6 +249,20 @@ test("a key can't hide in a merge, in a moved file, in a message or behind the r
       assert.match(said, /holds what looks like a key/, where)
     })
   }
+})
+
+// git shows no change of its own for a merge of three branches or more.
+test("a merge that git can't show the changes of is refused", () => {
+  repository(({ git, commit, run }) => {
+    for (const name of ["one", "two", "branch"]) {
+      git("switch", "-q", "-c", name, "main")
+      commit(`feat: ${name}`, { [`${name}.ts`]: "1\n" })
+    }
+    git("merge", "-q", "--no-edit", "one", "two")
+    const { status, said } = run("main", "branch")
+    assert.equal(status, 1, said)
+    assert.match(said, /merges more than two branches/)
+  })
 })
 
 test("a clean pull request passes and says how many commits it read; a range it can't read fails", () => {

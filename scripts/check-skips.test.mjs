@@ -54,6 +54,8 @@ const SKIPS = {
   "an option with a reason": 'test("adds", { todo: "NAME" }, () => {})',
   xit: 'xit("NAME", () => {})',
   "a skip in brackets": 'it["skip"]("NAME", () => {})',
+  "a skip taken out of the context": 'test("adds", ({ skip }) => { skip("NAME") })',
+  "an option by its name alone": 'test("NAME", { skip }, () => {})',
 }
 
 test("todo, fixme and a conditional skip count as skipped, and pass only by a ticket", () => {
@@ -70,6 +72,10 @@ test("a skip that no call names is reported", () => {
     readSkips('const maybe = process.env.CI ? it.skip : it\nmaybe("a", f)').bad.length,
     1
   )
+})
+
+test("only, taken out of its runner, is reported", () => {
+  assert.equal(readSkips('const { only } = it\nonly("adds", () => {})').bad.length, 1)
 })
 
 test("words in a string or a comment, and another object's skip, are no skip", () => {

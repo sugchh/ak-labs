@@ -14,27 +14,27 @@ import { fileURLToPath } from "node:url"
 
 const TYPES = ["feat", "fix", "refactor", "test", "docs", "chore"]
 const OWN_SUBJECT = new RegExp(`^(${TYPES.join("|")}): \\S`)
-// git writes these itself: a merge, a revert, and the marks of an autosquash.
-const GITS_SUBJECT = /^(Merge |Revert "|fixup! |squash! |amend! )/
+// git writes these itself: a revert, and the marks of an autosquash. A merge has its own too.
+const GITS_SUBJECT = /^(Revert "|fixup! |squash! |amend! )/
 
-/** What is wrong with a commit's subject, or null. */
-function wrongSubject(subject) {
-  if (OWN_SUBJECT.test(subject) || GITS_SUBJECT.test(subject)) return null
-  return `the subject must read "<type>: <short description>", with one of ${TYPES.join(", ")} (DEV-3)`
+/** What is wrong with a commit's message: its subject's form, or a key in it, since GitHub shows a
+ * message as it shows a file. */
+function wrongMessage(subject, message, mayMerge) {
+  const isRight =
+    OWN_SUBJECT.test(subject) || GITS_SUBJECT.test(subject) || (mayMerge && /^Merge /.test(subject))
+  const form = `the subject must read "<type>: <short description>", with one of ${TYPES.join(", ")} (DEV-3)`
+  return [
+    ...(isRight ? [] : [form]),
+    ...(message.split("\n").some(holdsKey)
+      ? ["the message holds what looks like a key (DEV-25)"]
+      : []),
+  ]
 }
-
-/** The subject of a message as git hands it to the hook: its first line that isn't empty or a comment. */
-const subjectOf = (message) =>
-  message.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#")) ?? ""
-
-/** What is wrong with the rest of a commit's message, or null: GitHub shows it as it shows a file. */
-const wrongMessage = (message) =>
-  message.split("\n").some(holdsKey) ? "the message holds what looks like a key (DEV-25)" : null
 
 // A key that its service gives a shape of its own.
 const KEY = new RegExp(
   [
-    "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----",
     "A[KS]IA[0-9A-Z]{16}", // Amazon
     "rzp_(live|test)_[A-Za-z0-9]{6,}", // Razorpay
     "([prs]k_(live|test)|whsec)_[A-Za-z0-9+/=]{10,}", // Stripe
@@ -45,9 +45,15 @@ const KEY = new RegExp(
   ].join("|")
 )
 
-// A key without such a shape: a long value, in quotes or on its own, set to a name that says secret.
+// A key without such a shape: a long value, in quotes or on its own, set to a name that says secret,
+// or the value to fall back on where that name isn't set. It reads each name of a line, also one
+// that stands in the value before it.
 const SET_SECRET =
-  /(?:secret|token|passw(?:or)?d|credential|api_?key|private_?key|access_?key|_KEY)\w*["'`]?\s*(?:=|:)\s*(?:(["'`])([\w+/=.~-]{16,})\1|([\w+/=.~-]{16,})(?=[\s,;]|$))/i
+  /(?<![\w-])(?=([\w-]{0,80}(?:secret|token|passw(?:or)?d|credential|api_?key|private_?key|access_?key|_KEY)\w{0,40})["'`]?\s*(?:=|:|\|\||\?\?)\s*(?:(["'`])([\w+/=.~-]{16,})\2|([\w+/=.~-]{16,})(?=[\s,;]|$)))/gi
+const BEARER = /\bBearer\s+([\w+/=.~-]{16,})/g
+// A password in an address, as in postgres://user:password@host. One on this machine, or on a
+// container beside it, whose name has no dot, opens nothing.
+const ADDRESS = /\w:\/\/[^\s:/@]*:[^\s:/@$<{]+@(?!127\.0\.0\.1\b)[\w-]+\.[\w.-]+/
 
 /** Whether a value reads as random: its runs of one kind, as in "Set" or "2026", are short. A
  * setting's name, as in values.S3_ACCESS_KEY_ID, has short runs too, and is none. */
@@ -62,9 +68,11 @@ function isRandom(value) {
 
 /** Whether a line holds what looks like a key. What NEXT_PUBLIC_ names, every page shows. */
 function holdsKey(line) {
-  if (KEY.test(line)) return true
-  const set = line.match(SET_SECRET)
-  return set !== null && !line.includes("NEXT_PUBLIC_") && isRandom(set[2] ?? set[3])
+  if (KEY.test(line) || ADDRESS.test(line)) return true
+  if ([...line.matchAll(BEARER)].some(([, value]) => isRandom(value))) return true
+  return [...line.matchAll(SET_SECRET)].some(
+    ([, name, , quoted, bare]) => !name.startsWith("NEXT_PUBLIC_") && isRandom(quoted ?? bare)
+  )
 }
 
 const ENVIRONMENT_FILE = /(^|\/)\.env(\.[^/]*)?$/
@@ -75,7 +83,15 @@ const HOLDS_STAND_INS =
 
 // What a diff is read with: no rename, so a moved file's lines count where they land, and no
 // setting or attribute of the repo that hides a file's lines.
-const PLAIN = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv", "--text"]
+// Every status but a deletion counts, so a file that takes a link's place does too.
+const PLAIN = [
+  "--diff-filter=d",
+  "--no-renames",
+  "--no-color",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--text",
+]
 const git = (...args) =>
   execFileSync("git", ["-c", "core.quotePath=false", ...args], {
     encoding: "utf8",
@@ -88,7 +104,7 @@ function* addedLines(diff) {
   const lines = diff.split("\n")
   let file = ""
   for (let i = 0; i < lines.length; i += 1) {
-    const named = lines[i].match(/^\+\+\+ (?:b\/(.*?)|"b\/(.*)")\t?$/)
+    const named = lines[i].match(/^\+\+\+ (?:b\/(.*?)|"b\/(.*)")\t?$/s)
     if (named) file = named[1] ?? named[2]
     const hunk = lines[i].match(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/)
     if (!hunk) continue
@@ -104,25 +120,29 @@ function* addedLines(diff) {
   }
 }
 
+/** A file's name as the log may hold it: on one line, and no command to GitHub's runner. */
+const shown = (name) => JSON.stringify(name).slice(1, -1).replaceAll("##[", "## [")
+
 /** What a change puts at risk: an environment file it holds, and each added line that holds a key. */
 function wrongFiles(names, diff) {
   const wrong = names
     .split("\0")
     .filter((name) => ENVIRONMENT_FILE.test(name) && !ENVIRONMENT_EXAMPLE.test(name))
     .map(
-      (name) => `${name} is an environment file; its values stay in files that git ignores (DEV-4)`
+      (name) =>
+        `${shown(name)} is an environment file; its values stay in files that git ignores (DEV-4)`
     )
   for (const { file, number, text } of addedLines(diff)) {
     if (HOLDS_STAND_INS.test(file) || !holdsKey(text)) continue
     wrong.push(
-      `${file}:${number} holds what looks like a key; move its value into a file that git ignores (DEV-4)`
+      `${shown(file)}:${number} holds what looks like a key; move its value into a file that git ignores (DEV-4)`
     )
   }
   return wrong
 }
 
 function readStaged() {
-  const change = ["diff", "--cached", "--diff-filter=ACMR", ...PLAIN]
+  const change = ["diff", "--cached", ...PLAIN]
   const diff = git(...change, "-U0", "--src-prefix=a/", "--dst-prefix=b/")
   // The store's code handles passwords and tokens by name on most commits, so such a line is
   // pointed at for a look, and refuses nothing.
@@ -130,7 +150,7 @@ function readStaged() {
     /password|secret|api_key|token/i.test(text)
   )
   if (named.length > 0) {
-    const places = named.slice(0, 10).map(({ file, number }) => `  ${file}:${number}`)
+    const places = named.slice(0, 10).map(({ file, number }) => `  ${shown(file)}:${number}`)
     const what =
       "added line(s) name a password, secret, api_key or token; check that none holds one"
     console.error([`pre-commit: ${named.length} ${what}:`, ...places].join("\n"))
@@ -140,8 +160,9 @@ function readStaged() {
 
 function readMessage(file) {
   const message = readFileSync(file, "utf8")
-  const wrong = [wrongSubject(subjectOf(message)), wrongMessage(message)]
-  return wrong.filter(Boolean).map((line) => `commit-msg: ${line}`)
+  // As git hands it over, an editor's comments and all.
+  const subject = message.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#"))
+  return wrongMessage(subject ?? "", message, true).map((line) => `commit-msg: ${line}`)
 }
 
 /** Every commit of a pull request. A key that a later commit removes is still on GitHub. */
@@ -153,11 +174,15 @@ function readRange(base, head) {
     return [`check-commits: no whole range of commits from ${base} to ${head}`]
   }
   const wrong = commits.flatMap((commit) => {
+    const said = git("show", "-s", "--format=%P%n%B", commit, "--")
+    const [parents, subject] = said.split("\n")
+    const merged = parents.split(" ").length
+    const found = wrongMessage(subject, said, merged > 1)
+    if (merged > 2)
+      found.push("it merges more than two branches, and git can't show what it changes")
     // A merge is read for what it changes beside the merge that git would make.
-    const show = ["show", "--format=", "--diff-merges=remerge", "--diff-filter=ACMR", ...PLAIN]
+    const show = ["show", "--format=", "--diff-merges=remerge", ...PLAIN]
     const diff = git(...show, "-U0", "--src-prefix=a/", "--dst-prefix=b/", commit, "--")
-    const message = git("show", "-s", "--format=%B", commit, "--")
-    const found = [wrongSubject(subjectOf(message)), wrongMessage(message)].filter(Boolean)
     const files = wrongFiles(git(...show, "--name-only", "-z", commit, "--"), diff)
     return [...found, ...files].map((line) => `check-commits: ${commit.slice(0, 10)}: ${line}`)
   })

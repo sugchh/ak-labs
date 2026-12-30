@@ -38,8 +38,9 @@ if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
     .split("\0")
     .filter(Boolean)
   console.log(`ci-scope: ${files.length} ${files.length === 1 ? "file" : "files"} changed`)
-  // Quoted, so no file's name can start a line the runner reads as a command.
-  for (const file of files) console.log(`  ${JSON.stringify(file)}`)
+  // Quoted, so no file's name can start a line that the runner reads as a command, or hold the
+  // older kind, which it reads anywhere in one.
+  for (const file of files) console.log(`  ${JSON.stringify(file).replaceAll("##[", "## [")}`)
   for (const [name, runs] of Object.entries(outputsOf(files))) {
     console.log(`ci-scope: ${name} ${runs ? "runs" : "is skipped"}`)
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${runs}\n`)

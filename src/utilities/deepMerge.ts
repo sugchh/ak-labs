@@ -11,7 +11,7 @@ export function deepMerge<T, R>(target: T, source: R): T {
 
   const output: Fields = { ...target }
   for (const [key, value] of Object.entries(source)) {
-    output[key] = isObject(value) && key in target ? deepMerge(target[key], value) : value
+    output[key] = isObject(value) && isObject(target[key]) ? deepMerge(target[key], value) : value
   }
   return output as T
 }

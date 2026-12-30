@@ -17,6 +17,10 @@ test("pnpm takes a version only once it is 7 days old, and holds the lockfile to
   assert.equal(settings.minimumReleaseAge, WEEK)
   assert.notEqual(settings.minimumReleaseAgeStrict, false)
   assert.notEqual(settings.trustLockfile, true)
+  // What needn't wait is one version of one package, such as a security fix, and never a pattern.
+  for (const each of settings.minimumReleaseAgeExclude ?? []) {
+    assert.match(each, /^(@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+$/)
+  }
 })
 
 // pnpm stops an install at a script that this list doesn't name. A package that needs its script
@@ -42,12 +46,14 @@ test("Dependabot proposes npm updates weekly, and leaves major versions to the s
   assert.match(npm, /^npm\n/)
   assert.match(npm, /^ {6}interval: weekly$/m)
   assert.match(npm, /^ {6}default-days: 7$/m)
+  assert.match(npm, /^ {6}others:\n {8}patterns: \["\*"\]$/m)
   assert.match(npm, /- dependency-name: "\*"\n {8}update-types: \["version-update:semver-major"\]/)
 })
 
 test("Dependabot checks the workflows' actions monthly (DEV-17)", () => {
   assert.match(actions, /^github-actions\n/)
   assert.match(actions, /^ {6}interval: monthly$/m)
+  assert.match(actions, /^ {4}groups:\n {6}actions:\n {8}patterns: \["\*"\]$/m)
 })
 
 // Dependabot puts a package in the first group that names it. Payload refuses to start on a mix of

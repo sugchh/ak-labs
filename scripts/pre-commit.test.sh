@@ -33,6 +33,9 @@ fresh() {
   printf 'one\n' >"$tmp/repo/README.md"
   git -C "$tmp/repo" add README.md
   git -C "$tmp/repo" commit -q -m "chore: start"
+  # The hook runs its script from the repository that git runs it in.
+  mkdir "$tmp/repo/scripts"
+  cp "$(dirname "$hook")/../scripts/check-commits.mjs" "$tmp/repo/scripts/"
 }
 # Writes $2 to the path $1 in the repository and stages it.
 stage() {

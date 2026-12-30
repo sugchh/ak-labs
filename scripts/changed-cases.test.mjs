@@ -5,25 +5,15 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { GIT_ENV } from "./git-env.mjs"
 
 const SCRIPT = fileURLToPath(new URL("changed-cases.mjs", import.meta.url))
 const ROOT = path.join(import.meta.dirname, "..")
 
-// git of the test's own: no inherited GIT_DIR, and no config of the machine's.
-const ENV = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))),
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_AUTHOR_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.invalid",
-  GIT_COMMITTER_NAME: "test",
-  GIT_COMMITTER_EMAIL: "test@example.invalid",
-}
-
 // A throwaway repository that holds the files as its base commit, for `use` to change and to run on.
 function repository(files, use) {
   const repo = mkdtempSync(path.join(tmpdir(), "changed-cases-"))
-  const git = (...args) => execFileSync("git", args, { cwd: repo, env: ENV, encoding: "utf8" })
+  const git = (...args) => execFileSync("git", args, { cwd: repo, env: GIT_ENV, encoding: "utf8" })
   const write = (file, text) => {
     mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
     writeFileSync(path.join(repo, file), text)
@@ -46,7 +36,7 @@ function changedCases(files, change, base = "base") {
     change({ git, ...tools })
     const run = spawnSync(process.execPath, [SCRIPT, ...(base ? [base] : [])], {
       cwd: repo,
-      env: ENV,
+      env: GIT_ENV,
       encoding: "utf8",
     })
     return { status: run.status, lines: run.stdout.split("\n").filter(Boolean), stderr: run.stderr }
@@ -370,7 +360,7 @@ function pullRequest(files, branch) {
     const summary = path.join(temp, "summary.md")
     const run = spawnSync("bash", ["--noprofile", "--norc", "-e", "-c", commands], {
       cwd: repo,
-      env: { ...ENV, RUNNER_TEMP: `${temp}-link`, GITHUB_STEP_SUMMARY: summary },
+      env: { ...GIT_ENV, RUNNER_TEMP: `${temp}-link`, GITHUB_STEP_SUMMARY: summary },
       encoding: "utf8",
     })
     return {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# pnpm test:hooks: proves the commit-msg hook takes the skill's
+# pnpm test:hooks: proves the commit-msg hook takes a
 # `<type>: <short description>` with its six types, and git's own merge,
 # revert and autosquash subjects, and refuses every other subject (DEV-3).
 # Each case writes a message file as git hands it to the hook, comment lines
@@ -60,5 +60,5 @@ refuses "feat:"
 refuses ""
 refuses "# Please enter the commit message for your changes." ""
 
-[ "$status" -eq 0 ] && echo "commit-msg.test: the skill's six types and git's own merge, revert and autosquash subjects pass; every other subject is refused"
+[ "$status" -eq 0 ] && echo "commit-msg.test: the six types and git's own merge, revert and autosquash subjects pass; every other subject is refused"
 exit "$status"

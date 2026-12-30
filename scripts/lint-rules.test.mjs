@@ -20,16 +20,23 @@ async function errorsIn(code, file) {
 // Every way a page's source puts a string into the page as HTML.
 const RAW = {
   "a tag's attribute": "export const A = ({ h }) => <p dangerouslySetInnerHTML={{ __html: h }} />",
+  "a frame's page, as HTML writes it":
+    "export const A = ({ h }) => <iframe srcdoc={h} title='a' />",
+  "a frame's page, set as an attribute": "export const f = (e, h) => e.setAttribute('srcdoc', h)",
+  "a frame's own document": "export const f = (e, h) => e.contentDocument.write(h)",
+  "properties set together": "export const f = (e, h) => Object.assign(e, { innerHTML: h })",
+  "innerHTML in a template": "export const f = (e, h) => { e[`innerHTML`] = h }",
+  "innerHTML in a list": "export const f = (e, h) => { [e.innerHTML] = [h] }",
   "a frame's page": "export const A = ({ h }) => <iframe srcDoc={h} title='a' />",
   "props in an object": "export const p = (h) => ({ dangerouslySetInnerHTML: { __html: h } })",
   "props in quotes": "export const p = (h) => ({ 'dangerouslySetInnerHTML': { __html: h } })",
   "a property set later":
     "export const f = (p, h) => { p.dangerouslySetInnerHTML = { __html: h } }",
-  innerHTML: "export const f = (e, h) => { e.innerHTML = h }",
+  "innerHTML, set": "export const f = (e, h) => { e.innerHTML = h }",
   "innerHTML, added to": "export const f = (e, h) => { e.innerHTML += h }",
   "innerHTML in brackets": "export const f = (e, h) => { e['innerHTML'] = h }",
-  outerHTML: "export const f = (e, h) => { e.outerHTML = h }",
-  srcdoc: "export const f = (e, h) => { e.srcdoc = h }",
+  "outerHTML, set": "export const f = (e, h) => { e.outerHTML = h }",
+  "srcdoc, set": "export const f = (e, h) => { e.srcdoc = h }",
   insertAdjacentHTML: "export const f = (e, h) => e.insertAdjacentHTML('beforeend', h)",
   "a call that may not happen": "export const f = (e, h) => e?.insertAdjacentHTML('beforeend', h)",
   setHTMLUnsafe: "export const f = (e, h) => e.setHTMLUnsafe(h)",

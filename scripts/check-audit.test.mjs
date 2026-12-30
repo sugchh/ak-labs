@@ -9,7 +9,8 @@ import { judge } from "./check-audit.mjs"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 
-// As `pnpm audit --json` writes it.
+// As `pnpm audit --json` of pnpm 12.31 writes it. No registry is asked here, so nothing holds it to
+// the real answer but the check itself, which fails on a report of another form.
 const report = (severity) => ({
   advisories: {
     1139529: {
@@ -68,14 +69,14 @@ function audit(t, answer, exceptions = []) {
   copyFileSync(path.join(ROOT, "scripts/check-audit.mjs"), path.join(folder, "check-audit.mjs"))
   writeFileSync(path.join(folder, "audit-exceptions.json"), JSON.stringify(exceptions))
   writeFileSync(path.join(folder, "answer"), answer)
-  writeFileSync(path.join(folder, "pnpm"), `#!/bin/sh\ncat "${folder}/answer"\nexit 1\n`, {
-    mode: 0o755,
-  })
-  return spawnSync(process.execPath, ["check-audit.mjs"], {
+  const pnpm = `#!/bin/sh\necho "$*" >"${folder}/asked"\ncat "${folder}/answer"\nexit 1\n`
+  writeFileSync(path.join(folder, "pnpm"), pnpm, { mode: 0o755 })
+  const ran = spawnSync(process.execPath, ["check-audit.mjs"], {
     cwd: folder,
     env: { ...process.env, PATH: `${folder}:${process.env.PATH}` },
     encoding: "utf8",
   })
+  return { ...ran, asked: readFileSync(path.join(folder, "asked"), "utf8").trim() }
 }
 
 test("the script fails on a high advisory, passes under an exception, and fails on no answer", (t) => {
@@ -87,10 +88,14 @@ test("the script fails on a high advisory, passes under an exception, and fails 
   assert.notEqual(audit(t, "").status, 0)
 })
 
-// pnpm leaves an advisory on its own ignore list out of its report, with no reason and no end.
-test("no advisory is ignored anywhere but in audit-exceptions.json", () => {
-  const settings = readFileSync(path.join(ROOT, "pnpm-workspace.yaml"), "utf8")
-  assert.doesNotMatch(settings, /^\s*["']?(audit\w*|ignoreGhsas|ignoreCves)["']?\s*:/m)
+// Tried with pnpm 12.31: an advisory on the ignore list of pnpm-workspace.yaml, or under its audit
+// level, is left out of the report, with no reason and no end. These two flags bring it back.
+test("it asks pnpm for every advisory, whatever pnpm-workspace.yaml leaves out", (t) => {
+  const { asked } = audit(t, JSON.stringify(report("moderate")))
+  assert.equal(asked, "audit --json --audit-level low --ignore-workspace")
+})
+
+test("every exception in audit-exceptions.json is whole", () => {
   const exceptions = JSON.parse(readFileSync(path.join(ROOT, "audit-exceptions.json"), "utf8"))
   assert.deepEqual(judge({ advisories: {} }, exceptions, "2026-01-01"), [])
 })

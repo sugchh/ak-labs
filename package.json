@@ -17,14 +17,14 @@
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint . --max-warnings 104",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
-    "prepare": "[ ! -e .git ] || git config core.hooksPath .githooks",
+    "prepare": "[ ! -e .git ] || sh scripts/install-hooks.sh",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "stripe-webhooks": "stripe listen --forward-to localhost:3000/api/payments/stripe/webhooks",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:hooks": "sh scripts/commit-msg.test.sh && sh scripts/pre-commit.test.sh && sh scripts/pre-push.test.sh",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-    "test:unit": "node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" && pnpm run test:hooks",
+    "test:unit": "vitest run --config vitest.unit.config.mts && node --test \"scripts/*.test.mjs\" \"tests/lhci/*.test.mjs\" && pnpm run test:hooks",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

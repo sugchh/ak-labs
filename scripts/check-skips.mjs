@@ -14,7 +14,8 @@ const SHORT_WAYS = new Set(["xit", "xtest", "xdescribe"])
 const TICKET = /^ticket \d+: /
 
 const SOURCE = /\.[cm]?[jt]sx?$/
-const TEST = /\.(test|spec)\.[cm]?[jt]sx?$/
+// The helpers that tests call can skip one too.
+const TEST = /\.(test|spec)\.[cm]?[jt]sx?$|^tests\//
 // Written by Payload, which puts its own eslint-disable at the top.
 const GENERATED = /(^|\/)payload-(types|generated-schema)\.ts$/
 
@@ -57,10 +58,11 @@ function isByWidth(node, [call]) {
   return /^!?isMobile$/.test(condition?.getText() ?? "") && isText(why)
 }
 
-/** The option of a case that leaves it out, as in test("adds", { skip: true }, …). */
+/** The option of a case that leaves it out, as in test("adds", { skip: true }, …) or { skip }. */
 function optionOf(node) {
-  if (!ts.isPropertyAssignment(node) || !WAYS.has(node.name.text)) return undefined
-  if (node.initializer.kind === ts.SyntaxKind.FalseKeyword) return undefined
+  if (!ts.isPropertyAssignment(node) && !ts.isShorthandPropertyAssignment(node)) return undefined
+  if (!WAYS.has(node.name.text)) return undefined
+  if (node.initializer?.kind === ts.SyntaxKind.FalseKeyword) return undefined
   const call = node.parent.parent
   return ts.isCallExpression(call) && startsAtRunner(call.expression) ? node.name.text : undefined
 }
@@ -91,8 +93,10 @@ export function readSkips(text, file = "a.test.tsx") {
       }
     } else if (option) {
       leavesOut(node, option, [...node.parent.parent.arguments, node.initializer])
-    } else if (ts.isCallExpression(node) && SHORT_WAYS.has(node.expression.getText())) {
-      leavesOut(node, "skip", [...node.arguments])
+    } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      // Jest's own short words, or a word taken out of its runner, as in ({ skip }) => skip("…").
+      const word = node.expression.text
+      if (SHORT_WAYS.has(word) || WAYS.has(word)) leavesOut(node, word, [...node.arguments])
     }
     ts.forEachChild(node, read)
   }

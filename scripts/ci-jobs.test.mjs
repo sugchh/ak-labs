@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
+import { GIT_ENV } from "./git-env.mjs"
 
 // The check's jobs (DEV-8 to DEV-11). The workflow is read as text: each job
 // starts on a line with two spaces and its id, and its keys sit four spaces in.
@@ -56,7 +57,7 @@ test("check is red when a job failed or was cancelled, and green when the scope 
 
 // The scope job holds the audit, so no job installs a package before it passes (DEV-12).
 test("every job but the scope waits for the scope, which audits and installs nothing", () => {
-  assert.match(jobs.get("scope"), /^ {8}run: node scripts\/check-audit\.mjs$/m)
+  assert.match(jobs.get("scope"), /^ {6}- name: Audit$/m)
   assert.doesNotMatch(jobs.get("scope"), /pnpm (install|i|add|check)\b|npm (ci|install)/)
   for (const id of others.filter((id) => id !== "scope")) {
     assert.equal(key(id, "needs"), "scope", id)
@@ -99,10 +100,10 @@ test("it runs on every pull request into main, a draft too, and a newer push can
   )
 })
 
-/** The quick job's step of that name, run as the runner runs it, in that folder. */
+/** A step of that name, run as the runner runs it, in that folder. */
 function runStep(name, cwd, env) {
-  const step = jobs.get("quick").split(/^(?= {6}- )/m)
-  const text = step.find((each) => each.startsWith(`      - name: ${name}\n`))
+  const steps = [...jobs.values()].flatMap((job) => job.split(/^(?= {6}- )/m))
+  const text = steps.find((each) => each.startsWith(`      - name: ${name}\n`))
   const script = text.match(/^ {8}run: \|\n((?: {10}.*\n?)+)/m)[1].replace(/^ {10}/gm, "")
   const ran = spawnSync("bash", ["--noprofile", "--norc", "-e", "-c", script], {
     cwd,
@@ -112,54 +113,59 @@ function runStep(name, cwd, env) {
   return { status: ran.status, said: ran.stdout + ran.stderr }
 }
 
-test("the quick job reads each commit of the pull request with main's copy of the rules (DEV-25)", (t) => {
+/** Runs a step on GitHub's merge of a branch into main, where each holds its own scripts. */
+function stepOnMerge(t, name, { main, branch, subject = "feat: a change" }) {
   const repo = mkdtempSync(path.join(tmpdir(), "ci-jobs-"))
   t.after(() => rmSync(repo, { recursive: true, force: true }))
-  const env = {
-    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))),
-    GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_CONFIG_NOSYSTEM: "1",
-  }
-  const git = (...args) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
-      cwd: repo,
-      env,
-      stdio: "pipe",
-    })
-  const commit = (subject, text) => {
-    writeFileSync(path.join(repo, "scripts/check-commits.mjs"), text)
+  const git = (...args) => execFileSync("git", args, { cwd: repo, env: GIT_ENV, stdio: "pipe" })
+  const commit = (scripts, words) => {
+    mkdirSync(path.join(repo, "scripts"), { recursive: true })
+    for (const [file, text] of Object.entries(scripts)) {
+      writeFileSync(path.join(repo, "scripts", file), text)
+    }
     git("add", "-A")
-    git("commit", "-q", "--allow-empty", "-m", subject)
+    git("commit", "-q", "--allow-empty", "-m", words)
   }
-  const rules = readFileSync(new URL("check-commits.mjs", import.meta.url), "utf8")
-  mkdirSync(path.join(repo, "scripts"))
-  mkdirSync(path.join(repo, ".git-runner"))
-  writeFileSync(path.join(repo, ".gitignore"), ".git-runner\n")
-  const checked = () =>
-    runStep("Commits", repo, { ...env, RUNNER_TEMP: path.join(repo, ".git-runner") })
-  const merge = () => {
-    git("switch", "-q", "main")
-    git("merge", "-q", "--no-ff", "-m", "Merge the branch", "branch")
-  }
-
   git("init", "-q", "-b", "main")
-  commit("chore: start", rules)
+  commit(main, "chore: start")
   git("switch", "-q", "-c", "branch")
-  commit("feat: a right subject", rules)
-  merge()
-  assert.deepEqual(checked(), {
+  commit(branch, subject)
+  git("switch", "-q", "main")
+  git("merge", "-q", "--no-ff", "-m", "Merge the branch", "branch")
+  const temp = path.join(repo, ".git/runner")
+  mkdirSync(temp)
+  return runStep(name, repo, { ...GIT_ENV, RUNNER_TEMP: temp })
+}
+
+test("the quick job reads each commit of the pull request, by its subject too (DEV-25)", (t) => {
+  const rules = readFileSync(new URL("check-commits.mjs", import.meta.url), "utf8")
+  const main = { "check-commits.mjs": rules }
+  assert.deepEqual(stepOnMerge(t, "Commits", { main, branch: {} }), {
     status: 0,
     said: "check-commits: 1 commits read, nothing wrong\n",
   })
-
-  // The branch's own copy, which would find nothing wrong, isn't the one that runs.
-  git("reset", "-q", "--hard", "HEAD^1")
-  git("switch", "-q", "branch")
-  commit("A wrong subject", "")
-  merge()
-  const { status, said } = checked()
+  const { status, said } = stepOnMerge(t, "Commits", { main, branch: {}, subject: "A wrong one" })
   assert.equal(status, 1)
   assert.match(said, /the subject must read/)
+})
+
+// So a pull request can't choose its own jobs or loosen its own check (DEV-11).
+test("a step that judges the pull request runs main's copy of its script", (t) => {
+  const JUDGES = {
+    Scope: "ci-scope.mjs",
+    Audit: "check-audit.mjs",
+    Commits: "check-commits.mjs",
+  }
+  const says = (word) => `console.log(${JSON.stringify(word)})\n`
+  for (const [name, file] of Object.entries(JUDGES)) {
+    const branch = { [file]: says("the branch's") }
+    const judged = stepOnMerge(t, name, { main: { [file]: says("main's") }, branch })
+    assert.deepEqual(judged, { status: 0, said: "main's\n" }, name)
+    // The pull request that brings the script: every slow job runs, and the others judge themselves.
+    const first = stepOnMerge(t, name, { main: {}, branch })
+    assert.equal(first.status, 0, name)
+    assert.equal(first.said.includes("the branch's"), name !== "Scope", name)
+  }
 })
 
 // A checkout that keeps its token leaves it in the runner's git settings, where any later step of

@@ -53,9 +53,14 @@ jobs:
           git show HEAD^1:scripts/ci-scope.mjs > "$RUNNER_TEMP/ci-scope.mjs" || exit 0
           node "$RUNNER_TEMP/ci-scope.mjs"
 
-      # A high or critical advisory stops the check (DEV-12). It reads the lockfile alone.
+      # A high or critical advisory stops the check (DEV-12). It reads the lockfile alone, with main's
+      # copy of the script, and the pull request's own while main has none.
       - name: Audit
-        run: node scripts/check-audit.mjs
+        run: |
+          audit="$RUNNER_TEMP/check-audit.mjs"
+          git show HEAD^1:scripts/check-audit.mjs > "$audit" 2> /dev/null ||
+            cp scripts/check-audit.mjs "$audit"
+          node "$audit"
 
   # Format, skips, whether each test file's cases can be read, types, lint, unit tests, the build and
   # the weight of each page's script. Before them, what needs no package: the pull request's commits,
