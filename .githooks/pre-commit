@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refuses a commit that stages an environment file or a line that holds a key
+# (DEV-4). --no-verify skips it, and the check on GitHub then reads the commit
+# again.
+set -eu
+exec node "$(dirname "$0")/../scripts/check-commits.mjs" --staged
