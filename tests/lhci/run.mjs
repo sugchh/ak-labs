@@ -79,8 +79,8 @@ async function lhci(command, env, ...flags) {
   return (await start("pnpm", args, env).ended) === 0
 }
 
-// The fakes' port is taken from the start, by this run or by one of the browser tests, so two runs never
-// share the store's database.
+// The fakes' port is taken from the start, by this run or by one of the browser tests. So a second run
+// ends here, before it deletes the first one's reports.
 const fakes = await startFakes(Number(new URL(FAKES).port))
 rmSync(REPORTS, { recursive: true, force: true })
 const pages = pagesOfPart(PAGES, process.env.LHCI_PART)

@@ -4,20 +4,23 @@
 import "./sandbox.mjs"
 
 import { spawn } from "node:child_process"
+import { once } from "node:events"
 import { rmSync } from "node:fs"
+import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
 import { addressOf, dropDatabases } from "./database.mjs"
-import { FAKES, STORE } from "./settings.mjs"
+import { FAKES, STORE, STORE_LOCK_PORT } from "./settings.mjs"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const NEXT = path.join(ROOT, "node_modules/next/dist/bin/next")
 // Two stores can't share a port, so the port names what this one keeps.
 const { port } = new URL(STORE)
 const media = path.join(tmpdir(), `ak-e2e-${port}`)
-// What unstable_cache holds outlives a build, so a header of your own store could come through it.
-const kept = path.join(ROOT, ".next/cache/fetch-cache")
+// What Next.js keeps here outlives a build: what unstable_cache holds, so a header of your own store could
+// come through it, and each photograph that it resized, by its address, so an old one would be sent.
+const kept = ["fetch-cache", "images"].map((name) => path.join(ROOT, ".next/cache", name))
 
 const env = {
   ...process.env,
@@ -40,7 +43,7 @@ function start(args, settings) {
   return new Promise((resolve) => step.once("exit", (code, signal) => resolve(signal ?? code)))
 }
 const forget = () => {
-  for (const folder of [media, kept]) rmSync(folder, { recursive: true, force: true })
+  for (const folder of [media, ...kept]) rmSync(folder, { recursive: true, force: true })
 }
 
 let isStopped = false
@@ -49,6 +52,16 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
     isStopped = true
     step?.kill(signal)
   })
+}
+
+// The system lets go of a port when its process ends, however it ends, and not before. The store's own
+// port is free until its last step, and the fakes' belongs to whoever started them.
+const lock = createServer().listen(STORE_LOCK_PORT, "127.0.0.1")
+try {
+  await once(lock, "listening")
+} catch {
+  console.error("store.mjs: another store runs on this machine: stop it, or wait for its end")
+  process.exit(1)
 }
 
 await dropDatabases(`ak_e2e_${port}`)
@@ -69,3 +82,4 @@ for (const [args, settings] of steps) {
   }
 }
 forget()
+lock.close()

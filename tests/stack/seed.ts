@@ -3,29 +3,18 @@
 // its tables into the empty database as it starts here, which it never does in production.
 import config from "@payload-config"
 import { getPayload } from "payload"
-import sharp from "sharp"
 
 import type { Product } from "@/payload-types"
 
+import { photograph } from "./photograph.mjs"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
 const payload = await getPayload({ config })
 // No store runs yet, so there is no page to draw again.
 const context = { disableRevalidate: true }
 
-/** A photograph's worth of light and grain, so that a page weighs about what a real one does. */
-async function photograph(hue: number, alt: string) {
-  const size = { width: 1200, height: 1200 }
-  const grain = { type: "gaussian", mean: 128, sigma: 24 } as const
-  const noise = await sharp({ create: { ...size, channels: 3, background: "white", noise: grain } })
-    .png()
-    .toBuffer()
-  const data = await sharp({
-    create: { ...size, channels: 3, background: `hsl(${hue}, 45%, 60%)` },
-  })
-    .composite([{ input: noise, blend: "soft-light" }])
-    .webp({ quality: 80 })
-    .toBuffer()
+async function savePhotograph(hue: number, alt: string) {
+  const data = await photograph(hue)
   const file = { name: `${hue}.webp`, data, mimetype: "image/webp", size: data.length }
   return payload.create({ collection: "media", data: { alt }, file, context })
 }
@@ -46,7 +35,7 @@ function words(text: string, tag?: "h1") {
   }
 }
 
-const image = await photograph(28, "Test Image")
+const image = await savePhotograph(28, "Test Image")
 const shared = {
   _status: "published" as const,
   gallery: [{ image: image.id }],

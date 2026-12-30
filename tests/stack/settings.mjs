@@ -10,6 +10,9 @@ export const DEVELOPMENT_POSTGRES_PORT = 5435
 /** Where the browser's store answers, beside the 3000 of `pnpm dev`. */
 export const STORE = "http://localhost:3100"
 
+/** The port that the browser's store holds from its first step to its end, so that a second one stops. */
+export const STORE_LOCK_PORT = 3101
+
 /** Where the browser's store finds the fake services. The tests on Postgres start their own. */
 export const FAKES = "http://127.0.0.1:4010"
 
