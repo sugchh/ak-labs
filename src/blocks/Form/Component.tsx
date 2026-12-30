@@ -1,17 +1,17 @@
-'use client'
-import type { Form as FormType } from '@payloadcms/plugin-form-builder/types'
+"use client"
+import type { Form as FormType } from "@payloadcms/plugin-form-builder/types"
 
-import { useRouter } from 'next/navigation'
-import React, { useCallback, useState } from 'react'
-import { useForm, FormProvider } from 'react-hook-form'
-import { RichText } from '@/components/RichText'
-import { Button } from '@/components/ui/button'
-import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
+import { useRouter } from "next/navigation"
+import React, { useCallback, useState } from "react"
+import { useForm, FormProvider } from "react-hook-form"
+import { RichText } from "@/components/RichText"
+import { Button } from "@/components/ui/button"
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 
-import { buildInitialFormState } from './buildInitialFormState'
-import { fields } from './fields'
-import { getClientSideURL } from '@/utilities/getURL'
-import { DefaultDocumentIDType } from 'payload'
+import { buildInitialFormState } from "./buildInitialFormState"
+import { fields } from "./fields"
+import { getClientSideURL } from "@/utilities/getURL"
+import { DefaultDocumentIDType } from "payload"
 
 export type Value = unknown
 
@@ -25,7 +25,7 @@ export interface Data {
 
 export type FormBlockType = {
   blockName?: string
-  blockType?: 'formBlock'
+  blockType?: "formBlock"
   enableIntro: boolean
   form: FormType
   introContent?: SerializedEditorState
@@ -81,9 +81,9 @@ export const FormBlock: React.FC<
               submissionData: dataToSend,
             }),
             headers: {
-              'Content-Type': 'application/json',
+              "Content-Type": "application/json",
             },
-            method: 'POST',
+            method: "POST",
           })
 
           const res = await req.json()
@@ -94,7 +94,7 @@ export const FormBlock: React.FC<
             setIsLoading(false)
 
             setError({
-              message: res.errors?.[0]?.message || 'Internal Server Error',
+              message: res.errors?.[0]?.message || "Internal Server Error",
               status: res.status,
             })
 
@@ -104,7 +104,7 @@ export const FormBlock: React.FC<
           setIsLoading(false)
           setHasSubmitted(true)
 
-          if (confirmationType === 'redirect' && redirect) {
+          if (confirmationType === "redirect" && redirect) {
             const { url } = redirect
 
             const redirectUrl = url
@@ -115,14 +115,14 @@ export const FormBlock: React.FC<
           console.warn(err)
           setIsLoading(false)
           setError({
-            message: 'Something went wrong.',
+            message: "Something went wrong.",
           })
         }
       }
 
       void submitForm()
     },
-    [router, formID, redirect, confirmationType],
+    [router, formID, redirect, confirmationType]
   )
 
   return (
@@ -132,11 +132,11 @@ export const FormBlock: React.FC<
       )}
       <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
         <FormProvider {...formMethods}>
-          {!isLoading && hasSubmitted && confirmationType === 'message' && (
+          {!isLoading && hasSubmitted && confirmationType === "message" && (
             <RichText data={confirmationMessage} />
           )}
           {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div>{`${error.status || '500'}: ${error.message || ''}`}</div>}
+          {error && <div>{`${error.status || "500"}: ${error.message || ""}`}</div>}
           {!hasSubmitted && (
             <form id={formID} onSubmit={handleSubmit(onSubmit)}>
               <div className="mb-4 last:mb-0">

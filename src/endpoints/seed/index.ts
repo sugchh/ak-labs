@@ -1,71 +1,71 @@
-import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, File } from 'payload'
+import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, File } from "payload"
 
-import { contactFormData } from './contact-form'
-import { contactPageData } from './contact-page'
-import { productHatData } from './product-hat'
-import { productTshirtData, productTshirtVariant } from './product-tshirt'
-import { homePageData } from './home'
-import { imageHatData } from './image-hat'
-import { imageTshirtBlackData } from './image-tshirt-black'
-import { imageTshirtWhiteData } from './image-tshirt-white'
-import { imageHero1Data } from './image-hero-1'
-import { Address, Transaction, VariantOption } from '@/payload-types'
+import { contactFormData } from "./contact-form"
+import { contactPageData } from "./contact-page"
+import { productHatData } from "./product-hat"
+import { productTshirtData, productTshirtVariant } from "./product-tshirt"
+import { homePageData } from "./home"
+import { imageHatData } from "./image-hat"
+import { imageTshirtBlackData } from "./image-tshirt-black"
+import { imageTshirtWhiteData } from "./image-tshirt-white"
+import { imageHero1Data } from "./image-hero-1"
+import { Address, Transaction, VariantOption } from "@/payload-types"
 
 const collections: CollectionSlug[] = [
-  'categories',
-  'media',
-  'pages',
-  'products',
-  'forms',
-  'form-submissions',
-  'variants',
-  'variantOptions',
-  'variantTypes',
-  'carts',
-  'transactions',
-  'addresses',
-  'orders',
+  "categories",
+  "media",
+  "pages",
+  "products",
+  "forms",
+  "form-submissions",
+  "variants",
+  "variantOptions",
+  "variantTypes",
+  "carts",
+  "transactions",
+  "addresses",
+  "orders",
 ]
 
-const categories = ['Accessories', 'T-Shirts', 'Hats']
+const categories = ["Accessories", "T-Shirts", "Hats"]
 
 const sizeVariantOptions = [
-  { label: 'Small', value: 'small' },
-  { label: 'Medium', value: 'medium' },
-  { label: 'Large', value: 'large' },
-  { label: 'X Large', value: 'xlarge' },
+  { label: "Small", value: "small" },
+  { label: "Medium", value: "medium" },
+  { label: "Large", value: "large" },
+  { label: "X Large", value: "xlarge" },
 ]
 
 const colorVariantOptions = [
-  { label: 'Black', value: 'black' },
-  { label: 'White', value: 'white' },
+  { label: "Black", value: "black" },
+  { label: "White", value: "white" },
 ]
 
-const globals: GlobalSlug[] = ['header', 'footer']
+const globals: GlobalSlug[] = ["header", "footer"]
 
-const baseAddressUSData: Transaction['billingAddress'] = {
-  title: 'Dr.',
-  firstName: 'Otto',
-  lastName: 'Octavius',
-  phone: '1234567890',
-  company: 'Oscorp',
-  addressLine1: '123 Main St',
-  addressLine2: 'Suite 100',
-  city: 'New York',
-  state: 'NY',
-  postalCode: '10001',
-  country: 'US',
+const baseAddressUSData: Transaction["billingAddress"] = {
+  title: "Dr.",
+  firstName: "Otto",
+  lastName: "Octavius",
+  phone: "1234567890",
+  company: "Oscorp",
+  addressLine1: "123 Main St",
+  addressLine2: "Suite 100",
+  city: "New York",
+  state: "NY",
+  postalCode: "10001",
+  country: "US",
 }
 
-const baseAddressUKData: Transaction['billingAddress'] = {
-  title: 'Mr.',
-  firstName: 'Oliver',
-  lastName: 'Twist',
-  phone: '1234567890',
-  addressLine1: '48 Great Portland St',
-  city: 'London',
-  postalCode: 'W1W 7ND',
-  country: 'GB',
+const baseAddressUKData: Transaction["billingAddress"] = {
+  title: "Mr.",
+  firstName: "Oliver",
+  lastName: "Twist",
+  phone: "1234567890",
+  addressLine1: "48 Great Portland St",
+  city: "London",
+  postalCode: "W1W 7ND",
+  country: "GB",
 }
 
 // Next.js revalidation errors are normal when seeding the database without a server running
@@ -79,7 +79,7 @@ export const seed = async ({
   payload: Payload
   req: PayloadRequest
 }): Promise<void> => {
-  payload.logger.info('Seeding database...')
+  payload.logger.info("Seeding database...")
 
   // we need to clear the media directory before seeding
   // as well as the collections and globals
@@ -99,8 +99,8 @@ export const seed = async ({
         context: {
           disableRevalidate: true,
         },
-      }),
-    ),
+      })
+    )
   )
 
   for (const collection of collections) {
@@ -113,11 +113,11 @@ export const seed = async ({
   payload.logger.info(`— Seeding customer and customer data...`)
 
   await payload.delete({
-    collection: 'users',
+    collection: "users",
     depth: 0,
     where: {
       email: {
-        equals: 'customer@example.com',
+        equals: "customer@example.com",
       },
     },
   })
@@ -127,16 +127,16 @@ export const seed = async ({
   const [imageHatBuffer, imageTshirtBlackBuffer, imageTshirtWhiteBuffer, heroBuffer] =
     await Promise.all([
       fetchFileByURL(
-        'https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/hat-logo.png',
+        "https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/hat-logo.png"
       ),
       fetchFileByURL(
-        'https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/tshirt-black.png',
+        "https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/tshirt-black.png"
       ),
       fetchFileByURL(
-        'https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/tshirt-white.png',
+        "https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/ecommerce/src/endpoints/seed/tshirt-white.png"
       ),
       fetchFileByURL(
-        'https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/website/src/endpoints/seed/image-hero1.webp',
+        "https://raw.githubusercontent.com/payloadcms/payload/refs/heads/3.x/templates/website/src/endpoints/seed/image-hero1.webp"
       ),
     ])
 
@@ -151,52 +151,52 @@ export const seed = async ({
     hatsCategory,
   ] = await Promise.all([
     payload.create({
-      collection: 'users',
+      collection: "users",
       data: {
-        name: 'Customer',
-        email: 'customer@example.com',
-        password: 'password',
-        roles: ['customer'],
+        name: "Customer",
+        email: "customer@example.com",
+        password: "password",
+        roles: ["customer"],
       },
     }),
     payload.create({
-      collection: 'media',
+      collection: "media",
       data: imageHatData,
       file: imageHatBuffer,
     }),
     payload.create({
-      collection: 'media',
+      collection: "media",
       data: imageTshirtBlackData,
       file: imageTshirtBlackBuffer,
     }),
     payload.create({
-      collection: 'media',
+      collection: "media",
       data: imageTshirtWhiteData,
       file: imageTshirtWhiteBuffer,
     }),
     payload.create({
-      collection: 'media',
+      collection: "media",
       data: imageHero1Data,
       file: heroBuffer,
     }),
     ...categories.map((category) =>
       payload.create({
-        collection: 'categories',
+        collection: "categories",
         data: {
           title: category,
           slug: category,
         },
-      }),
+      })
     ),
   ])
 
   payload.logger.info(`— Seeding variant types and options...`)
 
   const sizeVariantType = await payload.create({
-    collection: 'variantTypes',
+    collection: "variantTypes",
     data: {
-      name: 'size',
-      label: 'Size',
+      name: "size",
+      label: "Size",
     },
   })
 
@@ -204,7 +204,7 @@ export const seed = async ({
 
   for (const option of sizeVariantOptions) {
     const result = await payload.create({
-      collection: 'variantOptions',
+      collection: "variantOptions",
       data: {
         ...option,
         variantType: sizeVariantType.id,
@@ -216,29 +216,29 @@ export const seed = async ({
   const [small, medium, large, xlarge] = sizeVariantOptionsResults
 
   const colorVariantType = await payload.create({
-    collection: 'variantTypes',
+    collection: "variantTypes",
     data: {
-      name: 'color',
-      label: 'Color',
+      name: "color",
+      label: "Color",
     },
   })
 
   const [black, white] = await Promise.all(
     colorVariantOptions.map((option) => {
       return payload.create({
-        collection: 'variantOptions',
+        collection: "variantOptions",
         data: {
           ...option,
           variantType: colorVariantType.id,
         },
       })
-    }),
+    })
   )
 
   payload.logger.info(`— Seeding products...`)
 
   const productHat = await payload.create({
-    collection: 'products',
+    collection: "products",
     depth: 0,
     data: productHatData({
       galleryImage: imageHat,
@@ -250,7 +250,7 @@ export const seed = async ({
   })
 
   const productTshirt = await payload.create({
-    collection: 'products',
+    collection: "products",
     depth: 0,
     data: productTshirtData({
       galleryImages: [
@@ -267,7 +267,7 @@ export const seed = async ({
 
   let hoodieID: number | string = productTshirt.id
 
-  if (payload.db.defaultIDType === 'text') {
+  if (payload.db.defaultIDType === "text") {
     hoodieID = `"${hoodieID}"`
   }
 
@@ -279,34 +279,34 @@ export const seed = async ({
   ] = await Promise.all(
     [small, medium, large, xlarge].map((variantOption) =>
       payload.create({
-        collection: 'variants',
+        collection: "variants",
         depth: 0,
         data: productTshirtVariant({
           product: productTshirt,
           variantOptions: [variantOption, white],
         }),
-      }),
-    ),
+      })
+    )
   )
 
   await Promise.all(
     [small, medium, large, xlarge].map((variantOption) =>
       payload.create({
-        collection: 'variants',
+        collection: "variants",
         depth: 0,
         data: productTshirtVariant({
           product: productTshirt,
           variantOptions: [variantOption, black],
-          ...(variantOption.value === 'medium' ? { inventory: 0 } : {}),
+          ...(variantOption.value === "medium" ? { inventory: 0 } : {}),
         }),
-      }),
-    ),
+      })
+    )
   )
 
   payload.logger.info(`— Seeding contact form...`)
 
   const contactForm = await payload.create({
-    collection: 'forms',
+    collection: "forms",
     depth: 0,
     data: contactFormData(),
   })
@@ -315,7 +315,7 @@ export const seed = async ({
 
   const [_, contactPage] = await Promise.all([
     payload.create({
-      collection: 'pages',
+      collection: "pages",
       depth: 0,
       data: homePageData({
         contentImage: imageHero,
@@ -323,7 +323,7 @@ export const seed = async ({
       }),
     }),
     payload.create({
-      collection: 'pages',
+      collection: "pages",
       depth: 0,
       data: contactPageData({
         contactForm: contactForm,
@@ -334,7 +334,7 @@ export const seed = async ({
   payload.logger.info(`— Seeding addresses...`)
 
   const customerUSAddress = await payload.create({
-    collection: 'addresses',
+    collection: "addresses",
     depth: 0,
     data: {
       customer: customer.id,
@@ -343,7 +343,7 @@ export const seed = async ({
   })
 
   const customerUKAddress = await payload.create({
-    collection: 'addresses',
+    collection: "addresses",
     depth: 0,
     data: {
       customer: customer.id,
@@ -354,38 +354,38 @@ export const seed = async ({
   payload.logger.info(`— Seeding transactions...`)
 
   const pendingTransaction = await payload.create({
-    collection: 'transactions',
+    collection: "transactions",
     data: {
-      currency: 'USD',
+      currency: "USD",
       customer: customer.id,
-      paymentMethod: 'stripe',
+      paymentMethod: "stripe",
       stripe: {
-        customerID: 'cus_123',
-        paymentIntentID: 'pi_123',
+        customerID: "cus_123",
+        paymentIntentID: "pi_123",
       },
-      status: 'pending',
+      status: "pending",
       billingAddress: baseAddressUSData,
     },
   })
 
   const succeededTransaction = await payload.create({
-    collection: 'transactions',
+    collection: "transactions",
     data: {
-      currency: 'USD',
+      currency: "USD",
       customer: customer.id,
-      paymentMethod: 'stripe',
+      paymentMethod: "stripe",
       stripe: {
-        customerID: 'cus_123',
-        paymentIntentID: 'pi_123',
+        customerID: "cus_123",
+        paymentIntentID: "pi_123",
       },
-      status: 'succeeded',
+      status: "succeeded",
       billingAddress: baseAddressUSData,
     },
   })
 
   let succeededTransactionID: number | string = succeededTransaction.id
 
-  if (payload.db.defaultIDType === 'text') {
+  if (payload.db.defaultIDType === "text") {
     succeededTransactionID = `"${succeededTransactionID}"`
   }
 
@@ -393,10 +393,10 @@ export const seed = async ({
 
   // This cart is open as it's created now
   const openCart = await payload.create({
-    collection: 'carts',
+    collection: "carts",
     data: {
       customer: customer.id,
-      currency: 'USD',
+      currency: "USD",
       items: [
         {
           product: productTshirt.id,
@@ -407,13 +407,13 @@ export const seed = async ({
     },
   })
 
-  const oldTimestamp = new Date('2023-01-01T00:00:00Z').toISOString()
+  const oldTimestamp = new Date("2023-01-01T00:00:00Z").toISOString()
 
   // Cart is abandoned because it was created long in the past
   const abandonedCart = await payload.create({
-    collection: 'carts',
+    collection: "carts",
     data: {
-      currency: 'USD',
+      currency: "USD",
       createdAt: oldTimestamp,
       items: [
         {
@@ -426,10 +426,10 @@ export const seed = async ({
 
   // Cart is purchased because it has a purchasedAt date
   const completedCart = await payload.create({
-    collection: 'carts',
+    collection: "carts",
     data: {
       customer: customer.id,
-      currency: 'USD',
+      currency: "USD",
       purchasedAt: new Date().toISOString(),
       subtotal: 7499,
       items: [
@@ -449,17 +449,17 @@ export const seed = async ({
 
   let completedCartID: number | string = completedCart.id
 
-  if (payload.db.defaultIDType === 'text') {
+  if (payload.db.defaultIDType === "text") {
     completedCartID = `"${completedCartID}"`
   }
 
   payload.logger.info(`— Seeding orders...`)
 
   const orderInCompleted = await payload.create({
-    collection: 'orders',
+    collection: "orders",
     data: {
       amount: 7499,
-      currency: 'USD',
+      currency: "USD",
       customer: customer.id,
       shippingAddress: baseAddressUSData,
       items: [
@@ -474,16 +474,16 @@ export const seed = async ({
           quantity: 1,
         },
       ],
-      status: 'completed',
+      status: "completed",
       transactions: [succeededTransaction.id],
     },
   })
 
   const orderInProcessing = await payload.create({
-    collection: 'orders',
+    collection: "orders",
     data: {
       amount: 7499,
-      currency: 'USD',
+      currency: "USD",
       customer: customer.id,
       shippingAddress: baseAddressUSData,
       items: [
@@ -498,7 +498,7 @@ export const seed = async ({
           quantity: 1,
         },
       ],
-      status: 'processing',
+      status: "processing",
       transactions: [succeededTransaction.id],
     },
   })
@@ -507,65 +507,65 @@ export const seed = async ({
 
   await Promise.all([
     payload.updateGlobal({
-      slug: 'header',
+      slug: "header",
       data: {
         navItems: [
           {
             link: {
-              type: 'custom',
-              label: 'Home',
-              url: '/',
+              type: "custom",
+              label: "Home",
+              url: "/",
             },
           },
           {
             link: {
-              type: 'custom',
-              label: 'Shop',
-              url: '/shop',
+              type: "custom",
+              label: "Shop",
+              url: "/shop",
             },
           },
           {
             link: {
-              type: 'custom',
-              label: 'Account',
-              url: '/account',
+              type: "custom",
+              label: "Account",
+              url: "/account",
             },
           },
         ],
       },
     }),
     payload.updateGlobal({
-      slug: 'footer',
+      slug: "footer",
       data: {
         navItems: [
           {
             link: {
-              type: 'custom',
-              label: 'Admin',
-              url: '/admin',
+              type: "custom",
+              label: "Admin",
+              url: "/admin",
             },
           },
           {
             link: {
-              type: 'custom',
-              label: 'Find my order',
-              url: '/find-order',
+              type: "custom",
+              label: "Find my order",
+              url: "/find-order",
             },
           },
           {
             link: {
-              type: 'custom',
-              label: 'Source Code',
+              type: "custom",
+              label: "Source Code",
               newTab: true,
-              url: 'https://github.com/payloadcms/payload/tree/3.x/templates/website',
+              url: "https://github.com/payloadcms/payload/tree/3.x/templates/website",
             },
           },
           {
             link: {
-              type: 'custom',
-              label: 'Payload',
+              type: "custom",
+              label: "Payload",
               newTab: true,
-              url: 'https://payloadcms.com/',
+              url: "https://payloadcms.com/",
             },
           },
         ],
@@ -573,13 +573,13 @@ export const seed = async ({
     }),
   ])
 
-  payload.logger.info('Seeded database successfully!')
+  payload.logger.info("Seeded database successfully!")
 }
 
 async function fetchFileByURL(url: string): Promise<File> {
   const res = await fetch(url, {
-    credentials: 'include',
-    method: 'GET',
+    credentials: "include",
+    method: "GET",
   })
 
   if (!res.ok) {
@@ -589,9 +589,9 @@ async function fetchFileByURL(url: string): Promise<File> {
   const data = await res.arrayBuffer()
 
   return {
-    name: url.split('/').pop() || `file-${Date.now()}`,
+    name: url.split("/").pop() || `file-${Date.now()}`,
     data: Buffer.from(data),
-    mimetype: `image/${url.split('.').pop()}`,
+    mimetype: `image/${url.split(".").pop()}`,
     size: data.byteLength,
   }
 }

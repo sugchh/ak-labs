@@ -1,11 +1,11 @@
-'use client'
-import type { Media, Product } from '@/payload-types'
+"use client"
+import type { Media, Product } from "@/payload-types"
 
-import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel'
-import AutoScroll from 'embla-carousel-auto-scroll'
-import Link from 'next/link'
-import React from 'react'
-import { GridTileImage } from '@/components/Grid/tile'
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel"
+import AutoScroll from "embla-carousel-auto-scroll"
+import Link from "next/link"
+import React from "react"
+import { GridTileImage } from "@/components/Grid/tile"
 
 export const CarouselClient: React.FC<{ products: Product[] }> = async ({ products }) => {
   if (!products?.length) return null
@@ -16,7 +16,7 @@ export const CarouselClient: React.FC<{ products: Product[] }> = async ({ produc
   return (
     <Carousel
       className="w-full"
-      opts={{ align: 'start', loop: true }}
+      opts={{ align: "start", loop: true }}
       plugins={[
         AutoScroll({
           playOnInit: true,

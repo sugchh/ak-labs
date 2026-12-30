@@ -1,21 +1,21 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next"
 
-import { RenderBlocks } from '@/blocks/RenderBlocks'
-import { RenderHero } from '@/heros/RenderHero'
-import { generateMeta } from '@/utilities/generateMeta'
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import { draftMode } from 'next/headers'
-import { homeStaticData } from '@/endpoints/seed/home-static'
-import React from 'react'
+import { RenderBlocks } from "@/blocks/RenderBlocks"
+import { RenderHero } from "@/heros/RenderHero"
+import { generateMeta } from "@/utilities/generateMeta"
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import { draftMode } from "next/headers"
+import { homeStaticData } from "@/endpoints/seed/home-static"
+import React from "react"
 
-import type { Page } from '@/payload-types'
-import { notFound } from 'next/navigation'
+import type { Page } from "@/payload-types"
+import { notFound } from "next/navigation"
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
   const pages = await payload.find({
-    collection: 'pages',
+    collection: "pages",
     draft: false,
     limit: 1000,
     overrideAccess: false,
@@ -27,7 +27,7 @@ export async function generateStaticParams() {
 
   const params = pages.docs
     ?.filter((doc) => {
-      return doc.slug !== 'home'
+      return doc.slug !== "home"
     })
     .map(({ slug }) => {
       return { slug }
@@ -43,15 +43,15 @@ type Args = {
 }
 
 export default async function Page({ params }: Args) {
-  const { slug = 'home' } = await params
-  const url = '/' + slug
+  const { slug = "home" } = await params
+  const url = "/" + slug
 
   let page = await queryPageBySlug({
     slug,
   })
 
   // Remove this code once your website is seeded
-  if (!page && slug === 'home') {
+  if (!page && slug === "home") {
     page = homeStaticData() as Page
   }
 
@@ -70,7 +70,7 @@ export default async function Page({ params }: Args) {
 }
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
-  const { slug = 'home' } = await params
+  const { slug = "home" } = await params
 
   const page = await queryPageBySlug({
     slug,
@@ -85,7 +85,7 @@ const queryPageBySlug = async ({ slug }: { slug: string }) => {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
-    collection: 'pages',
+    collection: "pages",
     draft,
     limit: 1,
     overrideAccess: draft,
@@ -97,7 +97,7 @@ const queryPageBySlug = async ({ slug }: { slug: string }) => {
             equals: slug,
           },
         },
-        ...(draft ? [] : [{ _status: { equals: 'published' } }]),
+        ...(draft ? [] : [{ _status: { equals: "published" } }]),
       ],
     },
   })

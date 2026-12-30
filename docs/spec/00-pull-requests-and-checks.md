@@ -23,14 +23,14 @@ The old store's branch rule, git hooks, pull request template, check workflow, D
 - **DEV-10** Its jobs run side by side, and each runs the same command as on a Mac. No job may take more than 25 minutes, and the whole check stays under 20.
 - **DEV-11** The jobs are:
 
-| Job | What it proves |
-| --- | --- |
-| `scope` | Which slow jobs the changed files can reach. It runs `main`'s copy of its script, so a change can't choose its own jobs. Docs alone skip them all. The audit runs here too. |
-| `quick` | Format, no stray skipped test, types, lint, unit tests, the build, and the weight of each page's script. `shellcheck` and `actionlint` read the scripts and the workflow. The run's summary lists the old test cases that the change touched. |
-| `integration` | The data layer and the services on Payload with a real Postgres, in parts that run side by side. |
-| `browser` | The store in Chromium at phone and laptop widths, in groups that run side by side, with axe on every page. |
-| `speed` | Each page's bytes, script, fonts and paint times on a simulated slow phone, against the old store's budget. |
-| `check` | Green only when every job above passed or was skipped by the scope. The ruleset asks for this one. |
+| Job           | What it proves                                                                                                                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`       | Which slow jobs the changed files can reach. It runs `main`'s copy of its script, so a change can't choose its own jobs. Docs alone skip them all. The audit runs here too.                                                                   |
+| `quick`       | Format, no stray skipped test, types, lint, unit tests, the build, and the weight of each page's script. `shellcheck` and `actionlint` read the scripts and the workflow. The run's summary lists the old test cases that the change touched. |
+| `integration` | The data layer and the services on Payload with a real Postgres, in parts that run side by side.                                                                                                                                              |
+| `browser`     | The store in Chromium at phone and laptop widths, in groups that run side by side, with axe on every page.                                                                                                                                    |
+| `speed`       | Each page's bytes, script, fonts and paint times on a simulated slow phone, against the old store's budget.                                                                                                                                   |
+| `check`       | Green only when every job above passed or was skipped by the scope. The ruleset asks for this one.                                                                                                                                            |
 
 - **DEV-12** A high or critical advisory in a package stops the check. An exception names the advisory, the reason, the owner and the day it ends, and stops working the day after. This step starts by updating the packages that already have one.
 - **DEV-13** Tests talk only to the fakes and to databases of their own. No test reads this machine's `.env`, and none can reach the development database.

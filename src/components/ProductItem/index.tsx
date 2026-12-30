@@ -1,14 +1,14 @@
-import { Media } from '@/components/Media'
-import { OrderStatus } from '@/components/OrderStatus'
-import { Price } from '@/components/Price'
-import { Button } from '@/components/ui/button'
-import { Media as MediaType, Order, Product, Variant } from '@/payload-types'
-import { formatDateTime } from '@/utilities/formatDateTime'
-import Link from 'next/link'
+import { Media } from "@/components/Media"
+import { OrderStatus } from "@/components/OrderStatus"
+import { Price } from "@/components/Price"
+import { Button } from "@/components/ui/button"
+import { Media as MediaType, Order, Product, Variant } from "@/payload-types"
+import { formatDateTime } from "@/utilities/formatDateTime"
+import Link from "next/link"
 
 type Props = {
   product: Product
-  style?: 'compact' | 'default'
+  style?: "compact" | "default"
   variant?: Variant
   quantity?: number
   /**
@@ -19,7 +19,7 @@ type Props = {
 
 export const ProductItem: React.FC<Props> = ({
   product,
-  style = 'default',
+  style = "default",
   quantity,
   variant,
   currencyCode,
@@ -27,42 +27,42 @@ export const ProductItem: React.FC<Props> = ({
   const { title } = product
 
   const metaImage =
-    product.meta?.image && typeof product.meta?.image === 'object' ? product.meta.image : undefined
+    product.meta?.image && typeof product.meta?.image === "object" ? product.meta.image : undefined
 
   const firstGalleryImage =
-    typeof product.gallery?.[0]?.image === 'object' ? product.gallery?.[0]?.image : undefined
+    typeof product.gallery?.[0]?.image === "object" ? product.gallery?.[0]?.image : undefined
 
   let image = firstGalleryImage || metaImage
 
-  const isVariant = Boolean(variant) && typeof variant === 'object'
+  const isVariant = Boolean(variant) && typeof variant === "object"
 
   if (isVariant) {
     const imageVariant = product.gallery?.find((item) => {
       if (!item.variantOption) return false
       const variantOptionID =
-        typeof item.variantOption === 'object' ? item.variantOption.id : item.variantOption
+        typeof item.variantOption === "object" ? item.variantOption.id : item.variantOption
 
       const hasMatch = variant?.options?.some((option) => {
-        if (typeof option === 'object') return option.id === variantOptionID
+        if (typeof option === "object") return option.id === variantOptionID
         else return option === variantOptionID
       })
 
       return hasMatch
     })
 
-    if (imageVariant && typeof imageVariant.image === 'object') {
+    if (imageVariant && typeof imageVariant.image === "object") {
       image = imageVariant.image
     }
   }
 
   const itemPrice = variant?.priceInUSD || product.priceInUSD
-  const itemURL = `/products/${product.slug}${variant ? `?variant=${variant.id}` : ''}`
+  const itemURL = `/products/${product.slug}${variant ? `?variant=${variant.id}` : ""}`
 
   return (
     <div className="flex items-center gap-4">
       <div className="flex items-stretch justify-stretch h-20 w-20 p-2 rounded-lg border">
         <div className="relative w-full h-full">
-          {image && typeof image === 'object' && (
+          {image && typeof image === "object" && (
             <Media className="" fill imgClassName="rounded-lg object-cover" resource={image} />
           )}
         </div>
@@ -76,14 +76,14 @@ export const ProductItem: React.FC<Props> = ({
             <p className="text-sm font-mono text-primary/50 tracking-widest">
               {variant.options
                 ?.map((option) => {
-                  if (typeof option === 'object') return option.label
+                  if (typeof option === "object") return option.label
                   return null
                 })
-                .join(', ')}
+                .join(", ")}
             </p>
           )}
           <div>
-            {'x'}
+            {"x"}
             {quantity}
           </div>
         </div>

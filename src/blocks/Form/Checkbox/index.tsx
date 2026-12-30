@@ -1,16 +1,16 @@
-import type { CheckboxField } from '@payloadcms/plugin-form-builder/types'
-import type { FieldErrorsImpl, FieldValues, UseFormRegister } from 'react-hook-form'
+import type { CheckboxField } from "@payloadcms/plugin-form-builder/types"
+import type { FieldErrorsImpl, FieldValues, UseFormRegister } from "react-hook-form"
 
-import { useFormContext } from 'react-hook-form'
+import { useFormContext } from "react-hook-form"
 
-import { Checkbox as CheckboxUi } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
-import React from 'react'
+import { Checkbox as CheckboxUi } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
+import React from "react"
 
-import { Error } from '../Error'
-import { Width } from '../Width'
-import { capitaliseFirstLetter } from '@/utilities/capitaliseFirstLetter'
-import { FormError } from '@/components/forms/FormError'
+import { Error } from "../Error"
+import { Width } from "../Width"
+import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
+import { FormError } from "@/components/forms/FormError"
 
 export const Checkbox: React.FC<
   CheckboxField & {
@@ -44,7 +44,7 @@ export const Checkbox: React.FC<
         />
         <Label htmlFor={name}>{label}</Label>
       </div>
-      {errors?.[name]?.message && typeof errors?.[name]?.message === 'string' && (
+      {errors?.[name]?.message && typeof errors?.[name]?.message === "string" && (
         <FormError message={errors?.[name]?.message} />
       )}
     </Width>

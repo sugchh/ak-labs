@@ -1,23 +1,23 @@
-import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
-import { seoPlugin } from '@payloadcms/plugin-seo'
-import { Plugin } from 'payload'
-import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
-import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
-import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
+import { formBuilderPlugin } from "@payloadcms/plugin-form-builder"
+import { seoPlugin } from "@payloadcms/plugin-seo"
+import { Plugin } from "payload"
+import { GenerateTitle, GenerateURL } from "@payloadcms/plugin-seo/types"
+import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from "@payloadcms/richtext-lexical"
+import { ecommercePlugin } from "@payloadcms/plugin-ecommerce"
 
-import { stripeAdapter } from '@payloadcms/plugin-ecommerce/payments/stripe'
+import { stripeAdapter } from "@payloadcms/plugin-ecommerce/payments/stripe"
 
-import { Page, Product } from '@/payload-types'
-import { getServerSideURL } from '@/utilities/getURL'
-import { ProductsCollection } from '@/collections/Products'
-import { adminOrPublishedStatus } from '@/access/adminOrPublishedStatus'
-import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
-import { customerOnlyFieldAccess } from '@/access/customerOnlyFieldAccess'
-import { isAdmin } from '@/access/isAdmin'
-import { isDocumentOwner } from '@/access/isDocumentOwner'
+import { Page, Product } from "@/payload-types"
+import { getServerSideURL } from "@/utilities/getURL"
+import { ProductsCollection } from "@/collections/Products"
+import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
+import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
+import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
+import { isAdmin } from "@/access/isAdmin"
+import { isDocumentOwner } from "@/access/isDocumentOwner"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Ecommerce Template` : 'Payload Ecommerce Template'
+  return doc?.title ? `${doc.title} | Payload Ecommerce Template` : "Payload Ecommerce Template"
 }
 
 const generateURL: GenerateURL<Product | Page> = ({ doc }) => {
@@ -42,7 +42,7 @@ export const plugins: Plugin[] = [
         update: isAdmin,
       },
       admin: {
-        group: 'Content',
+        group: "Content",
       },
     },
     formOverrides: {
@@ -53,11 +53,11 @@ export const plugins: Plugin[] = [
         create: isAdmin,
       },
       admin: {
-        group: 'Content',
+        group: "Content",
       },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
-          if ('name' in field && field.name === 'confirmationMessage') {
+          if ("name" in field && field.name === "confirmationMessage") {
             return {
               ...field,
               editor: lexicalEditor({
@@ -65,7 +65,7 @@ export const plugins: Plugin[] = [
                   return [
                     ...rootFeatures,
                     FixedToolbarFeature(),
-                    HeadingFeature({ enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'] }),
+                    HeadingFeature({ enabledHeadingSizes: ["h1", "h2", "h3", "h4"] }),
                   ]
                 },
               }),
@@ -85,7 +85,7 @@ export const plugins: Plugin[] = [
       isDocumentOwner,
     },
     customers: {
-      slug: 'users',
+      slug: "users",
     },
     orders: {
       ordersCollectionOverride: ({ defaultCollection }) => ({
@@ -93,18 +93,18 @@ export const plugins: Plugin[] = [
         fields: [
           ...defaultCollection.fields,
           {
-            name: 'accessToken',
-            type: 'text',
+            name: "accessToken",
+            type: "text",
             unique: true,
             index: true,
             admin: {
-              position: 'sidebar',
+              position: "sidebar",
               readOnly: true,
             },
             hooks: {
               beforeValidate: [
                 ({ value, operation }) => {
-                  if (operation === 'create' || !value) {
+                  if (operation === "create" || !value) {
                     return crypto.randomUUID()
                   }
                   return value

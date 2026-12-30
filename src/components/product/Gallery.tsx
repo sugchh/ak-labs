@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import type { Media as MediaType, Product } from '@/payload-types'
+import type { Media as MediaType, Product } from "@/payload-types"
 
-import { Media } from '@/components/Media'
-import { GridTileImage } from '@/components/Grid/tile'
-import { useSearchParams } from 'next/navigation'
-import React, { useEffect } from 'react'
+import { Media } from "@/components/Media"
+import { GridTileImage } from "@/components/Grid/tile"
+import { useSearchParams } from "next/navigation"
+import React, { useEffect } from "react"
 
-import { Carousel, CarouselApi, CarouselContent, CarouselItem } from '@/components/ui/carousel'
-import { DefaultDocumentIDType } from 'payload'
+import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel"
+import { DefaultDocumentIDType } from "payload"
 
 type Props = {
-  gallery: NonNullable<Product['gallery']>
+  gallery: NonNullable<Product["gallery"]>
 }
 
 export const Gallery: React.FC<Props> = ({ gallery }) => {
@@ -34,7 +34,7 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
 
         let variantID: DefaultDocumentIDType
 
-        if (typeof item.variantOption === 'object') {
+        if (typeof item.variantOption === "object") {
           variantID = item.variantOption.id
         } else variantID = item.variantOption
 
@@ -57,10 +57,10 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
         />
       </div>
 
-      <Carousel setApi={setApi} className="w-full" opts={{ align: 'start', loop: false }}>
+      <Carousel setApi={setApi} className="w-full" opts={{ align: "start", loop: false }}>
         <CarouselContent>
           {gallery.map((item, i) => {
-            if (typeof item.image !== 'object') return null
+            if (typeof item.image !== "object") return null
 
             return (
               <CarouselItem

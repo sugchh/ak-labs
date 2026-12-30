@@ -1,9 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next"
 
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import React from 'react'
+import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
+import React from "react"
 
-import { LogoutPage } from './LogoutPage'
+import { LogoutPage } from "./LogoutPage"
 
 export default async function Logout() {
   return (
@@ -14,10 +14,10 @@ export default async function Logout() {
 }
 
 export const metadata: Metadata = {
-  description: 'You have been logged out.',
+  description: "You have been logged out.",
   openGraph: mergeOpenGraph({
-    title: 'Logout',
-    url: '/logout',
+    title: "Logout",
+    url: "/logout",
   }),
-  title: 'Logout',
+  title: "Logout",
 }

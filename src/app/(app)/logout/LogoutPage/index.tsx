@@ -1,21 +1,21 @@
-'use client'
+"use client"
 
-import { useAuth } from '@/providers/Auth'
-import Link from 'next/link'
-import React, { Fragment, useEffect, useState } from 'react'
+import { useAuth } from "@/providers/Auth"
+import Link from "next/link"
+import React, { Fragment, useEffect, useState } from "react"
 
 export const LogoutPage: React.FC = (props) => {
   const { logout } = useAuth()
-  const [success, setSuccess] = useState('')
-  const [error, setError] = useState('')
+  const [success, setSuccess] = useState("")
+  const [error, setError] = useState("")
 
   useEffect(() => {
     const performLogout = async () => {
       try {
         await logout()
-        setSuccess('Logged out successfully.')
+        setSuccess("Logged out successfully.")
       } catch (_) {
-        setError('You are already logged out.')
+        setError("You are already logged out.")
       }
     }
 
@@ -30,7 +30,7 @@ export const LogoutPage: React.FC = (props) => {
           <p>
             What would you like to do next?
             <Fragment>
-              {' '}
+              {" "}
               <Link href="/search">Click here</Link>
               {` to shop.`}
             </Fragment>

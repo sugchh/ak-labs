@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import React from 'react'
-import type { Address } from '@/payload-types'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
+import React from "react"
+import type { Address } from "@/payload-types"
+import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 
 type Props = {
-  address: Partial<Omit<Address, 'country'>> & { country?: string } // Allow address to be partial and entirely optional as this is entirely for display purposes
+  address: Partial<Omit<Address, "country">> & { country?: string } // Allow address to be partial and entirely optional as this is entirely for display purposes
   /**
    * Completely override the default actions
    */
@@ -65,8 +65,8 @@ export const AddressItem: React.FC<Props> = ({
                 <CreateAddressModal
                   addressID={address.id}
                   initialData={address}
-                  buttonText={'Edit'}
-                  modalTitle={'Edit address'}
+                  buttonText={"Edit"}
+                  modalTitle={"Edit address"}
                 />
               )}
               {afterActions}

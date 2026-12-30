@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import type { Header } from '@/payload-types'
+import type { Header } from "@/payload-types"
 
-import { CMSLink } from '@/components/Link'
-import { Button } from '@/components/ui/button'
+import { CMSLink } from "@/components/Link"
+import { Button } from "@/components/ui/button"
 import {
   Sheet,
   SheetContent,
@@ -11,15 +11,15 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@/components/ui/sheet'
-import { useAuth } from '@/providers/Auth'
-import { MenuIcon } from 'lucide-react'
-import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
+} from "@/components/ui/sheet"
+import { useAuth } from "@/providers/Auth"
+import { MenuIcon } from "lucide-react"
+import Link from "next/link"
+import { usePathname, useSearchParams } from "next/navigation"
+import React, { useEffect, useState } from "react"
 
 interface Props {
-  menu: Header['navItems']
+  menu: Header["navItems"]
 }
 
 export function MobileMenu({ menu }: Props) {
@@ -37,8 +37,8 @@ export function MobileMenu({ menu }: Props) {
         setIsOpen(false)
       }
     }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    window.addEventListener("resize", handleResize)
+    return () => window.removeEventListener("resize", handleResize)
   }, [isOpen])
 
   useEffect(() => {

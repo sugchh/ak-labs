@@ -13,27 +13,27 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 
 ## The steps
 
-| Step | What it builds | After |
-| --- | --- | --- |
-| [0](00-pull-requests-and-checks.md) | Pull requests, the check on GitHub, and the quality bar | – |
-| [1](01-store-frame.md) | The store's frame: design, header, menu, footer, and what every page shares | 0 |
-| [2](02-products-and-admin.md) | Products, crafts, the admin panel, rupees, photographs and the seed | 1 |
-| [3](03-home.md) | The home page | 2 |
-| [4](04-listings-and-search.md) | Shop, categories, filters and search | 2 |
-| [5](05-product-page.md) | The product page | 2 |
-| [6](06-crafts.md) | Craft pages | 4 |
-| [7](07-written-pages.md) | About, Help, the policies, and the words table | 2 |
-| [8](08-accounts.md) | Accounts, codes, Google and addresses | 1 |
-| [9](09-delivery.md) | The PIN code check, charges, dates and pausing | 5 |
-| [10](10-bag-and-checkout.md) | Bag, checkout, the payment hold, GST and cash on delivery | 5, 8, 9 |
-| [11](11-razorpay.md) | Paying online, and the end of Stripe | 10 |
-| [12](12-orders-and-emails.md) | Orders, order links and emails | 10 |
-| [13](13-shipping-and-invoices.md) | Shipments, tracking and invoices | 12 |
-| [14](14-refunds-and-returns.md) | Cancelling, refunds, returns and credit notes | 11, 13 |
-| [15](15-disputes.md) | Disputes, and refunds made at Razorpay | 14 |
-| [16](16-finish.md) | Error reports, the last of the template, and the full comparison | all |
-| [17](17-backups-and-rewind.md) | Backups, and going back to any minute of the last 14 days | 16 |
-| [18](18-going-live.md) | Going live on the server, and removing the old store | 17 |
+| Step                                | What it builds                                                              | After   |
+| ----------------------------------- | --------------------------------------------------------------------------- | ------- |
+| [0](00-pull-requests-and-checks.md) | Pull requests, the check on GitHub, and the quality bar                     | –       |
+| [1](01-store-frame.md)              | The store's frame: design, header, menu, footer, and what every page shares | 0       |
+| [2](02-products-and-admin.md)       | Products, crafts, the admin panel, rupees, photographs and the seed         | 1       |
+| [3](03-home.md)                     | The home page                                                               | 2       |
+| [4](04-listings-and-search.md)      | Shop, categories, filters and search                                        | 2       |
+| [5](05-product-page.md)             | The product page                                                            | 2       |
+| [6](06-crafts.md)                   | Craft pages                                                                 | 4       |
+| [7](07-written-pages.md)            | About, Help, the policies, and the words table                              | 2       |
+| [8](08-accounts.md)                 | Accounts, codes, Google and addresses                                       | 1       |
+| [9](09-delivery.md)                 | The PIN code check, charges, dates and pausing                              | 5       |
+| [10](10-bag-and-checkout.md)        | Bag, checkout, the payment hold, GST and cash on delivery                   | 5, 8, 9 |
+| [11](11-razorpay.md)                | Paying online, and the end of Stripe                                        | 10      |
+| [12](12-orders-and-emails.md)       | Orders, order links and emails                                              | 10      |
+| [13](13-shipping-and-invoices.md)   | Shipments, tracking and invoices                                            | 12      |
+| [14](14-refunds-and-returns.md)     | Cancelling, refunds, returns and credit notes                               | 11, 13  |
+| [15](15-disputes.md)                | Disputes, and refunds made at Razorpay                                      | 14      |
+| [16](16-finish.md)                  | Error reports, the last of the template, and the full comparison            | all     |
+| [17](17-backups-and-rewind.md)      | Backups, and going back to any minute of the last 14 days                   | 16      |
+| [18](18-going-live.md)              | Going live on the server, and removing the old store                        | 17      |
 
 Before step 10, a small throwaway test holds a product, pays for it and makes the order on Payload. The shop plugin has no stock holds, so the test decides whether to extend its payment steps or replace them. The answer becomes a decision record.
 
@@ -84,20 +84,20 @@ These were fixed in the old store during the test and must stay fixed:
 
 Some findings left a choice open, or go against an earlier decision. These are the ones to look at:
 
-| Choice | Rule |
-| --- | --- |
-| A new shopper signs up with an email and a code. No password is asked for before the first order. | ACC-1 |
-| Shoppers can cancel an order until it is packed, and ask for a return, by themselves. | ORD-13, ORD-14 |
-| Delivery is promised as one day, not a range. | DEL-9 |
-| The shopper types the city. The courier's district is only a hint. | DEL-5 |
-| Orders can't be edited after they are placed, which settles three findings by itself. | ORD-22 |
-| "New in" in the menu becomes "All pieces". | FRM-4 |
-| Limits for one internet address rise to 100 sign-ups an hour and 100 wrong passwords in 15 minutes. | ACC-12 |
-| A code signs in to any account with that email, one made with Google included. | ACC-30 |
-| A cash order that waits for its call is marked, and never cancelled by itself. | ORD-25 |
-| The admin panel signs out after 12 hours. | CAT-48 |
-| The new store starts beside the old one on the same server, is tried at a private address, and the old one is removed once the new one is live. | LIV-1, LIV-13, LIV-29 |
-| Everyone who can open the admin panel can do everything in it. There are no separate roles, but every change of a price, a count or a Business detail is recorded. | CAT-49 |
+| Choice                                                                                                                                                                               | Rule                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| A new shopper signs up with an email and a code. No password is asked for before the first order.                                                                                    | ACC-1                        |
+| Shoppers can cancel an order until it is packed, and ask for a return, by themselves.                                                                                                | ORD-13, ORD-14               |
+| Delivery is promised as one day, not a range.                                                                                                                                        | DEL-9                        |
+| The shopper types the city. The courier's district is only a hint.                                                                                                                   | DEL-5                        |
+| Orders can't be edited after they are placed, which settles three findings by itself.                                                                                                | ORD-22                       |
+| "New in" in the menu becomes "All pieces".                                                                                                                                           | FRM-4                        |
+| Limits for one internet address rise to 100 sign-ups an hour and 100 wrong passwords in 15 minutes.                                                                                  | ACC-12                       |
+| A code signs in to any account with that email, one made with Google included.                                                                                                       | ACC-30                       |
+| A cash order that waits for its call is marked, and never cancelled by itself.                                                                                                       | ORD-25                       |
+| The admin panel signs out after 12 hours.                                                                                                                                            | CAT-48                       |
+| The new store starts beside the old one on the same server, is tried at a private address, and the old one is removed once the new one is live.                                      | LIV-1, LIV-13, LIV-29        |
+| Everyone who can open the admin panel can do everything in it. There are no separate roles, but every change of a price, a count or a Business detail is recorded.                   | CAT-49                       |
 | Four changes to the design itself: the home's three statements side by side, more tiles in the All types sheet, the order's list as wide as its cards, and the smaller account tick. | HOM-6, LST-7, ORD-11, FRM-26 |
 
 ## Before the store opens

@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { LoadingSpinner } from "@/components/LoadingSpinner"
+import { useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useRef } from "react"
 
 export const ConfirmOrder: React.FC = () => {
   const { confirmOrder } = usePayments()
@@ -19,37 +19,37 @@ export const ConfirmOrder: React.FC = () => {
       return
     }
 
-    const paymentIntentID = searchParams.get('payment_intent')
-    const email = searchParams.get('email')
+    const paymentIntentID = searchParams.get("payment_intent")
+    const email = searchParams.get("email")
 
     if (paymentIntentID) {
       if (!isConfirming.current) {
         isConfirming.current = true
 
-        confirmOrder('stripe', {
+        confirmOrder("stripe", {
           additionalData: {
             paymentIntentID,
           },
         }).then((result) => {
-          if (result && typeof result === 'object' && 'orderID' in result && result.orderID) {
-            const accessToken = 'accessToken' in result ? (result.accessToken as string) : ''
+          if (result && typeof result === "object" && "orderID" in result && result.orderID) {
+            const accessToken = "accessToken" in result ? (result.accessToken as string) : ""
             const queryParams = new URLSearchParams()
 
             if (email) {
-              queryParams.set('email', email)
+              queryParams.set("email", email)
             }
             if (accessToken) {
-              queryParams.set('accessToken', accessToken)
+              queryParams.set("accessToken", accessToken)
             }
 
             const queryString = queryParams.toString()
-            router.push(`/orders/${result.orderID}${queryString ? `?${queryString}` : ''}`)
+            router.push(`/orders/${result.orderID}${queryString ? `?${queryString}` : ""}`)
           }
         })
       }
     } else {
       // If no payment intent ID is found, redirect to the home
-      router.push('/')
+      router.push("/")
     }
   }, [cart, confirmOrder, router, searchParams])
 

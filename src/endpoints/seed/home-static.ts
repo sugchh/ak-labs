@@ -1,79 +1,79 @@
-import { RequiredDataFromCollectionSlug } from 'payload'
+import { RequiredDataFromCollectionSlug } from "payload"
 
-export const homeStaticData: () => RequiredDataFromCollectionSlug<'pages'> = () => {
+export const homeStaticData: () => RequiredDataFromCollectionSlug<"pages"> = () => {
   return {
-    slug: 'home',
-    _status: 'published',
+    slug: "home",
+    _status: "published",
     hero: {
-      type: 'lowImpact',
+      type: "lowImpact",
       richText: {
         root: {
-          type: 'root',
+          type: "root",
           children: [
             {
-              type: 'heading',
+              type: "heading",
               children: [
                 {
-                  type: 'text',
+                  type: "text",
                   detail: 0,
                   format: 0,
-                  mode: 'normal',
-                  style: '',
-                  text: 'Payload Ecommerce Template',
+                  mode: "normal",
+                  style: "",
+                  text: "Payload Ecommerce Template",
                   version: 1,
                 },
               ],
               direction: null,
-              format: '',
+              format: "",
               indent: 0,
-              tag: 'h1',
+              tag: "h1",
               version: 1,
             },
             {
-              type: 'paragraph',
+              type: "paragraph",
               children: [
                 {
-                  type: 'link',
+                  type: "link",
                   children: [
                     {
-                      type: 'text',
+                      type: "text",
                       detail: 0,
                       format: 0,
-                      mode: 'normal',
-                      style: '',
-                      text: 'Visit the admin dashboard',
+                      mode: "normal",
+                      style: "",
+                      text: "Visit the admin dashboard",
                       version: 1,
                     },
                   ],
                   direction: null,
                   fields: {
-                    linkType: 'custom',
+                    linkType: "custom",
                     newTab: false,
-                    url: '/admin',
+                    url: "/admin",
                   },
-                  format: '',
+                  format: "",
                   indent: 0,
                   version: 2,
                 },
                 {
-                  type: 'text',
+                  type: "text",
                   detail: 0,
                   format: 0,
-                  mode: 'normal',
-                  style: '',
-                  text: ' to make your account and seed content for your website.',
+                  mode: "normal",
+                  style: "",
+                  text: " to make your account and seed content for your website.",
                   version: 1,
                 },
               ],
               direction: null,
-              format: '',
+              format: "",
               indent: 0,
               textFormat: 0,
               version: 1,
             },
           ],
           direction: null,
-          format: '',
+          format: "",
           indent: 0,
           version: 1,
         },
@@ -81,9 +81,9 @@ export const homeStaticData: () => RequiredDataFromCollectionSlug<'pages'> = () 
     },
     layout: [],
     meta: {
-      description: 'An open-source ecommerce site built with Payload and Next.js.',
-      title: 'Payload Ecommerce Template',
+      description: "An open-source ecommerce site built with Payload and Next.js.",
+      title: "Payload Ecommerce Template",
     },
-    title: 'Home',
+    title: "Home",
   }
 }

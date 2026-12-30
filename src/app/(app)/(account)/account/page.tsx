@@ -1,15 +1,15 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next"
 
-import { Button } from '@/components/ui/button'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import Link from 'next/link'
-import { headers as getHeaders } from 'next/headers.js'
-import configPromise from '@payload-config'
-import { AccountForm } from '@/components/forms/AccountForm'
-import { Order } from '@/payload-types'
-import { OrderItem } from '@/components/OrderItem'
-import { getPayload } from 'payload'
-import { redirect } from 'next/navigation'
+import { Button } from "@/components/ui/button"
+import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
+import Link from "next/link"
+import { headers as getHeaders } from "next/headers.js"
+import configPromise from "@payload-config"
+import { AccountForm } from "@/components/forms/AccountForm"
+import { Order } from "@/payload-types"
+import { OrderItem } from "@/components/OrderItem"
+import { getPayload } from "payload"
+import { redirect } from "next/navigation"
 
 export default async function AccountPage() {
   const headers = await getHeaders()
@@ -20,13 +20,13 @@ export default async function AccountPage() {
 
   if (!user) {
     redirect(
-      `/login?warning=${encodeURIComponent('Please login to access your account settings.')}`,
+      `/login?warning=${encodeURIComponent("Please login to access your account settings.")}`
     )
   }
 
   try {
     const ordersResult = await payload.find({
-      collection: 'orders',
+      collection: "orders",
       limit: 5,
       user,
       overrideAccess: false,
@@ -86,10 +86,10 @@ export default async function AccountPage() {
 }
 
 export const metadata: Metadata = {
-  description: 'Create an account or log in to your existing account.',
+  description: "Create an account or log in to your existing account.",
   openGraph: mergeOpenGraph({
-    title: 'Account',
-    url: '/account',
+    title: "Account",
+    url: "/account",
   }),
-  title: 'Account',
+  title: "Account",
 }

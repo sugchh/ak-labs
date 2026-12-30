@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format } from "date-fns"
 
 type Props = {
   date: string
@@ -6,9 +6,9 @@ type Props = {
 }
 
 export const formatDateTime = ({ date, format: formatFromProps }: Props): string => {
-  if (!date) return ''
+  if (!date) return ""
 
-  const dateFormat = formatFromProps ?? 'dd/MM/yyyy'
+  const dateFormat = formatFromProps ?? "dd/MM/yyyy"
 
   const formattedDate = format(new Date(date), dateFormat)
 

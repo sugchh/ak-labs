@@ -1,8 +1,8 @@
-'use server'
+"use server"
 
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import { getServerSideURL } from '@/utilities/getURL'
+import configPromise from "@payload-config"
+import { getPayload } from "payload"
+import { getServerSideURL } from "@/utilities/getURL"
 
 type SendOrderAccessEmailArgs = {
   email: string
@@ -22,7 +22,7 @@ export async function sendOrderAccessEmail({
 
   try {
     const { docs: orders } = await payload.find({
-      collection: 'orders',
+      collection: "orders",
       where: {
         and: [{ id: { equals: orderID } }, { customerEmail: { equals: email } }],
       },
@@ -48,7 +48,7 @@ export async function sendOrderAccessEmail({
         <p>This link will give you access to view your order details.</p>
       `
 
-    console.log('[sendOrderAccessEmail] Email body:', emailBody)
+    console.log("[sendOrderAccessEmail] Email body:", emailBody)
 
     await payload.sendEmail({
       to: email,
@@ -58,7 +58,7 @@ export async function sendOrderAccessEmail({
 
     return { success: true }
   } catch (err) {
-    payload.logger.error({ msg: 'Failed to send order access email', err })
+    payload.logger.error({ msg: "Failed to send order access email", err })
     return { success: true }
   }
 }

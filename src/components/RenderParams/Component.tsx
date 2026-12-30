@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { useSearchParams } from 'next/navigation'
-import React, { useEffect } from 'react'
+import { useSearchParams } from "next/navigation"
+import React, { useEffect } from "react"
 
-import { Message } from '../Message'
+import { Message } from "../Message"
 
 export type Props = {
   className?: string
@@ -15,7 +15,7 @@ export type Props = {
 export const RenderParamsComponent: React.FC<Props> = ({
   className,
   onParams,
-  params = ['error', 'warning', 'success', 'message'],
+  params = ["error", "warning", "success", "message"],
 }) => {
   const searchParams = useSearchParams()
   const paramValues = params.map((param) => searchParams?.get(param))

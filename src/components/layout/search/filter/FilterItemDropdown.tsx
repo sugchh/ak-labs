@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import { ChevronDownIcon } from 'lucide-react'
-import { usePathname, useSearchParams } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import { ChevronDownIcon } from "lucide-react"
+import { usePathname, useSearchParams } from "next/navigation"
+import React, { useEffect, useRef, useState } from "react"
 
-import type { ListItem } from '.'
+import type { ListItem } from "."
 
-import { FilterItem } from './FilterItem'
+import { FilterItem } from "./FilterItem"
 
 export function FilterItemDropdown({ list }: { list: ListItem[] }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [active, setActive] = useState('')
+  const [active, setActive] = useState("")
   const [openSelect, setOpenSelect] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -22,15 +22,15 @@ export function FilterItemDropdown({ list }: { list: ListItem[] }) {
       }
     }
 
-    window.addEventListener('click', handleClickOutside)
-    return () => window.removeEventListener('click', handleClickOutside)
+    window.addEventListener("click", handleClickOutside)
+    return () => window.removeEventListener("click", handleClickOutside)
   }, [])
 
   useEffect(() => {
     list.forEach((listItem: ListItem) => {
       if (
-        ('path' in listItem && pathname === listItem.path) ||
-        ('slug' in listItem && searchParams.get('sort') === listItem.slug)
+        ("path" in listItem && pathname === listItem.path) ||
+        ("slug" in listItem && searchParams.get("sort") === listItem.slug)
       ) {
         setActive(listItem.title)
       }

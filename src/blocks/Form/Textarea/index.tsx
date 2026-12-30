@@ -1,14 +1,14 @@
-import type { TextField } from '@payloadcms/plugin-form-builder/types'
-import type { FieldErrorsImpl, FieldValues, UseFormRegister } from 'react-hook-form'
+import type { TextField } from "@payloadcms/plugin-form-builder/types"
+import type { FieldErrorsImpl, FieldValues, UseFormRegister } from "react-hook-form"
 
-import { Label } from '@/components/ui/label'
-import { Textarea as TextAreaComponent } from '@/components/ui/textarea'
-import React from 'react'
+import { Label } from "@/components/ui/label"
+import { Textarea as TextAreaComponent } from "@/components/ui/textarea"
+import React from "react"
 
-import { Width } from '../Width'
-import { capitaliseFirstLetter } from '@/utilities/capitaliseFirstLetter'
-import { FormItem } from '@/components/forms/FormItem'
-import { FormError } from '@/components/forms/FormError'
+import { Width } from "../Width"
+import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
+import { FormItem } from "@/components/forms/FormItem"
+import { FormError } from "@/components/forms/FormError"
 
 export const Textarea: React.FC<
   TextField & {
@@ -46,7 +46,7 @@ export const Textarea: React.FC<
           })}
         />
 
-        {errors?.[name]?.message && typeof errors?.[name]?.message === 'string' && (
+        {errors?.[name]?.message && typeof errors?.[name]?.message === "string" && (
           <FormError message={errors?.[name]?.message} />
         )}
       </FormItem>

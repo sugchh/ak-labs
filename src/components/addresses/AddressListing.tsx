@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import React from 'react'
-import { useAddresses } from '@payloadcms/plugin-ecommerce/client/react'
-import { AddressItem } from '@/components/addresses/AddressItem'
+import React from "react"
+import { useAddresses } from "@payloadcms/plugin-ecommerce/client/react"
+import { AddressItem } from "@/components/addresses/AddressItem"
 
 export const AddressListing: React.FC = () => {
   const { addresses } = useAddresses()

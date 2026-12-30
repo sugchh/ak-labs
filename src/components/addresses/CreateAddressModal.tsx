@@ -1,6 +1,6 @@
-'use client'
-import { Button } from '@/components/ui/button'
-import React, { useState } from 'react'
+"use client"
+import { Button } from "@/components/ui/button"
+import React, { useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -8,14 +8,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
-import { AddressForm } from '@/components/forms/AddressForm'
-import { Address } from '@/payload-types'
-import { DefaultDocumentIDType } from 'payload'
+} from "@/components/ui/dialog"
+import { AddressForm } from "@/components/forms/AddressForm"
+import { Address } from "@/payload-types"
+import { DefaultDocumentIDType } from "payload"
 
 type Props = {
   addressID?: DefaultDocumentIDType
-  initialData?: Partial<Omit<Address, 'country'>> & { country?: string }
+  initialData?: Partial<Omit<Address, "country">> & { country?: string }
   buttonText?: string
   modalTitle?: string
   callback?: (address: Partial<Address>) => void
@@ -26,8 +26,8 @@ type Props = {
 export const CreateAddressModal: React.FC<Props> = ({
   addressID,
   initialData,
-  buttonText = 'Add a new address',
-  modalTitle = 'Add a new address',
+  buttonText = "Add a new address",
+  modalTitle = "Add a new address",
   callback,
   skipSubmission,
   disabled,
@@ -52,7 +52,7 @@ export const CreateAddressModal: React.FC<Props> = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild disabled={disabled}>
-        <Button variant={'outline'}>{buttonText}</Button>
+        <Button variant={"outline"}>{buttonText}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
