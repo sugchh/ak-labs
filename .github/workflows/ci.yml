@@ -91,7 +91,8 @@ jobs:
       # Each commit's subject, and any key or environment file in it (DEV-25): --no-verify skips the
       # hooks on a Mac, and a key that a later commit removes is still in the history. It runs main's
       # copy of the rules, so a pull request can't loosen its own check, and its own copy while main
-      # has none. The title is read as a subject too: a squash makes it the one commit's on main.
+      # has none. The title is read as a subject too: a squash makes it the one commit's on main, so it
+      # can't be git's own for a merge or an autosquash, which pass on a branch's commit.
       - name: Commits
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -100,7 +101,12 @@ jobs:
           git show HEAD^1:scripts/check-commits.mjs > "$rules" 2> /dev/null ||
             cp scripts/check-commits.mjs "$rules"
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
-          node "$rules" --message "$RUNNER_TEMP/title"
+          own=yes
+          case "$TITLE" in "Merge "* | "fixup! "* | "squash! "* | "amend! "*) own=no ;; esac
+          if [ "$own" = no ] || ! node "$rules" --message "$RUNNER_TEMP/title"; then
+            echo "::error::The pull request's title becomes a commit's subject on main, so it must read '<type>: <short description>' (DEV-3). Edit the title, and the check runs again."
+            exit 1
+          fi
           node "$rules" HEAD^1 HEAD^2
 
       # The old test cases that the pull request changes or removes, on the run's summary, for a

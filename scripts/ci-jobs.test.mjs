@@ -160,9 +160,28 @@ test("the quick job reads the pull request's title as a commit's subject (DEV-3)
     const { status, said } = stepOnMerge(t, "Commits", { main, branch: {}, title })
     assert.equal(status, 1, title)
     assert.match(said, /the subject must read/, title)
+    assert.match(said, /^::error::.*pull request's title/m, title)
   }
   const { status } = stepOnMerge(t, "Commits", { main, branch: {}, title: "feat: add the bag" })
   assert.equal(status, 0)
+})
+
+// git writes these on a commit of a branch, where they pass, and a squash would put one on main.
+test("a title that reads as a merge or an autosquash is refused, and GitHub's own revert passes (DEV-3)", (t) => {
+  const rules = readFileSync(new URL("check-commits.mjs", import.meta.url), "utf8")
+  const main = { "check-commits.mjs": rules }
+  for (const title of [
+    "Merge branch 'main' into bag",
+    "fixup! feat: add the bag",
+    "squash! feat: add the bag",
+    "amend! feat: add the bag",
+  ]) {
+    const { status, said } = stepOnMerge(t, "Commits", { main, branch: {}, title })
+    assert.equal(status, 1, title)
+    assert.match(said, /^::error::.*pull request's title/m, title)
+  }
+  const title = 'Revert "feat: add the bag"'
+  assert.equal(stepOnMerge(t, "Commits", { main, branch: {}, title }).status, 0)
 })
 
 // So a pull request can't choose its own jobs or loosen its own check (DEV-11).

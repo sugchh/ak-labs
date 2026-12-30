@@ -64,6 +64,10 @@ const eslintConfig = [
   {
     ignores: [
       ".next/",
+      // What a test run writes. ESLint doesn't read .gitignore.
+      "coverage/",
+      "playwright-report/",
+      "test-results/",
       ".claude/skills/",
       ".claude/worktrees/",
       "src/payload-types.ts",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
@@ -39,7 +39,7 @@ function repository(use) {
   try {
     git("init", "-q", "-b", "main")
     commit("chore: start", { "README.md": "one\n" })
-    return use({ git, write, commit, link, run })
+    return use({ repo, git, write, commit, link, run })
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -100,6 +100,11 @@ test("a random value set as a secret, a token, a password or a key stops a commi
       `headers: { Authorization: "Bearer ${HEX}" }`,
       `{ site: process.env.NEXT_PUBLIC_SITE_KEY, secret: "${UNNAMED}" }`,
       "DATABASE_URL=postgres://owner:a-plain-word" + "@db.example.com/store",
+      `const razorpaySecret: string = "${UNNAMED}"`,
+      `  private apiSecret?: string | undefined = "${UNNAMED}"`,
+      `SMTP_PASS=${UNNAMED}`,
+      `  auth: { user: "store", pass: "${UNNAMED}" },`,
+      `NEXT_PUBLIC_RAZORPAY_KEY_SECRET=${UNNAMED}`,
     ]) {
       write("deploy/settings.txt", `${line}\n`)
       git("add", "deploy/settings.txt")
@@ -107,6 +112,52 @@ test("a random value set as a secret, a token, a password or a key stops a commi
       assert.equal(status, 1, line)
       assert.match(said, /deploy\/settings\.txt:1 holds/, line)
       assert.ok(!said.includes(line.trim().slice(-12)), `the line is on the screen: ${line}`)
+    }
+  })
+})
+
+// Prettier puts a long value on a line of its own.
+test("a random value on the line after its name stops a commit", () => {
+  repository(({ git, write, commit, run }) => {
+    const line = `  "${UNNAMED}"`
+    for (const name of [
+      "const webhookSecret =",
+      "  smtpPass:",
+      "  process.env.PAYLOAD_SECRET ||",
+    ]) {
+      write("src/pay.ts", `${name}\n${line}\n`)
+      git("add", "src/pay.ts")
+      const { status, said } = run("--staged")
+      assert.equal(status, 1, name)
+      assert.match(said, /src\/pay\.ts:2 holds/, name)
+      assert.doesNotMatch(said, /src\/pay\.ts:1 holds/, name)
+    }
+    // The name was there before, and the commit changes the value alone.
+    commit("feat: pay", { "src/pay.ts": "one\n\nconst secret =\n  read()\n" })
+    write("src/pay.ts", `one\n\nconst secret =\n${line}\n`)
+    git("add", "src/pay.ts")
+    assert.match(run("--staged").said, /src\/pay\.ts:4 holds/)
+    // A line is held to the name right above it, and to no other line's value.
+    write("src/pay.ts", `one\n\nconst secret =\n  read()\nconst id =\n${line}\n`)
+    git("add", "src/pay.ts")
+    assert.equal(run("--staged").status, 0)
+  })
+})
+
+// The base64 of a lockfile's hash holds every letter, so it can hold a Turnstile key's shape by chance.
+test("a hash in the lockfile that reads like a Turnstile key passes, and the key itself doesn't", () => {
+  const key = KEYS["Cloudflare, Turnstile's"]
+  repository(({ git, write, run }) => {
+    for (const before of ["q7Rb2Lm", "q7Rb2L+", "q7Rb2L/"]) {
+      write("pnpm-lock.yaml", `    resolution: {integrity: sha512-${before}${key}XyZ==}\n`)
+      git("add", "-A")
+      const { status, said } = run("--staged")
+      assert.equal(status, 0, said)
+    }
+    for (const line of [`sitekey=${key}`, `<div data-sitekey='${key}'>`, key]) {
+      write("pnpm-lock.yaml", `${line}\n`)
+      git("add", "-A")
+      assert.equal(run("--staged").status, 1, line)
     }
   })
 })
@@ -131,6 +182,15 @@ test("a line that names a secret and holds none passes", () => {
       'const label = "Set a new password, of 8 characters or more"',
       `  resolution: {integrity: sha512-${UNNAMED}${UNNAMED}==}`,
       `      - uses: actions/checkout@${HEX}`,
+      "const siteSecret: string = process.env.SITE_SECRET",
+      "  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },",
+      "const secret =",
+      "  process.env.PAYLOAD_SECRET ||",
+      '  "a-secret-for-development"',
+      "NEXT_PUBLIC_RAZORPAY_KEY_SECRET=",
+      "S3_ACCESS_KEY_ID=",
+      "S3_SECRET_ACCESS_KEY=",
+      "S3_REGION=ap-south-1",
     ]
     write("src/settings.txt", `${lines.join("\n")}\n`)
     git("add", "src/settings.txt")
@@ -179,6 +239,41 @@ test("a subject is the message's first line, and only a merge may call itself on
       assert.match(said, /the subject must read/, words[0])
     })
   }
+})
+
+// `git commit -v` puts the whole diff into the message file, below a line of its own, and drops both.
+test("what git shows of the diff below its scissors line is no part of the message", () => {
+  repository(({ repo, git, write, commit, run }) => {
+    const held = `const id = "${KEYS.GitHub}"\n`
+    commit("feat: pay", { "src/pay.ts": held })
+    write(
+      ".git/hooks/commit-msg",
+      `#!/bin/sh\nexec "${process.execPath}" "${SCRIPT}" --message "$1"\n`
+    )
+    chmodSync(path.join(repo, ".git/hooks/commit-msg"), 0o755)
+    /** Commits with an editor that writes those words at the top of what git shows it. */
+    const commitWith = (words, ...settings) => {
+      write(".git/words", `${words}\n`)
+      write(".git/editor", '#!/bin/sh\ncat .git/words "$1" >.git/both && mv .git/both "$1"\n')
+      const env = { ...GIT_ENV, GIT_EDITOR: "sh .git/editor" }
+      const args = [...settings, "commit", "-q", "-v", "--allow-empty"]
+      return spawnSync("git", args, { cwd: repo, env, encoding: "utf8" })
+    }
+    write("src/pay.ts", "one\n")
+    git("add", "-A")
+    assert.match(git("diff", "--cached"), new RegExp(KEYS.GitHub))
+    const removed = commitWith("fix: read the key from the settings")
+    assert.equal(removed.status, 0, removed.stderr)
+    write("src/pay.ts", held)
+    git("add", "-A")
+    assert.equal(commitWith("feat: pay", "-c", "core.commentChar=;").status, 0)
+    // The message itself is read as before.
+    assert.equal(commitWith(`feat: pay\n\nWith ${KEYS.GitHub}`).status, 1)
+    assert.equal(commitWith("A wrong subject").status, 1)
+    // git commit -m keeps a line that starts with "#".
+    write("message", `feat: pay\n\n# With ${KEYS.GitHub}\n`)
+    assert.equal(run("--message", "message").status, 1)
+  })
 })
 
 // GitHub's runner obeys a line of the log that starts with "::", and "##[" anywhere in one.

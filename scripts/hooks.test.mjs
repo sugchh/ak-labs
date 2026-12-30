@@ -5,9 +5,12 @@ import {
   constants,
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -62,4 +65,123 @@ test("installing the packages switches the hooks on", (t) => {
   git("rm", "-q", "-r", "-f", "scripts")
   rmSync(path.join(clone, "scripts"), { recursive: true, force: true })
   assert.equal(commit("A branch from before the hooks"), 0)
+})
+
+/** A repository of its own with the hooks and their scripts, and the installer to run in it. */
+function repository(t, settings = {}) {
+  const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "hooks-install-")))
+  t.after(() => rmSync(repo, { recursive: true, force: true }))
+  for (const kept of [".githooks", "scripts"]) {
+    cpSync(path.join(ROOT, kept), path.join(repo, kept), { recursive: true })
+  }
+  const env = { ...GIT_ENV, ...settings }
+  const git = (...args) => spawnSync("git", args, { cwd: repo, env, encoding: "utf8" })
+  git("init", "-q", "-b", "main")
+  const install = () => {
+    const ran = spawnSync("sh", ["scripts/install-hooks.sh"], { cwd: repo, env, encoding: "utf8" })
+    return { status: ran.status, said: ran.stdout + ran.stderr }
+  }
+  const commit = (subject) => git("commit", "-q", "--allow-empty", "-m", subject)
+  return { repo, hooks: path.join(repo, ".git/hooks"), git, install, commit }
+}
+
+test("a hook that someone wrote themselves is kept under another name, and the install says so", (t) => {
+  const { repo, hooks, git, install, commit } = repository(t)
+  const theirs = "#!/bin/sh\necho theirs\n"
+  const mine = path.join(hooks, "pre-commit")
+  writeFileSync(mine, theirs, { mode: 0o755 })
+  const first = install()
+  assert.equal(first.status, 0, first.said)
+  assert.equal(readFileSync(`${mine}.kept`, "utf8"), theirs)
+  assert.match(first.said, /pre-commit\.kept/)
+  assert.equal(commit("A wrong subject").status, 1)
+
+  // A second one doesn't take the first one's place.
+  writeFileSync(mine, "#!/bin/sh\necho another\n")
+  assert.match(install().said, /pre-commit\.kept\.2/)
+  assert.equal(readFileSync(`${mine}.kept`, "utf8"), theirs)
+
+  // An older hook of the repo's own is in its history, so nothing is lost and nothing said.
+  git("add", "-A")
+  assert.equal(commit("chore: the hooks").status, 0)
+  assert.deepEqual(install(), { status: 0, said: "" })
+  writeFileSync(path.join(repo, ".githooks/pre-commit"), "#!/bin/sh\nexit 0\n")
+  assert.deepEqual(install(), { status: 0, said: "" })
+  assert.equal(readFileSync(mine, "utf8"), "#!/bin/sh\nexit 0\n")
+})
+
+test("a hook that is a link to someone's own file leaves that file as it was", (t) => {
+  const { repo, hooks, install } = repository(t)
+  const theirs = path.join(repo, "theirs.sh")
+  writeFileSync(theirs, "#!/bin/sh\necho theirs\n")
+  symlinkSync(theirs, path.join(hooks, "pre-push"))
+  assert.equal(install().status, 0)
+  assert.equal(readFileSync(theirs, "utf8"), "#!/bin/sh\necho theirs\n")
+})
+
+test("the hooks run where git reads them from another folder, and never from .githooks itself", (t) => {
+  const home = mkdtempSync(path.join(tmpdir(), "hooks-global-"))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const config = path.join(home, "gitconfig")
+  writeFileSync(config, `[core]\n\thooksPath = ${home}\n`)
+  const { hooks, git, install, commit } = repository(t, { GIT_CONFIG_GLOBAL: config })
+  const { status, said } = install()
+  assert.equal(status, 0, said)
+  assert.ok(said.includes(home), said)
+  assert.equal(commit("A wrong subject").status, 1)
+  assert.equal(git("config", "--get", "core.hooksPath").stdout.trim(), hooks)
+  assert.deepEqual(install(), { status: 0, said: "" })
+  // Another worktree has the same hooks.
+  assert.equal(commit("chore: start").status, 0)
+  const other = path.join(home, "other")
+  assert.equal(git("worktree", "add", "-q", other).status, 0)
+  cpSync(path.join(ROOT, "scripts"), path.join(other, "scripts"), { recursive: true })
+  assert.equal(git("-C", other, "commit", "--allow-empty", "-m", "A wrong subject").status, 1)
+})
+
+test("the install fails when git still reads its hooks from somewhere else", (t) => {
+  const { repo, install } = repository(t, {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "core.hooksPath",
+    GIT_CONFIG_VALUE_0: "/dev/null",
+  })
+  const { status, said } = install()
+  assert.equal(status, 1, repo)
+  assert.match(said, /\/dev\/null/)
+})
+
+// An app that no terminal started, as GitHub Desktop from the Dock, has the system's own PATH. On the
+// store owner's Mac node comes from fnm, which only a terminal puts on it.
+test("a commit from an app finds fnm's node, and says in plain words when there is none", (t) => {
+  const home = mkdtempSync(path.join(tmpdir(), "hooks-app-"))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const repo = path.join(home, "repo")
+  const bin = path.join(home, "bin")
+  for (const folder of [bin, path.join(repo, "scripts")]) mkdirSync(folder, { recursive: true })
+  cpSync(path.join(ROOT, "scripts/check-commits.mjs"), path.join(repo, "scripts/check-commits.mjs"))
+  const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim()
+  writeFileSync(path.join(bin, "git"), `#!/bin/sh\nexec "${real}" "$@"\n`, { mode: 0o755 })
+  const env = { ...GIT_ENV, PATH: bin, HOME: home }
+  const git = (...args) => spawnSync(real, args, { cwd: repo, env, encoding: "utf8" })
+  git("init", "-q", "-b", "main")
+  const commit = (subject) => git("commit", "-q", "--allow-empty", "-m", subject)
+
+  for (const hook of ["commit-msg", "pre-commit"]) {
+    const installed = path.join(repo, ".git/hooks", hook)
+    cpSync(path.join(ROOT, ".githooks", hook), installed)
+    const { status, stderr } = commit("feat: a change")
+    assert.equal(status, 1, hook)
+    assert.match(stderr, new RegExp(`^${hook}: .*Node\\.js`, "m"))
+    rmSync(installed)
+  }
+
+  const fnm = path.join(home, ".local/share/fnm/aliases/default/bin")
+  mkdirSync(fnm, { recursive: true })
+  symlinkSync(process.execPath, path.join(fnm, "node"))
+  for (const hook of ["commit-msg", "pre-commit"]) {
+    cpSync(path.join(ROOT, ".githooks", hook), path.join(repo, ".git/hooks", hook))
+  }
+  const taken = commit("feat: a change")
+  assert.equal(taken.status, 0, taken.stderr)
+  assert.match(commit("A wrong subject").stderr, /the subject must read/)
 })

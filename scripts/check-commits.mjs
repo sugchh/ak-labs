@@ -25,7 +25,7 @@ function wrongMessage(subject, message, mayMerge) {
   const form = `the subject must read "<type>: <short description>", with one of ${TYPES.join(", ")} (DEV-3)`
   return [
     ...(isRight ? [] : [form]),
-    ...(message.split("\n").some(holdsKey)
+    ...(message.split("\n").some((line, i, lines) => holdsKey(line, lines[i - 1]))
       ? ["the message holds what looks like a key (DEV-25)"]
       : []),
   ]
@@ -41,15 +41,19 @@ const KEY = new RegExp(
     "AIza[A-Za-z0-9_-]{35}|GOCSPX-[A-Za-z0-9_-]{20,}", // Google
     "gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{20,}", // GitHub
     "sntry[su]_[A-Za-z0-9+/=_]{20,}", // Sentry
-    "cf(k|ut|at|oat)_[A-Za-z0-9_-]{40,}|0x4[A-Za-z0-9_-]{28,}", // Cloudflare, and its Turnstile
+    "cf(k|ut|at|oat)_[A-Za-z0-9_-]{40,}|(?<![A-Za-z0-9+/])0x4[A-Za-z0-9_-]{28,}", // Cloudflare, and its Turnstile
   ].join("|")
 )
 
 // A key without such a shape: a long value, in quotes or on its own, set to a name that says secret,
-// or the value to fall back on where that name isn't set. It reads each name of a line, also one
-// that stands in the value before it.
+// or the value to fall back on where that name isn't set. A type may stand between the two, as in
+// `secret: string = "…"`, and so may a line's end when the value has quotes: without them, the line
+// after an empty setting is a setting of its own. It reads each name of a line, also one that stands
+// in the value before it.
 const SET_SECRET =
-  /(?<![\w-])(?=([\w-]{0,80}(?:secret|token|passw(?:or)?d|credential|api_?key|private_?key|access_?key|_KEY)\w{0,40})["'`]?\s*(?:=|:|\|\||\?\?)\s*(?:(["'`])([\w+/=.~-]{16,})\2|([\w+/=.~-]{16,})(?=[\s,;]|$)))/gi
+  /(?<![\w-])(?=([\w-]{0,80}(?:secret|token|pass|credential|api_?key|private_?key|access_?key|_KEY)\w{0,40})["'`]?(?:[?!]?:[\w.<>[\]| ]{1,80}(?==))?\s*(?:=|:|\|\||\?\?)(?:\s*(["'`])([\w+/=.~-]{16,})\2|[^\S\n]*([\w+/=.~-]{16,})(?=[\s,;]|$)))/dgi
+// What NEXT_PUBLIC_ names, every page shows, so it is no secret, unless its name says that it is one.
+const PUBLIC = /^NEXT_PUBLIC_(?!.*(secret|pass|private|credential))/i
 const BEARER = /\bBearer\s+([\w+/=.~-]{16,})/g
 // A password in an address, as in postgres://user:password@host. One on this machine, or on a
 // container beside it, whose name has no dot, opens nothing.
@@ -66,12 +70,16 @@ function isRandom(value) {
   })
 }
 
-/** Whether a line holds what looks like a key. What NEXT_PUBLIC_ names, every page shows. */
-function holdsKey(line) {
+/** Whether a line holds what looks like a key. Its name may stand at the end of the line above. */
+function holdsKey(line, above = "") {
   if (KEY.test(line) || ADDRESS.test(line)) return true
   if ([...line.matchAll(BEARER)].some(([, value]) => isRandom(value))) return true
-  return [...line.matchAll(SET_SECRET)].some(
-    ([, name, , quoted, bare]) => !name.startsWith("NEXT_PUBLIC_") && isRandom(quoted ?? bare)
+  const start = /[=:|?]\s*$/.test(above) ? `${above}\n` : ""
+  return [...`${start}${line}`.matchAll(SET_SECRET)].some(
+    ({ 1: name, 3: quoted, 4: bare, indices }) => {
+      const [from] = indices[3] ?? indices[4]
+      return from >= start.length && !PUBLIC.test(name) && isRandom(quoted ?? bare)
+    }
   )
 }
 
@@ -92,14 +100,16 @@ const PLAIN = [
   "--no-textconv",
   "--text",
 ]
+// The lines themselves, each with the line above it, which may name what the line sets.
+const LINES = [...PLAIN, "-U1", "--src-prefix=a/", "--dst-prefix=b/"]
 const git = (...args) =>
   execFileSync("git", ["-c", "core.quotePath=false", ...args], {
     encoding: "utf8",
     maxBuffer: 1 << 30,
   })
 
-/** Every line a diff adds, with its file and its number there. A hunk's own counts say where it
- * ends, so an added line that reads like a header is a line. */
+/** Every line a diff adds, with its file, its number there and the line above it. A hunk's own counts
+ * say where it ends, so an added line that reads like a header is a line. */
 function* addedLines(diff) {
   const lines = diff.split("\n")
   let file = ""
@@ -109,11 +119,16 @@ function* addedLines(diff) {
     const hunk = lines[i].match(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/)
     if (!hunk) continue
     let [removed, number, added] = [hunk[1] ?? 1, hunk[2], hunk[3] ?? 1].map(Number)
+    let above = ""
     while (removed > 0 || added > 0) {
       i += 1
-      if (lines[i][0] === "-") removed -= 1
-      if (lines[i][0] !== "+") continue
-      yield { file, number, text: lines[i].slice(1) }
+      const [mark, text] = [lines[i][0], lines[i].slice(1)]
+      // "\\ No newline at end of file" is git's own word.
+      if (mark === "\\") continue
+      if (mark !== "+") removed -= 1
+      if (mark === "-") continue
+      if (mark === "+") yield { file, number, text, above }
+      above = text
       number += 1
       added -= 1
     }
@@ -132,8 +147,8 @@ function wrongFiles(names, diff) {
       (name) =>
         `${shown(name)} is an environment file; its values stay in files that git ignores (DEV-4)`
     )
-  for (const { file, number, text } of addedLines(diff)) {
-    if (HOLDS_STAND_INS.test(file) || !holdsKey(text)) continue
+  for (const { file, number, text, above } of addedLines(diff)) {
+    if (HOLDS_STAND_INS.test(file) || !holdsKey(text, above)) continue
     wrong.push(
       `${shown(file)}:${number} holds what looks like a key; move its value into a file that git ignores (DEV-4)`
     )
@@ -142,8 +157,7 @@ function wrongFiles(names, diff) {
 }
 
 function readStaged() {
-  const change = ["diff", "--cached", ...PLAIN]
-  const diff = git(...change, "-U0", "--src-prefix=a/", "--dst-prefix=b/")
+  const diff = git("diff", "--cached", ...LINES)
   // The store's code handles passwords and tokens by name on most commits, so such a line is
   // pointed at for a look, and refuses nothing.
   const named = [...addedLines(diff)].filter(({ text }) =>
@@ -155,12 +169,17 @@ function readStaged() {
       "added line(s) name a password, secret, api_key or token; check that none holds one"
     console.error([`pre-commit: ${named.length} ${what}:`, ...places].join("\n"))
   }
-  return wrongFiles(git(...change, "--name-only", "-z"), diff).map((line) => `pre-commit: ${line}`)
+  const names = git("diff", "--cached", ...PLAIN, "--name-only", "-z")
+  return wrongFiles(names, diff).map((line) => `pre-commit: ${line}`)
 }
 
+// Below this line `git commit -v` shows the diff, and git keeps neither. It starts with the character
+// that git's settings give a comment.
+const SCISSORS = /^\S+ -{24} >8 -{24}$/m
+
 function readMessage(file) {
-  const message = readFileSync(file, "utf8")
   // As git hands it over, an editor's comments and all.
+  const [message] = readFileSync(file, "utf8").split(SCISSORS)
   const subject = message.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#"))
   return wrongMessage(subject ?? "", message, true).map((line) => `commit-msg: ${line}`)
 }
@@ -181,9 +200,10 @@ function readRange(base, head) {
     if (merged > 2)
       found.push("it merges more than two branches, and git can't show what it changes")
     // A merge is read for what it changes beside the merge that git would make.
-    const show = ["show", "--format=", "--diff-merges=remerge", ...PLAIN]
-    const diff = git(...show, "-U0", "--src-prefix=a/", "--dst-prefix=b/", commit, "--")
-    const files = wrongFiles(git(...show, "--name-only", "-z", commit, "--"), diff)
+    const show = ["show", "--format=", "--diff-merges=remerge"]
+    const diff = git(...show, ...LINES, commit, "--")
+    const names = git(...show, ...PLAIN, "--name-only", "-z", commit, "--")
+    const files = wrongFiles(names, diff)
     return [...found, ...files].map((line) => `check-commits: ${commit.slice(0, 10)}: ${line}`)
   })
   if (wrong.length === 0)
