@@ -14,6 +14,10 @@ _Avoid_: SKU, article
 The products a shopper has chosen and not yet paid for. Shoppers read "bag"; the code and the admin panel say "cart".
 _Avoid_: Basket (a basket is something the store sells)
 
+**Wishlist**:
+The products a shopper has saved to look at again. It holds none of them: anyone can still buy one.
+_Avoid_: Saved list, favourites
+
 **Category**:
 One of the four broad kinds of product: Textiles, Home and living, Art, and Jewellery.
 _Avoid_: Using it for a craft or an item type
@@ -34,6 +38,10 @@ _Avoid_: Place, origin, region
 The products of one craft that arrived at the store on the same day, such as the Kantha unpacked on 21 December.
 _Avoid_: Collection, drop, release
 
+**Article**:
+One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
+_Avoid_: Post, entry
+
 ### Buying
 
 **Payment attempt**:
@@ -51,6 +59,10 @@ _Avoid_: Order ID
 **Order link**:
 The link in every order email that opens that order and its invoice without signing in, for 7 days.
 _Avoid_: Magic link, guest link, tracking link
+
+**Review**:
+What a buyer says of a product that reached them: one of five answers, with or without words and photographs. It shows once the store owner approves it.
+_Avoid_: Rating, testimonial, comment, stars
 
 **Dispute**:
 An online payment that the shopper asks their bank to give back, or that the bank takes for a fraud. It holds the order until it is won or closed.

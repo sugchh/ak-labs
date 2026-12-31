@@ -4,8 +4,8 @@
 - **FIN-2** Cloudflare's visitor count never runs on the checkout, order, account or sign-in pages, and is off in development.
 - **FIN-3** Nothing of the template's storefront is left: its pages, blocks, components, form builder, carousel, dark mode and unused packages. Its settings go too: `tailwind.config.mjs`, since the styles live in the CSS as in the old store, the `stripe-webhooks` command and the template's description in `package.json`, and each name in `.env.example` that the store doesn't read.
 - **FIN-4** Nothing in the source or in `package.json` uses Radix.
-- **FIN-5** Every page is compared with the current store at 390 px and 1,440 px wide, with screenshots. Each difference is one this spec asks for.
-- **FIN-6** Every fix in [fixes.md](fixes.md) has a test, or a written check where a test can't show it.
+- **FIN-5** Every page is compared with its drawings on the canvas one last time (DSN-5), and the store owner has seen each difference that is left. What a page does is compared with the current store, and each difference is one this spec asks for.
+- **FIN-6** Every fix in [fixes.md](fixes.md) and every gap in [interface.md](interface.md) has a test, or a written check where a test can't show it.
 - **FIN-7** The store passes what the old one already did well, listed in the [spec's first page](README.md).
 - **FIN-8** `AGENTS.md` holds the lasting rules, with what was there before kept. The README describes this store.
 

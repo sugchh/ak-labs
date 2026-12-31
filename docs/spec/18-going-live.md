@@ -37,7 +37,7 @@ The old store's code and guide for a live server, from `deploy/`, `deploy/host/`
 - **LIV-13** The store answers at a private address that only the store owner can open. Search engines and strangers get nothing. Razorpay's and Shiprocket's signed messages still arrive.
 - **LIV-14** Its first start fills in the crafts, item types, categories, written pages, links and home page, with no product and no customer. It only ever adds, and does nothing where these are already there. The sample seed refuses to run here.
 - **LIV-15** Ordering starts paused.
-- **LIV-16** The admin panel lists what still stands in the way of opening, such as business details, holidays, a product for sale, and the points in the [spec's first page](README.md) that need the store owner or the accountant.
+- **LIV-16** The admin panel lists what still stands in the way of opening, such as business details, a confirmed address for order alerts (ORD-43), holidays, a product for sale, and the points in the [spec's first page](README.md) that need the store owner or the accountant.
 - **LIV-17** The store owner enters the real products here. They stay when the store goes live.
 - **LIV-18** The store owner places one small real order online and one for cash. One is shipped with the real courier, and one is cancelled and refunded. The money, the invoice, the credit note and the emails are checked.
 - **LIV-19** The backups are proven on this server: a product is deleted, and a copy of the minute before holds it (BAK-27).

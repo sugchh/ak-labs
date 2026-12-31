@@ -10,16 +10,16 @@
 
 ## The PIN code field
 
-- **DEL-1** The field keeps only digits as they are typed or pasted, with no length limit on what is pasted. "700 029" works, on the product's page, at the checkout and on saved addresses. The code is looked up at the sixth digit. Fixes: G25.
+- **DEL-1** The field keeps only digits as they are typed or pasted, with no length limit on what is pasted. "700 029" works, on the product's page, at the checkout and on saved addresses. The code is looked up at the sixth digit. On a product's page the words "Your PIN code" always stand over the field. Fixes: G25. Interface gap 11.
 - **DEL-2** A code that starts with 0 is told "An Indian PIN code doesn't start with 0." Fixes: G25.
-- **DEL-3** A code that doesn't exist is told "We can't find 999999. Check the PIN code." A real one that the courier doesn't serve is told "We can't deliver to 790104 yet", with a WhatsApp link, because India Post may reach it. Fixes: G79, G78.
+- **DEL-3** A code that doesn't exist is told "We can't find 999999. Check the PIN code." A real one that the courier doesn't serve is told "We can't deliver to 790104 yet", with a WhatsApp link, because India Post may reach it. The form of a saved address says the same, and still saves it. Fixes: G79, G78. Interface gap 2.
 - **DEL-4** A check that got no answer keeps the page as it is and says so under the field, with "Try again". It asks again by itself when the browser is back online. It never replaces the checkout or the product's page with an error page. Fixes: G72, G131.
 
 ## City and state
 
 - **DEL-5** The state is filled in from the PIN code. The district shows as a hint under the city field, such as "Kamrup district", and the shopper types the city. The field is called "City". Fixes: G70.
 - **DEL-6** The line under the fields names only what was filled in. Fixes: G71.
-- **DEL-7** The store keeps a short table that corrects the courier's known mistakes: Kargil is in Ladakh, Mahe and Yanam are in Puducherry, and old city names give way to today's. The shopper can still change the state. Fixes: G88.
+- **DEL-7** The store keeps a short table that corrects the courier's known mistakes: Kargil is in Ladakh, Mahe and Yanam are in Puducherry, and old city names give way to today's. The shopper can still change the state, to one that the PIN code allows (CHK-6). Fixes: G88.
 - **DEL-8** The fake Shiprocket answers as the real one does, with districts and with the PIN codes it refuses. Fixes: G70.
 
 ## Dates
@@ -31,7 +31,7 @@
 ## Pausing
 
 - **DEL-12** The reopening day is a date field. A day that doesn't exist or has passed is refused, and the store isn't paused by that press. Fixes: G81.
-- **DEL-13** One sentence says the pause everywhere, an open checkout included. Fixes: G86.
+- **DEL-13** One sentence says the pause everywhere, an open checkout included. It takes the announcement bar's place at the same height, so no page moves. Fixes: G86. Interface gap 254.
 
 ## Also open in the old store
 
