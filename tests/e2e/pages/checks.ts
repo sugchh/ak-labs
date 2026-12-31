@@ -138,12 +138,15 @@ export async function openAbout(page: Page) {
   await expect(account).toBeVisible()
 }
 
-/** Opens the menu of the store's own frame, and gives it once it has slid in. Its code comes at the press. */
+/**
+ * Opens the menu of the store's own frame, and gives it once it has slid in and takes a press: for 0.4 s after
+ * something opens, a press does nothing (FRM-66). Its code comes at the press.
+ */
 export async function openMenu(page: Page) {
   await page.getByRole("banner").getByRole("button", { name: "Open menu" }).click()
   const menu = page.getByRole("dialog", { name: "Menu" })
   await expect(menu).toBeVisible()
-  await waitForStillPage(page)
+  await Promise.all([waitForStillPage(page), page.waitForTimeout(400)])
   return menu
 }
 
@@ -238,3 +241,32 @@ export async function storeFaultsOf(page: Page): Promise<Fault[]> {
   }
   return faults.filter(({ where }) => where.length > 0)
 }
+
+/**
+ * Notes what a screen reader says by itself from now on: each change of a live region that is on the page,
+ * one of Next.js's own in a shadow root included.
+ */
+export async function listen(page: Page) {
+  await page.addInitScript(() => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    const LIVE = "[aria-live]:not([aria-live=off]), [role=alert], [role=status]"
+    const follow = (root: Node) => {
+      const observer = new MutationObserver((changes) => {
+        for (const { target, addedNodes } of changes) {
+          for (const node of addedNodes)
+            if (node instanceof Element && node.shadowRoot) follow(node.shadowRoot)
+          const element = target instanceof Element ? target : target.parentElement
+          const region = element?.closest(LIVE)
+          const words = region?.checkVisibility() && region.textContent?.trim()
+          if (words && heard.at(-1) !== words) heard.push(words)
+        }
+      })
+      observer.observe(root, { subtree: true, childList: true, characterData: true })
+    }
+    follow(document)
+  })
+}
+/** What it has said since, in order. */
+export const heard = (page: Page) =>
+  page.evaluate(() => (window as unknown as { heard: string[] }).heard)
