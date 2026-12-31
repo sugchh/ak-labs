@@ -512,6 +512,29 @@ test.describe("a phone's own screen", () => {
 })
 
 test.describe("the account's mark", () => {
+  // The browser asks as the page starts to load, and the header's script takes that answer.
+  for (const who of ["a visitor", "a signed-in shopper"] as const) {
+    test(`needs one question to the store, asked before the page's scripts run, for ${who}`, async ({
+      page,
+      shopper,
+    }) => {
+      if (who === "a signed-in shopper") await signIn(page, shopper)
+      const asked: string[] = []
+      page.on("request", (request) => {
+        if (request.url().includes("/api/users/me")) asked.push(request.resourceType())
+      })
+      await page.route("**/*.js", async (route) => {
+        await expect.poll(() => asked).toHaveLength(1)
+        await route.continue()
+      })
+      await openAbout(page)
+      const name = who === "a visitor" ? "Sign in" : "Account"
+      await expect(header(page).getByRole("link", { name })).toBeVisible()
+      await page.waitForLoadState("networkidle")
+      expect(asked).toHaveLength(1)
+    })
+  }
+
   // FRM-26: the seed's shoppers have no name, so the store marks theirs with a tick.
   test("is a tick at the icon's shoulder that leaves the head in view, in the header and in the menu", async ({
     page,
