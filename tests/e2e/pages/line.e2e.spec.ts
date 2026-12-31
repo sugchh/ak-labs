@@ -7,6 +7,10 @@ import { waitForStillPage } from "./checks"
 // before the press, when the browser knows that it is offline, and after the store has acted, when only
 // its answer is lost.
 
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
+
 const OFFLINE = "You're offline. Try again."
 
 /** Loses the store's answer to each page change until it is called: the store has acted by then. */

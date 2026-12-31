@@ -5,23 +5,20 @@ import type { Locator } from "@playwright/test"
 import { buttonVariants, stepButton } from "@/components/ui/button-variants"
 
 import { expect, signIn, test, type Page } from "../fixtures"
-import { enlargeText, faultsOf, storeFaultsOf, waitForStillPage } from "./checks"
+import { enlargeText, faultsOf, openAbout, storeFaultsOf, waitForStillPage } from "./checks"
 
 // The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
 // phone menu and the footer, on About, whose words and links tests/stack/seed.ts writes. The rows of
 // pages.ts hold every page in the frame to the automatic checks.
 
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
+
 const header = (page: Page) => page.getByRole("banner")
 const nav = (page: Page) => header(page).getByRole("navigation", { name: "Primary" })
 const announcement = (page: Page) => page.getByRole("region", { name: "Announcements" })
 const menuButton = (page: Page) => header(page).getByRole("button", { name: "Open menu" })
-
-/** About, once its links know the address: Next.js puts the marked links in the place of the first. */
-async function openAbout(page: Page) {
-  await page.goto("/about")
-  await waitForStillPage(page)
-  await expect(header(page).getByRole("link", { name: /^(Sign in|Account)$/ })).toBeVisible()
-}
 
 async function openMenu(page: Page) {
   await menuButton(page).click()

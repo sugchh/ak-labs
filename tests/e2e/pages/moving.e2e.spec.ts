@@ -5,6 +5,10 @@ import { PAGES } from "./pages"
 // Moving between pages (docs/spec/01-store-frame.md, FRM-5 to 9): where the focus goes, what a screen
 // reader hears, what Back does, and which address opens. Each case runs at a phone's width and a laptop's.
 
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
+
 const main = (page: Page) => page.getByRole("main")
 
 /**

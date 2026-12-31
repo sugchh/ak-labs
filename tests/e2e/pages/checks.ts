@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 
 // The automatic checks of every page (DEV-11 and DEV-29): axe with the WCAG 2.2 AA rules, no sideways
 // scroll, and forced colours. A fault carries the id of its rule and where it was found. One outside the
@@ -54,7 +54,7 @@ async function axeFaults(page: Page): Promise<Fault[]> {
   return (await Promise.all(found)).flat()
 }
 
-async function overflowFaults(page: Page): Promise<Fault[]> {
+export async function overflowFaults(page: Page): Promise<Fault[]> {
   const { over, widest } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const past = [...document.body.querySelectorAll("*")].filter(
@@ -123,6 +123,14 @@ export async function faultsOf(page: Page): Promise<Fault[]> {
 
 // What a page in the store's own frame keeps to besides (docs/spec/01-store-frame.md, "Fitting every
 // screen"). pages.ts holds each such page to them at both widths, and frame.e2e.spec.ts at six.
+
+/** Opens About, once its links know the address: Next.js puts the marked links in the place of the first. */
+export async function openAbout(page: Page) {
+  await page.goto("/about")
+  await waitForStillPage(page)
+  const account = page.getByRole("banner").getByRole("link", { name: /^(Sign in|Account)$/ })
+  await expect(account).toBeVisible()
+}
 
 /** Enlarges the text, as a browser's own setting for its size does. */
 export async function enlargeText(page: Page, percent: number) {
