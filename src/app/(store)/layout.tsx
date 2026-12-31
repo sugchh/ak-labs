@@ -1,0 +1,53 @@
+import type { Metadata, Viewport } from "next"
+import { draftMode } from "next/headers"
+import type { ReactNode } from "react"
+
+import { chalk, ui } from "./fonts"
+import "./theme.css"
+
+import { AnnouncementBar } from "@/components/layout/announcement-bar"
+import { SiteFooter } from "@/components/layout/site-footer"
+import { SiteHeader } from "@/components/layout/site-header"
+import { SkipLink } from "@/components/layout/skip-link"
+import { LivePreviewListener } from "@/components/LivePreviewListener"
+import { readFrame } from "@/lib/data/frame"
+import { getServerSideURL } from "@/utilities/getURL"
+
+// The footer names the year, so each page is drawn again after a day at the latest. A change in the admin
+// panel draws it sooner (hooks/redrawFrame.ts).
+export const revalidate = 86400
+
+export const metadata: Metadata = {
+  // A page names its canonical as a path, and Next.js writes it on the site's own origin.
+  metadataBase: new URL(getServerSideURL()),
+  title: { default: "ArtisanKatha", template: "%s | ArtisanKatha" },
+  description:
+    "Indian craft pieces, each listed with its craft, its place and what you'll receive.",
+  // An iPhone makes a phone link of any number that looks like one, an order's too.
+  formatDetection: { telephone: false },
+}
+
+// The page reaches the screen's edges, so an iPhone tells it how much room its home indicator takes.
+export const viewport: Viewport = { viewportFit: "cover" }
+
+export default async function StoreLayout({ children }: { children: ReactNode }) {
+  const [frame, { isEnabled: isDraft }] = await Promise.all([readFrame(), draftMode()])
+  return (
+    <html lang="en-IN" className={`${ui.variable} ${chalk.variable}`}>
+      {/* The bar, the header and the footer read from here which page is shown: the checkout, an
+          error page, or one that covers a phone's screen (lib/layout.ts). */}
+      <body className="group/page">
+        <SkipLink />
+        {/* It reads the page again as a draft saves itself, and only the admin panel opens a draft. */}
+        {isDraft && <LivePreviewListener />}
+        <AnnouncementBar sentences={frame.announcement} />
+        <SiteHeader frame={frame} />
+        {/* The skip link's target. A screen magnifier follows focus, so the landmark takes it. */}
+        <main id="content" tabIndex={-1} className="min-h-svh">
+          {children}
+        </main>
+        <SiteFooter frame={frame} />
+      </body>
+    </html>
+  )
+}

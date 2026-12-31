@@ -1,6 +1,20 @@
-import type { Field } from "payload"
+import type { CollectionSlug, Field, TextFieldSingleValidation } from "payload"
 
+import { text } from "payload/shared"
+
+import { safeAddress } from "@/lib/address"
 import { deepMerge } from "@/utilities/deepMerge"
+
+/** Refuses an address typed by hand that is no link: a page would drop it. */
+export const validateAddress: TextFieldSingleValidation = (value, options) => {
+  // A check of a field's own takes the place of Payload's, which asks for a value where one is required.
+  const filled = text(value, options)
+  if (filled !== true || !value) return filled
+  return (
+    safeAddress(value) !== null ||
+    "Type a path of this store, such as /shop, or an address that starts with https://, http://, mailto: or tel:."
+  )
+}
 
 export type LinkAppearances = "default" | "outline"
 
@@ -15,13 +29,22 @@ export const appearanceOptions: Record<LinkAppearances, { label: string; value: 
   },
 }
 
+const PAGES: CollectionSlug[] = ["pages"]
+
 type LinkType = (options?: {
   appearances?: LinkAppearances[] | false
   disableLabel?: boolean
   overrides?: Record<string, unknown>
+  /** What it can lead to beside an address typed by hand. */
+  relationTo?: CollectionSlug[]
 }) => Field
 
-export const link: LinkType = ({ appearances, disableLabel = false, overrides = {} } = {}) => {
+export const link: LinkType = ({
+  appearances,
+  disableLabel = false,
+  overrides = {},
+  relationTo = PAGES,
+} = {}) => {
   const linkResult: Field = {
     name: "link",
     type: "group",
@@ -76,7 +99,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, overrides = 
       },
       label: "Document to link to",
       maxDepth: 1,
-      relationTo: ["pages"],
+      relationTo,
       required: true,
     },
     {
@@ -87,6 +110,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, overrides = 
       },
       label: "Custom URL",
       required: true,
+      validate: validateAddress,
     },
   ]
 

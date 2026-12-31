@@ -70,6 +70,17 @@ test("Next.js finds a file by its name, in src/app/ alone", (t) => {
   assert.deepEqual([status, said], [1, [fileFault("src/parts/layout.tsx")]])
 })
 
+// Next.js puts the words of the one beside the other (its docs, "opengraph-image and twitter-image").
+test("Next.js finds the words of a page's card by their name too, and of no other picture", (t) => {
+  const own = { [PAGE]: "", "src/app/opengraph-image.jpg": "" }
+  assert.equal(check(t, { ...own, "src/app/opengraph-image.alt.txt": "" }).status, 0)
+  assert.equal(check(t, { ...own, "src/app/shop/twitter-image.alt.txt": "" }).status, 0)
+  for (const file of ["src/app/icon.alt.txt", "src/parts/opengraph-image.alt.txt"]) {
+    const { status, said } = check(t, { ...own, [file]: "" })
+    assert.deepEqual([status, said], [1, [fileFault(file)]])
+  }
+})
+
 test("a file that nothing reaches fails, and so does one that only such a file uses", (t) => {
   const { status, said } = check(t, {
     [PAGE]: `// import "@/parts/Old"

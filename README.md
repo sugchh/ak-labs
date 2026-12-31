@@ -110,6 +110,10 @@ See the [Globals](https://payloadcms.com/docs/configuration/globals) docs for de
 
   Same as above but for the footer of your site.
 
+- `Business`
+
+  The seller's details that the store's pages repeat, such as the names and the GSTIN in the footer.
+
 ## Access control
 
 Basic access control is setup to limit access to various content based based on publishing status.

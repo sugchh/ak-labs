@@ -11,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@/components/ui/template-sheet"
 import { useAuth } from "@/providers/Auth"
 import { MenuIcon } from "lucide-react"
 import Link from "next/link"

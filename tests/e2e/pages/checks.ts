@@ -120,3 +120,88 @@ export async function faultsOf(page: Page): Promise<Fault[]> {
     ...(await forcedColourFaults(page)),
   ]
 }
+
+// What a page in the store's own frame keeps to besides (docs/spec/01-store-frame.md, "Fitting every
+// screen"). pages.ts holds each such page to them at both widths, and frame.e2e.spec.ts at six.
+
+/** Enlarges the text, as a browser's own setting for its size does. */
+export async function enlargeText(page: Page, percent: number) {
+  await waitForStillPage(page)
+  await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` })
+  await page.evaluate(() => document.fonts.ready)
+}
+
+/** Everything that a shopper presses and that is less than 44 px tall or wide (FRM-20). */
+const shortTargets = (page: Page) =>
+  page.evaluate(() => {
+    const controls = document.querySelectorAll("a[href], button, input, select, textarea, summary")
+    return [...controls].flatMap((control) => {
+      // A link in a line of text has a box on each line that it takes.
+      const boxes = [...control.getClientRects()]
+      // The skip link is one pixel wide until the keyboard reaches it.
+      const isShown =
+        control.checkVisibility({ visibilityProperty: true }) &&
+        boxes.some(({ width }) => width > 1)
+      const [height, width] = (["height", "width"] as const).map((side) =>
+        Math.max(...boxes.map((box) => box[side]))
+      )
+      const isShort = height! < 43.9 || (width! < 43.9 && !control.closest("p, li p"))
+      return isShown && isShort ? [`${width} x ${height}: ${control.outerHTML}`] : []
+    })
+  })
+
+/** Every word, price or count that stands on two lines (FRM-17). A line may end after a hyphen. */
+const brokenWords = (page: Page) =>
+  page.evaluate(() => {
+    const broken: string[] = []
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = texts.nextNode() as Text | null; node; node = texts.nextNode() as Text | null) {
+      if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue
+      for (const { 0: word, index } of node.data.matchAll(/[^\s\u2010-]+/g)) {
+        const range = document.createRange()
+        range.setStart(node, index)
+        range.setEnd(node, index + word.length)
+        const lines = new Set([...range.getClientRects()].map(({ bottom }) => Math.round(bottom)))
+        if (lines.size > 1) broken.push(word)
+      }
+    }
+    return broken
+  })
+
+/** Every line of text that runs out of the filled or edged box around it. */
+const escapedLines = (page: Page) =>
+  page.evaluate(() => {
+    const escaped: string[] = []
+    for (const box of document.querySelectorAll<HTMLElement>("main *, footer *, header *")) {
+      const style = getComputedStyle(box)
+      const isDrawn =
+        style.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(style.borderLeftWidth) > 0
+      const { left, right, width } = box.getBoundingClientRect()
+      if (!isDrawn || style.overflowX !== "visible" || style.display === "inline" || !width)
+        continue
+      const range = document.createRange()
+      range.selectNodeContents(box)
+      const isOut = [...range.getClientRects()].some(
+        (line) => line.right > right + 0.5 || line.left < left - 0.5
+      )
+      if (isOut) escaped.push(box.outerHTML)
+    }
+    return escaped
+  })
+
+/** Every fault of the store's own rules on the page, as it stands and with its text at 200%. */
+export async function storeFaultsOf(page: Page): Promise<Fault[]> {
+  await waitForStillPage(page)
+  const faults = [{ rule: "short-target", where: await shortTargets(page) }]
+  for (const percent of [100, 200]) {
+    if (percent > 100) await enlargeText(page, percent)
+    faults.push(
+      { rule: `broken-word at ${percent}%`, where: await brokenWords(page) },
+      { rule: `escaped-line at ${percent}%`, where: await escapedLines(page) }
+    )
+    for (const fault of await overflowFaults(page)) {
+      faults.push({ rule: `${fault.rule} at ${percent}%`, where: fault.where })
+    }
+  }
+  return faults.filter(({ where }) => where.length > 0)
+}

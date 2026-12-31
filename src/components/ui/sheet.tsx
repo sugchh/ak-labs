@@ -1,32 +1,43 @@
 "use client"
+// A drawer that opens over the page, keeps the focus inside it and closes on Escape: Base UI's
+// Dialog does all three, so this module runs in the browser.
 
-import * as React from "react"
-import * as SheetPrimitive from "@radix-ui/react-dialog"
-import { XIcon } from "lucide-react"
+import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 
-import { cn } from "@/utilities/cn"
+import { cn } from "@/lib/utils"
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+// shadcn's Sheet as `npx shadcn add sheet` writes it, rewired by DESIGN.md's "Sheets and drawers":
+// - Cotton over a kajal scrim at 42 percent, with no shadow and no blur. The scrim does the lifting.
+// - Three sides, each rounding only its open side. The right, for the bag drawer from 768 px: the
+//   screen's height and at most 27.5rem wide, its open corners at 16 px. The left, for the menu:
+//   five sixths of a phone's screen with its open corners at 24 px, then at most 25rem from 768 px
+//   with 16 px corners. The bottom, for Sort's and the filters' sheets and the bag below 768 px:
+//   the screen's width and at most 85 % of its height, its two top corners at 24 px, with a 40 by
+//   5 px jute grabber 8 px from the top. The grabber is a cue, not a control, so a screen reader
+//   skips it. Tests find it by its data-slot.
+// - It slides in from its edge, easing out: the menu over 280 ms on a phone and 240 ms from 768 px,
+//   the bag drawer and the bottom sheet over 240 ms. It leaves over 200 ms, easing in. The scrim
+//   fades over 200 ms.
+//   With reduced motion it fades in place.
+// - The page reaches under a phone's camera and its home indicator, so a sheet at the screen's edge keeps
+//   what it holds clear of them. A bottom sheet's own last row does so.
+// - The kit's trigger, header, footer, description and floating Close are left out. The menu's
+//   button is a plain button in every page's first load, and the menu draws its own top row.
+/** A drawer from the right or the left, or a sheet from the bottom, over a kajal scrim. */
+function Sheet(props: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
-function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+function SheetClose(props: SheetPrimitive.Close.Props) {
+  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
-function SheetPortal({ ...props }: React.ComponentProps<typeof SheetPrimitive.Portal>) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
-}
-
-function SheetOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   return (
-    <SheetPrimitive.Overlay
+    <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/80",
+        "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:ease-in data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -34,74 +45,56 @@ function SheetOverlay({
   )
 }
 
+// Each side's place, size, corners and slide. The classes they share are in SheetContent.
+const SIDES = {
+  right:
+    "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-md data-open:duration-240 data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+  left: "inset-y-0 left-0 h-full pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-open:duration-280 data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu md:rounded-r-md md:data-open:duration-240 motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+  bottom:
+    "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg data-open:duration-240 data-starting-style:translate-y-full data-ending-style:translate-y-full motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-ending-style:translate-y-0",
+} as const
+
+/** The drawer from the right or the left edge, or the sheet from the bottom, over its scrim. */
 function SheetContent({
+  side = "left",
   className,
   children,
-  side = "right",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: "top" | "right" | "bottom" | "left"
-}) {
+}: SheetPrimitive.Popup.Props & { side?: keyof typeof SIDES }) {
   return (
-    <SheetPortal>
+    <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetOverlay />
-      <SheetPrimitive.Content
+      <SheetPrimitive.Popup
         data-slot="sheet-content"
+        data-side={side}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
-          side === "right" &&
-            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
-          side === "left" &&
-            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
-          side === "top" &&
-            "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b",
-          side === "bottom" &&
-            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t",
+          "fixed z-50 flex flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,opacity] duration-200 ease-in data-open:ease-out motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+          SIDES[side],
           className
         )}
         {...props}
       >
+        {side === "bottom" ? (
+          <div
+            data-slot="sheet-grabber"
+            aria-hidden="true"
+            className="mx-auto mt-2 h-1.25 w-10 shrink-0 rounded-pill bg-jute"
+          />
+        ) : null}
         {children}
-        <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-          <XIcon className="size-4" />
-          <span className="sr-only">Close</span>
-        </SheetPrimitive.Close>
-      </SheetPrimitive.Content>
-    </SheetPortal>
+      </SheetPrimitive.Popup>
+    </SheetPrimitive.Portal>
   )
 }
 
-function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-4", className)}
-      {...props}
-    />
-  )
-}
-
-function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {
+function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("text-foreground font-semibold", className)}
+      className={cn("text-h3 text-kajal", className)}
       {...props}
     />
   )
 }
 
-function SheetDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Description>) {
-  return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
-      className={cn("text-muted-foreground text-sm", className)}
-      {...props}
-    />
-  )
-}
-
-export { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription }
+export { Sheet, SheetClose, SheetContent, SheetTitle }

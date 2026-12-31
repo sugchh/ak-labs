@@ -14,7 +14,7 @@ const CODE = /\.[cm]?[jt]sx?$/
 const STYLE = /\.s?css$/
 /** The names that Next.js looks for in src/app/. */
 const NEXT =
-  /^src\/app\/(.+\/)?((page|layout|template|loading|error|global-error|not-found|default|route)\.[jt]sx?|(robots|sitemap|manifest|favicon|icon|apple-icon|opengraph-image|twitter-image)\.\w+)$/
+  /^src\/app\/(.+\/)?((page|layout|template|loading|error|global-error|not-found|default|route)\.[jt]sx?|(robots|sitemap|manifest|favicon|icon|apple-icon|opengraph-image|twitter-image)\.\w+|(opengraph|twitter)-image\.alt\.txt)$/
 const TEST = /\.test\.[cm]?[jt]sx?$/
 
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })

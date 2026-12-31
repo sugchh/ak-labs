@@ -1,4 +1,4 @@
-import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, File } from "payload"
+import type { CollectionSlug, Payload, PayloadRequest, File } from "payload"
 
 import { contactFormData } from "./contact-form"
 import { contactPageData } from "./contact-page"
@@ -9,6 +9,8 @@ import { imageHatData } from "./image-hat"
 import { imageTshirtBlackData } from "./image-tshirt-black"
 import { imageTshirtWhiteData } from "./image-tshirt-white"
 import { imageHero1Data } from "./image-hero-1"
+import { FOOTER_START } from "@/globals/Footer"
+import { HEADER_START } from "@/globals/Header"
 import { Address, Transaction, VariantOption } from "@/payload-types"
 
 const collections: CollectionSlug[] = [
@@ -40,8 +42,6 @@ const colorVariantOptions = [
   { label: "Black", value: "black" },
   { label: "White", value: "white" },
 ]
-
-const globals: GlobalSlug[] = ["header", "footer"]
 
 const baseAddressUSData: Transaction["billingAddress"] = {
   title: "Dr.",
@@ -88,20 +88,19 @@ export const seed = async ({
   payload.logger.info(`— Clearing collections and globals...`)
 
   // clear the database
-  await Promise.all(
-    globals.map((global) =>
-      payload.updateGlobal({
-        slug: global,
-        data: {
-          navItems: [],
-        },
-        depth: 0,
-        context: {
-          disableRevalidate: true,
-        },
-      })
-    )
-  )
+  const emptied = { depth: 0, context: { disableRevalidate: true } }
+  await Promise.all([
+    payload.updateGlobal({
+      slug: "header",
+      data: { navItems: [], links: [], menuLinks: [], helpLinks: [] },
+      ...emptied,
+    }),
+    payload.updateGlobal({
+      slug: "footer",
+      data: { navItems: [], columns: [], legalLinks: [] },
+      ...emptied,
+    }),
+  ])
 
   for (const collection of collections) {
     await payload.db.deleteMany({ collection, req, where: {} })
@@ -485,6 +484,7 @@ export const seed = async ({
     payload.updateGlobal({
       slug: "header",
       data: {
+        ...HEADER_START,
         navItems: [
           {
             link: {
@@ -513,6 +513,7 @@ export const seed = async ({
     payload.updateGlobal({
       slug: "footer",
       data: {
+        ...FOOTER_START,
         navItems: [
           {
             link: {

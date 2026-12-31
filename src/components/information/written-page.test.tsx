@@ -1,0 +1,165 @@
+import type { ComponentProps } from "react"
+import type { UrlObject } from "node:url"
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+
+import { STORE_BLOCKS } from "@/blocks/storeBlocks"
+import type { Media, Page } from "@/payload-types"
+
+import { WrittenPage } from "./written-page"
+
+// A page that the store owner writes in the admin panel, in the store's design. The browser tests read
+// one whole; here is what each part of it becomes, whatever the owner puts in.
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    prefetch: _,
+    children,
+    ...rest
+  }: Omit<ComponentProps<"a">, "href"> & { href: UrlObject | string; prefetch?: boolean }) => (
+    <a href={typeof href === "string" ? href : (href.pathname ?? "")} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+type Part = Record<string, unknown>
+const say = (text: string, format = 0): Part => ({ type: "text", text, format, version: 1 })
+const part = (type: string, children: Part[], more: Part = {}): Part => ({
+  type,
+  children,
+  version: 1,
+  ...more,
+})
+const words = (...children: Part[]) =>
+  ({ root: part("root", children) }) as unknown as Page["hero"]["richText"]
+const line = (...children: Part[]) => part("paragraph", children)
+const heading = (tag: string, text: string) => part("heading", [say(text)], { tag })
+const link = (fields: Part) => part("link", [say("a link")], { fields })
+
+const PHOTOGRAPH = {
+  id: 1,
+  alt: "A loom",
+  url: "/api/media/file/loom.webp",
+  width: 1200,
+  height: 900,
+  caption: words(line(say("The loom at Birbhum"))),
+} as unknown as Media
+
+const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Part, shows: RegExp]> = {
+  content: [
+    { columns: [{ size: "half", richText: words(line(say("Bought at the loom"))) }] },
+    /<p[^>]*>Bought at the loom<\/p>/,
+  ],
+  cta: [
+    { richText: words(heading("h2", "Ask us")), links: [] },
+    /bg-khadi[^>]*>.*<h2[^>]*>.*Ask us/,
+  ],
+  banner: [
+    { style: "warning", content: words(line(say("Closed on Friday"))) },
+    /role="note"[^>]*>.*Closed on Friday/,
+  ],
+  mediaBlock: [
+    { media: PHOTOGRAPH },
+    /<img[^>]*alt="A loom".*<figcaption[^>]*>The loom at Birbhum</,
+  ],
+}
+
+const draw = (page: Part) =>
+  renderToStaticMarkup(
+    <WrittenPage
+      page={
+        {
+          id: 1,
+          title: "About",
+          slug: "about",
+          hero: { type: "none" },
+          layout: [],
+          ...page,
+        } as never
+      }
+    />
+  )
+const body = (...children: Part[]) =>
+  draw({ layout: [{ id: "1", blockType: "content", columns: [{ richText: words(...children) }] }] })
+
+describe("a written page", () => {
+  it.each(STORE_BLOCKS)("draws its block %s", (blockType) => {
+    const [block, shows] = BLOCKS[blockType]
+    expect(draw({ layout: [{ id: "1", blockType, ...block }] })).toMatch(shows)
+  })
+
+  it("leaves out a block that the store's design doesn't draw yet, and its room", () => {
+    expect(draw({ layout: [{ id: "1", blockType: "carousel" }] })).toBe(draw({}))
+  })
+
+  it("has one h1: its opening's, or its title when the opening has none", () => {
+    const titles = (markup: string) =>
+      [...markup.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(([, title]) =>
+        title!.replace(/<[^>]*>/g, "")
+      )
+    const hero = (...children: Part[]) => ({ type: "lowImpact", richText: words(...children) })
+    expect(titles(draw({ hero: hero(heading("h1", "About the store")) }))).toEqual([
+      "About the store",
+    ])
+    expect(titles(draw({ hero: hero(line(say("A stall"))) }))).toEqual(["About"])
+    expect(titles(draw({}))).toEqual(["About"])
+    // An h1 further down the page is an h2 there.
+    expect(titles(body(heading("h1", "Another")))).toEqual(["About"])
+  })
+
+  it("draws its words in the store's looks, and drops an empty line", () => {
+    const markup = body(
+      line(say("bold", 1), say("leaning", 2), say("crossed", 4)),
+      line(),
+      part("list", [part("listitem", [say("Silk")])], { tag: "ol", listType: "number" })
+    )
+    expect(markup).toContain('<strong class="font-bold">bold</strong>')
+    expect(markup).toContain('<em class="font-bold not-italic">leaning</em>')
+    expect(markup).toContain("<s>crossed</s>")
+    expect(markup.match(/<p\b/g)).toHaveLength(1)
+    expect(markup).toMatch(/<ol class="[^"]*list-decimal[^"]*"><li[^>]*>Silk<\/li><\/ol>/)
+  })
+
+  it("reads the words on two lines of a heading as two, so neither is set smaller", () => {
+    const broken = part("heading", [say("Hand"), { type: "linebreak", version: 1 }, say("made")], {
+      tag: "h2",
+    })
+    const longest = (markup: string) => /--longest:([\d.]+)/.exec(markup.split("<h2")[1]!)?.[1]
+    expect(longest(body(broken))).toBe(longest(body(heading("h2", "made"))))
+  })
+
+  // FRM-30: a page drops an address that isn't one a page may lead to. FRM-41: a link is bold.
+  it("draws a link in its words bold, and its words alone when it leads nowhere", () => {
+    expect(body(line(link({ linkType: "custom", url: "/shop" })))).toMatch(
+      /<a href="\/shop" class="[^"]*font-bold[^"]*">a link<\/a>/
+    )
+    expect(body(line(link({ linkType: "custom", url: "javascript:alert(1)" })))).toMatch(
+      /<p[^>]*>a link<\/p>/
+    )
+  })
+
+  it("draws the opening's links as buttons, and none for a page that isn't published", () => {
+    const to = (_status: string) => ({
+      id: _status,
+      link: {
+        type: "reference",
+        label: `To a ${_status} page`,
+        reference: { relationTo: "pages", value: { id: 1, slug: "care", _status } },
+      },
+    })
+    const markup = draw({ hero: { type: "lowImpact", links: [to("published"), to("draft")] } })
+    expect(markup).toMatch(/<a href="\/care" class="[^"]*bg-haldi[^"]*">To a published page<\/a>/)
+    expect(markup).not.toContain("draft")
+  })
+
+  it("holds a table that is wider than its column in a box of its own that the keyboard can scroll", () => {
+    const cell = (text: string, headerState: number) =>
+      part("tablecell", [line(say(text))], { headerState })
+    const markup = body(part("table", [part("tablerow", [cell("Size", 1), cell("6 yards", 0)])]))
+    expect(markup).toMatch(
+      /<div role="region" aria-label="Table" tabindex="0" class="[^"]*overflow-x-auto/
+    )
+    expect(markup).toMatch(/<tr><th[^>]*>.*Size.*<\/th><td[^>]*>.*6 yards.*<\/td><\/tr>/)
+  })
+})
