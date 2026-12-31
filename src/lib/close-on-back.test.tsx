@@ -38,8 +38,16 @@ function Page() {
 
 /** Opens these, from the lowest to the top one, and closes every other. */
 const show = (...names: string[]) => act(async () => setOpen(names))
-/** What the browser does when a shopper goes back: jsdom takes a moment, as a browser does. */
-const settled = () => act(() => new Promise((done) => setTimeout(done, 20)))
+/**
+ * Lets the history come to rest. jsdom goes back over two timers, the second asked for by the first, and what
+ * hears of it may go back once more. On a busy machine any count of milliseconds can end between two of them,
+ * so this waits for turns of the same timers, which come in the order they were asked for.
+ */
+const settled = async () => {
+  for (let turn = 0; turn < 10; turn += 1) {
+    await act(() => new Promise((done) => setTimeout(done, 0)))
+  }
+}
 const back = async () => {
   history.back()
   await settled()
