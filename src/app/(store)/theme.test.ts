@@ -34,7 +34,7 @@ describe("theme.css and DESIGN.md", () => {
     const theme = readFileSync(new URL("theme.css", APP), "utf8")
     const token = (name: string) => theme.match(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`))?.[1]
     const colours = frontMap(front, "colors")
-    expect(Object.keys(colours)).toHaveLength(13)
+    expect(Object.keys(colours)).toHaveLength(16)
     // Prettier writes a hex colour in small letters, and DESIGN.md in capitals.
     for (const [name, hex] of Object.entries(colours))
       expect(token(`--color-${name}`)?.toUpperCase(), name).toBe(hex)
@@ -48,6 +48,40 @@ describe("theme.css and DESIGN.md", () => {
       expect(token(`--text-${role}`), role).toBe(type.fontSize)
       expect(token(`--text-${role}--line-height`), role).toBe(type.lineHeight)
     }
+  })
+
+  it("give each shadow, curve and time the same value, and theme.css has no other", () => {
+    const front = readFileSync(DESIGN, "utf8").split(/^---$/m)[1] ?? ""
+    // The tokens come first. Less motion gives the times another value further down.
+    const [tokens = ""] = readFileSync(new URL("theme.css", APP), "utf8").split(/^:root/m)
+    const theme = tokens.replace(/\/\*[^]*?\*\//g, "")
+    // The stylesheet names a colour where the document writes it, and Prettier breaks a long value.
+    const hexOf = (_: string, name: string) =>
+      theme.match(new RegExp(`--color-${name}: (#\\w+);`))![1]!.toUpperCase()
+    const plain = (value: string) =>
+      value
+        .replace(/\s+/g, " ")
+        .replace(/\( | \)/g, (edge) => edge.trim())
+        .replace(/var\(--color-(\w+)\)/g, hexOf)
+    const written = (namespace: string) =>
+      Object.fromEntries(
+        [...theme.matchAll(new RegExp(`(?<![\\w-])--${namespace}-([\\w-]+):\\s*([^;]+);`, "g"))]
+          .filter(([, , value]) => value !== "initial")
+          .map(([, name, value]) => [name, plain(value!)])
+      )
+
+    const shadows = frontMap(front, "shadows")
+    expect(Object.keys(shadows)).toHaveLength(13)
+    expect(written("shadow")).toEqual(shadows)
+    const { colour, ...curves } = frontMap(front, "curves")
+    expect(Object.keys(curves)).toHaveLength(3)
+    expect(written("ease")).toEqual(curves)
+    const times = frontMap(front, "times")
+    expect(written("transition-duration")).toEqual({ ...times, colour: undefined })
+    const byDefault = (part: string) =>
+      theme.match(new RegExp(`--default-transition-${part}: ([^;]+);`))?.[1]
+    expect(byDefault("timing-function")).toBe(colour)
+    expect(byDefault("duration")).toBe(times.colour)
   })
 
   // The document gives these in its words, under Layout.

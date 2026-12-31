@@ -1,18 +1,21 @@
 ---
 name: ArtisanKatha
-description: "An India-only craft store set like a village market stall: an unbleached cotton ground, one loud haldi that fills the action, kajal words, and every photograph in a khadi well."
+description: "An India-only craft store set like a village market stall: sheets of cotton on cloth, one loud haldi that fills the action, kajal words, and every photograph in a khadi well."
 colors:
   haldi: "#F2B035"
   haldi-press: "#E39B1B"
   neem: "#2F5D3A"
   rani: "#C7336A"
   cotton: "#FFFBF4"
+  cloth: "#F9F2E5"
   khadi: "#F4E9D6"
   jute: "#E4D5BC"
+  rule: "#EDE0CA"
   sutli: "#8C7F70"
   dust: "#6B6157"
   kajal: "#221C16"
   haldi-soft: "#FCE7B8"
+  wash: "#FEF5E0"
   neem-soft: "#E3ECDF"
   rani-soft: "#FBE3EA"
 typography:
@@ -134,6 +137,33 @@ rounded:
   tile: "20px"
   lg: "24px"
   pill: "999px"
+shadows:
+  edge: "0 0 0 1px rgb(34 28 22 / 0.07)"
+  rest: "0 0 0 1px rgb(34 28 22 / 0.07), 0 1px 2px -1px rgb(34 28 22 / 0.1), 0 2px 6px rgb(34 28 22 / 0.05)"
+  lift: "0 0 0 1px rgb(34 28 22 / 0.07), 0 6px 12px -6px rgb(34 28 22 / 0.16), 0 18px 32px -12px rgb(34 28 22 / 0.2)"
+  float: "0 0 0 1px rgb(34 28 22 / 0.06), 0 12px 24px -8px rgb(34 28 22 / 0.18), 0 32px 64px -16px rgb(34 28 22 / 0.3)"
+  button: "inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12), 0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55)"
+  button-over: "inset 0 1px 0 rgb(255 251 244 / 0.4), inset 0 -1px 0 rgb(34 28 22 / 0.14), 0 2px 4px rgb(34 28 22 / 0.18), 0 8px 18px -6px rgb(227 155 27 / 0.7)"
+  button-off: "inset 0 0 0 1.5px #8C7F70"
+  outline: "0 1px 2px rgb(34 28 22 / 0.08)"
+  field: "inset 0 1px 2px rgb(34 28 22 / 0.06)"
+  print: "0 0 0 6px #FFFBF4, 0 0 0 7px rgb(34 28 22 / 0.1), 0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34)"
+  print-small: "0 0 0 4px #FFFBF4, 0 0 0 5px rgb(34 28 22 / 0.1), 0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34)"
+  panel: "inset 0 1px 0 rgb(255 251 244 / 0.14), 0 1px 2px rgb(34 28 22 / 0.16), 0 12px 24px -16px rgb(34 28 22 / 0.4)"
+  sticker: "3px 4px 0 #221C16"
+curves:
+  answer: "cubic-bezier(0.23, 1, 0.32, 1)"
+  travel: "cubic-bezier(0.77, 0, 0.175, 1)"
+  slide: "cubic-bezier(0.32, 0.72, 0, 1)"
+  colour: "ease"
+times:
+  press: "160ms"
+  answer: "200ms"
+  travel: "250ms"
+  slide-in: "360ms"
+  slide-out: "240ms"
+  colour: "150ms"
+  less-motion: "120ms"
 spacing:
   "1": "4px"
   "2": "8px"
@@ -290,26 +320,26 @@ components:
     backgroundColor: "{colors.neem-soft}"
     textColor: "{colors.neem}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-info:
     backgroundColor: "{colors.khadi}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-warning:
     backgroundColor: "{colors.haldi-soft}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-error:
     backgroundColor: "{colors.rani-soft}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   piece-card-photo:
     backgroundColor: "{colors.khadi}"
     rounded: "{rounded.md}"
@@ -477,27 +507,27 @@ components:
 
 A haat is the village market, and the store is one stall in it at nine in the morning: an unbleached cotton dhurrie on the ground (`cotton`), jute sacks and khadi cloth, a heap of turmeric on a steel thali, the shade of a neem tree, a rani-pink garland, kohl on the shopkeeper's eyes. Every colour on the interface is something found there, and only one of them is loud. Haldi does the selling: it fills the one thing a person is meant to press in a view, the mark's disc and the one sticker, and it never writes. The photographs, each set in a khadi well with soft corners, carry every other colour the store sells.
 
-The stall talks in two voices. Bricolage Grotesque says everything, from the shop sign to the small print: bold, tightly tracked headings, piece names, every price, the wordmark, body, navigation, buttons, forms and badges. Now and then a line is chalked on a slate in Kalam, a warm Hinglish aside, at most one in a page's body, never on a fact. The store is in English alone. Density is moderate: a calm twelve-column grid, rounded cards in khadi wells, five across on a wide listing, four beside its filters and two on a phone, everything starting on the content's left edge. Corners soften as things grow, and everything a person presses is a pill. The system is flat: grounds and a kajal scrim do the lifting, and the only shadow is one hard kajal offset under one tilted sticker. Motion is quick, then still, and only what a person starts moves. The theme is light only, by decision.
+The stall talks in two voices. Bricolage Grotesque says everything, from the shop sign to the small print: bold, tightly tracked headings, piece names, every price, the wordmark, body, navigation, buttons, forms and badges. Now and then a line is chalked on a slate in Kalam, a warm Hinglish aside, at most one in a page's body, never on a fact. The store is in English alone. Density is moderate: a calm twelve-column grid, rounded cards in khadi wells, five across on a wide listing, four beside its filters and two on a phone, everything starting on the content's left edge. Corners soften as things grow, and everything a person presses is a pill. The finish is paper on cloth: a page where a person chooses or does something stands on `cloth`, and a sheet of cotton lies on it for each job. Four soft heights, drawn in the stall's own kajal, say how near a thing is. What a person presses gives a little under the finger, what opens comes from where it lives, and nothing moves by itself but a loader. The theme is light only, by decision.
 
-The stall's character is not spent on one big band; it is in a few loud things placed once a view, so each stays loud: the haldi pill that marks the action, the mark with its "क", the tilted sticker, the chalk line. The confirmed rejections are a soft drop shadow, a gradient, blur, true black and white, kraft-paper textures and folk-art ornament, an offset shadow on a button or a card, carousels that move by themselves, text or a badge on a photograph, and AI-generated or stock imagery.
+The stall's character is not spent on one big band; it is in a few loud things placed once a view, so each stays loud: the haldi pill that marks the action, the mark with its "क", the tilted sticker, the chalk line. The confirmed rejections are a gradient, blur, true black and white, kraft-paper textures and folk-art ornament, an offset shadow on a button or a card, carousels that move by themselves, text or a badge on a photograph, and AI-generated or stock imagery.
 
-**Source of truth.** This file is the only source of token values: its front matter gives each one, and `src/app/(store)/theme.css` writes the same values, which `theme.test.ts` checks. A value changes here first, and in `theme.css` in the same pull request. The owner's Paper file is the visual reference, never a source of values. The design governs the store's own pages: Payload's admin panel keeps its own look.
+**Source of truth.** This file is the only source of token values: its front matter gives each one, and `src/app/(store)/theme.css` writes the same values, which `theme.test.ts` checks. A value changes here first, and in `theme.css` in the same pull request. How each page looks is drawn on the owner's canvas, "The whole store, with the fixes", which `docs/spec/design.md` leads to, and a value that many pages share comes from there to here. Where a page's drawing and its words below differ, the drawing wins, and the words change as the page is built. The design governs the store's own pages: Payload's admin panel keeps its own look.
 
 **Key Characteristics:**
 
-- An unbleached cotton ground with khadi bands, panels and photo wells; the photographs carry the colour.
+- Sheets of cotton on a ground of cloth, with khadi for the footer and photo wells; the photographs carry the colour.
 - Haldi fills the one action in a view, the mark and the sticker, with kajal words; it never writes.
 - Neem for links and what is fine; rani for the arrival badge, the last-few dot and errors, and nothing else.
-- Kajal for every word and icon; no true black and no white anywhere.
+- Kajal for every word and icon; no white anywhere, and true black only as a photograph's hairline.
 - Bricolage Grotesque for every word, from the shop sign to the small print; one Kalam chalk aside a page; no serif.
 - Corners soften as things grow (8 to 24px); everything pressed is a pill.
-- Flat, lifted by ground and scrim; one hard 3 by 4px kajal offset under the one sticker.
-- Quick, then still: hover and press change colour only, overlays slide in from where they live.
+- Four soft heights in kajal (edge, rest, lift, float) and no other; one hard 3 by 4px kajal offset under the one sticker.
+- Quick, then still: a press gives by a few hundredths, overlays come from where they live and leave sooner than they came.
 - Light only, by decision.
 
 ## Colors
 
-Eleven colours from a village market at nine in the morning, plus sutli for the edge of every control and one pressed step of haldi: thirteen values, with no white and no true black.
+Eleven colours from a village market at nine in the morning, plus sutli for the edge of every control, one pressed step of haldi, and three quiet ones: cloth to lay the sheets on, the wash of what is chosen, and the rule inside a sheet. Sixteen values, with no white and no true black but one: a photograph's hairline, inside its edge, is black at 10 percent.
 
 ### Primary
 
@@ -514,16 +544,19 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 
 ### Neutral
 
-- **Unbleached cotton** (`cotton`, #FFFBF4): the page ground. The header, every field's fill, drawers, sheets, dialogs, menus, the phone buy bar, the lightbox's controls, and the words on neem, rani and kajal fills. It stands in for white: the system has none.
-- **Hand-spun khadi** (`khadi`, #F4E9D6): a flat band laid on the page. The footer, bands, the well behind every photograph but the lightbox's, the Shop by type rail's All types tile, the order summary and other panels, the hover wash on outline controls and menu rows, the `+91` cell, and information notices.
-- **Jute sacking** (`jute`, #E4D5BC): hairlines and decoration. Hairlines between and around panels, the header's nav rule, a fact tag's edge, a bottom sheet's grabber, the timeline's dashed connector. Never text, and never the edge of a control, on a light ground; on the lightbox's kajal ground it writes the photograph's place and caption (11.67:1) and edges Close.
-- **Jute twine** (`sutli`, #8C7F70): the edge of every control. Fields, the search field, checkboxes, radios and the quantity stepper; unselected filter and outline pills, the sort trigger, ringed icon buttons, page numbers and disabled controls; 3.78:1 on cotton and 3.24:1 on khadi, so every control is always found, past what WCAG asks of a pill whose words name it. Also the scrollbar's thumb, and the phone pager's dots in the gallery and the lightbox, each the only mark of its button.
-- **Road dust** (`dust`, #6B6157): secondary words. Craft and district on cards, notes, help text, placeholders, meta, footer headings, breadcrumbs, the legal row, the muted price of a sold piece, a disabled label. It passes 4.5:1 on every ground it meets (5.86:1 on cotton, 5.03:1 on khadi).
+- **Unbleached cotton** (`cotton`, #FFFBF4): paper. The ground of a page that is read, such as the home and About, and of every sheet that lies on cloth. The header, every field's fill, drawers, sheets, dialogs, menus, the phone buy bar, the lightbox's controls, and the words on neem, rani and kajal fills. It stands in for white: the system has none.
+- **Washed cloth** (`cloth`, #F9F2E5): khadi at half its strength. The ground of a page where a person chooses or does something, of Help and the policies, a band across a cotton page, a quiet box inside a sheet, and the menu's help.
+- **Hand-spun khadi** (`khadi`, #F4E9D6): the footer, the well behind every photograph but the lightbox's, the Shop by type rail's All types tile, the wash under a pointer and a finger, a button that is off, the `+91` cell, and information notices.
+- **Jute sacking** (`jute`, #E4D5BC): hairlines and decoration. The rules of the header and the footer, a fact tag's edge, a bottom sheet's grabber, the timeline's dashed connector. Never text, and never the edge of a control, on a light ground; on the lightbox's kajal ground it writes the photograph's place and caption (11.67:1) and edges Close.
+- **A quiet rule** (`rule`, #EDE0CA): the 1px line that tells apart the parts of one sheet, and the top and foot of a band of cloth.
+- **Jute twine** (`sutli`, #8C7F70): the edge of every control. Fields, the search field, checkboxes, radios and the quantity stepper; unselected filter and outline pills, the sort trigger, ringed icon buttons, page numbers and disabled controls; 3.78:1 on cotton, 3.50:1 on cloth and 3.24:1 on khadi, so every control is always found, past what WCAG asks of a pill whose words name it. Also the scrollbar's thumb, and the phone pager's dots in the gallery and the lightbox, each the only mark of its button.
+- **Road dust** (`dust`, #6B6157): secondary words. Craft and district on cards, notes, help text, placeholders, meta, footer headings, breadcrumbs, the legal row, the muted price of a sold piece, a disabled label. It passes 4.5:1 on every ground it meets (5.86:1 on cotton, 5.43:1 on cloth, 5.03:1 on khadi).
 - **Lamp-black kohl** (`kajal`, #221C16): every word and icon (16.34:1 on cotton), the focus line, the sticker's offset, the edge of a selected pill, the outline button and the marked type's ring; the ground of the toast, the skip link and the current page number; the scrim at 42 percent and the lightbox's ground. It stands in for true black.
 
 ### Washes
 
-- **Turmeric water** (`haldi-soft`, #FCE7B8): what a person chose, and a heads-up. The selected filter pill and sort row, the shopper's term in a search's heading, the free-delivery band while it names what is left, the hold bar, warning notices and the pause notice, a delivery answer without cash on delivery, text selection, and the focus halo. The toast's Undo is the one place it is text, on kajal.
+- **The chosen wash** (`wash`, #FEF5E0): what a shopper chose, and the page shown in a side menu. A chosen card has a kajal edge besides. What is only under a pointer never has it.
+- **Turmeric water** (`haldi-soft`, #FCE7B8): a heads-up, and a filter that is on. The selected filter pill and sort row, the shopper's term in a search's heading, the free-delivery band while it names what is left, the hold bar, warning notices and the pause notice, a delivery answer without cash on delivery, text selection, and the focus halo. The toast's Undo is the one place it is text, on kajal.
 - **Neem leaves in water** (`neem-soft`, #E3ECDF): it worked. A passed delivery check, the free-delivery band once delivery is free, an order placed, success notices, the "One of a kind" badge and fact tag.
 - **A pink garland's shadow** (`rani-soft`, #FBE3EA): fix this. The ground of an invalid field, of an error notice and of a delivery answer that cannot reach the PIN, and the failure icon on the kajal toast.
 
@@ -535,11 +568,53 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 
 **The Rani For Three Rule.** Rani marks the arrival badge, the last-few dot and errors. A pause, a heads-up, "New in", a chalk aside or a price is never rani, and rani text never sits on khadi, rani-soft or haldi-soft (each below 4.5:1).
 
-**The Kohl Not Black Rule.** Kajal stands in for black and cotton for white. Neither true black nor white appears anywhere, and a white drawn on a board is built as cotton.
+**The Kohl Not Black Rule.** Kajal stands in for black and cotton for white. White appears nowhere, and a white drawn on a board is built as cotton. True black appears once, as the hairline inside a photograph's edge at 10 percent, so a pale photograph ends where it ends.
 
-**The Contract Rule.** The pairs named above are the whole colour contract: a foreground on a ground that is not named there is not allowed. Washes say their state in words and an icon too, never by colour alone, and links in running text are always underlined, because hue alone never carries the difference.
+**The Contract Rule.** The pairs in the two tables below are the whole colour contract: a colour on a ground that is not listed there is not allowed. Washes say their state in words and an icon too, never by colour alone, and links in running text are always underlined, because hue alone never carries the difference.
 
 **The Browser Surfaces Rule.** Nothing the browser draws keeps its default: text selection is kajal on haldi-soft, the caret is kajal, native controls take haldi as their accent colour, scrollbars are a sutli thumb on a cotton track, the mark that clears a search field is a 20px dust cross, links in running text are neem at 700, underlined 1px at a 4px offset, and the focus ring is the 2px kajal line with its haldi-soft halo.
+
+### The Pairs
+
+Each pair that may meet, with its contrast. Words need 4.5 to 1, and an icon or the edge of a control 3 to 1. `colours.test.ts` measures each row. Rules, hairlines and a dashed connector only decorate, so they are in neither table.
+
+| Words        | On            | To 1  |
+| ------------ | ------------- | ----- |
+| `kajal`      | `cotton`      | 16.34 |
+| `kajal`      | `cloth`       | 15.14 |
+| `kajal`      | `wash`        | 15.53 |
+| `kajal`      | `khadi`       | 14.03 |
+| `kajal`      | `haldi`       | 8.86  |
+| `kajal`      | `haldi-press` | 7.20  |
+| `kajal`      | `haldi-soft`  | 13.86 |
+| `kajal`      | `neem-soft`   | 13.91 |
+| `kajal`      | `rani-soft`   | 13.87 |
+| `dust`       | `cotton`      | 5.86  |
+| `dust`       | `cloth`       | 5.43  |
+| `dust`       | `wash`        | 5.57  |
+| `dust`       | `khadi`       | 5.03  |
+| `neem`       | `cotton`      | 7.41  |
+| `neem`       | `cloth`       | 6.86  |
+| `neem`       | `wash`        | 7.04  |
+| `neem`       | `khadi`       | 6.36  |
+| `neem`       | `neem-soft`   | 6.31  |
+| `rani`       | `cotton`      | 4.95  |
+| `cotton`     | `neem`        | 7.41  |
+| `cotton`     | `rani`        | 4.95  |
+| `cotton`     | `kajal`       | 16.34 |
+| `haldi-soft` | `kajal`       | 13.86 |
+| `jute`       | `kajal`       | 11.67 |
+
+An icon may also stand wherever words of its colour may.
+
+| Icon or edge | On          | To 1 |
+| ------------ | ----------- | ---- |
+| `sutli`      | `cotton`    | 3.78 |
+| `sutli`      | `cloth`     | 3.50 |
+| `sutli`      | `wash`      | 3.59 |
+| `sutli`      | `khadi`     | 3.24 |
+| `sutli`      | `kajal`     | 4.32 |
+| `rani`       | `rani-soft` | 4.20 |
 
 ## Typography
 
@@ -569,9 +644,9 @@ Each growing size ramps through its phone, 1,024px and 1,440px sizes: one line t
 
 **The Rupee Rule.** Every amount is the one price element: Bricolage 700 with tabular figures, the rupee sign, Indian grouping, no paise unless the amount has them (₹4,912.63), and no space after the sign (₹750, ₹13,100, ₹1,25,000). A zero is written "Free". The one amount below zero is an amount taken off, a discount or a refund, written with the minus sign U+2212 before the rupee sign (−₹100). A tax document sets its amounts at its one weight, 400, still in tabular figures, and gives every amount its paise (₹2,398.00), so a column lines up on its decimal point.
 
-**The Chalk Is Warmth Rule.** At most one Kalam aside in a page's body, plus the footer's "Phir milenge!", each from a closed list and marked `lang="hi-Latn"`. The page reads the same without it. Chalk is never a button, a price, a fact, an error, legal text or an email, and it never carries a name or a count.
+**The Chalk Is Warmth Rule.** At most one Kalam aside in a page's body, plus the footer's "Phir milenge!", each marked `lang="hi-Latn"`. A greeting over a page's title, such as About's "Namaskar!", is the store owner's own words, at most 24 letters. Every other one is from a closed list. The page reads the same without it. Chalk is never a button, a price, a fact, an error, legal text or an email, and it never carries a name or a count.
 
-Further rules: every role sets its own line height, because Bricolage's vertical metrics are its own (`line-height: normal` is never used); running text (Help, the policies, a craft's story, a product's description and a written page) is held to the reading width (31rem, 496px, about 70 characters at 16/25), and everything else that is set as one column, such as a form or a notice, to the measure (40rem, 640px), never the full content width; headings balance and paragraphs wrap pretty; a word, a price or a count never breaks in the middle, so with the text enlarged a heading whose longest word is wider than its line is set smaller until the word fits, a count or a date keeps its number and its word on one line, a phone number stays on one line, and an email address breaks before its "@" and nowhere else; the only tracking is the headings' negative tracking, the capitals' 0.08em, and 0.06em on digit fields such as a PIN code or a mobile number; nothing is smaller than 12px and only capitals are that small, running text is 14px or larger, and inputs are 16px so phones never zoom; no italic is loaded, and emphasis is Bricolage 700; the four heading roles are fluid between 390 and 1,440px wide; dates are written as people say them, ranges with "to", never a dash; a piece's name is never clamped or truncated.
+Further rules: every role sets its own line height, because Bricolage's vertical metrics are its own (`line-height: normal` is never used); running text (Help, the policies, a craft's story, a product's description and a written page) is held to the reading width (31rem, 496px, about 70 characters at 16/25), and everything else that is set as one column, such as a form or a notice, to the measure (40rem, 640px), never the full content width; About's words on who runs the stall alone are 46rem (736px) wide, at 18px beside their heading; headings balance, and a paragraph, a list item and a card's name don't end in one short word alone where the browser can prevent it; a word, a price or a count never breaks in the middle, so with the text enlarged a heading whose longest word is wider than its line is set smaller until the word fits, a count or a date keeps its number and its word on one line, a phone number stays on one line, and an email address breaks before its "@" and nowhere else; the only tracking is the headings' negative tracking, the capitals' 0.08em, and 0.06em on digit fields such as a PIN code or a mobile number; words of 14px and smaller stand 0.06em further apart; digits that change in place have one width; letters are smoothed, so light words on green are no heavier on a Mac than drawn; every apostrophe and quotation mark that a shopper reads is a curly one; nothing is smaller than 12px and only capitals are that small, running text is 14px or larger, and inputs are 16px so phones never zoom; no italic is loaded, and emphasis is Bricolage 700; the four heading roles are fluid between 390 and 1,440px wide; dates are written as people say them, ranges with "to", never a dash; a piece's name is never clamped or truncated.
 
 ## Layout
 
@@ -591,23 +666,36 @@ Control sizes are part of the scale, and they are minimums, never fixed heights,
 
 ## Elevation & Depth
 
-The system is flat. Depth comes from three grounds, not from shadow: the page is cotton, and text, fields and cards sit straight on it; panels are khadi (bands, the order summary, photo wells, the footer), flat and never lifted; overlays (a drawer, a sheet, a dialog, the menu) are cotton over a kajal scrim at 42 percent, and the scrim does the lifting. The lightbox covers the page with solid kajal, so a photograph is seen against near-black. The sort menu, the one popover with no scrim, is lifted by its ground and a 1.5px jute edge. There is no `backdrop-filter` and no blur anywhere, and a button or a card is never offset. The focus halo is drawn as a box-shadow, but it is a focus mark, not elevation.
+There are two materials. Cloth is the ground of a page where a person chooses or does something, and a sheet of cotton lies on it for each job: a step of the checkout, an order, a form, the filters, a product's card. A page that is read, the home, About, and the opening of search and of a craft's page, is cotton with bands of cloth, and the page itself casts no shadow. Overlays (a drawer, a sheet, a dialog, the menu) are cotton that floats over a kajal scrim at 42 percent. The lightbox covers the page with solid kajal, so a photograph is seen against near-black. There is no `backdrop-filter` and no blur anywhere. The focus halo is drawn as a box-shadow, but it is a focus mark, not a height.
+
+No sheet lies inside another. Inside one, parts are told apart by space or by a 1px quiet rule, and a box is cloth or a wash. From 768px a sheet has corners of 24px, 28 to 32px inside it and 20px to the next one. Below that it has corners of 16px, 20px above and below its words, 16px beside them and 12px to the next one.
 
 ### Shadow Vocabulary
 
-- **Sticker** (`box-shadow: 3px 4px 0 var(--color-kajal)`): a hard kajal offset with no blur, under the one tilted sticker a page may carry, and nowhere else.
+The front matter gives each value. All are made from the stall's own kajal, and small.
+
+- **Edge** (`shadows.edge`): a hairline round a quiet box.
+- **Rest** (`shadows.rest`): a sheet that lies on the cloth.
+- **Lift** (`shadows.lift`): a card under a pointer.
+- **Float** (`shadows.float`): what opens over the page, such as a menu, a drawer, a dialog or a message.
+- **The small ones of three controls:** a haldi button (`shadows.button`, `shadows.button-over` under a pointer, and `shadows.button-off` for its sutli edge while it is off), an outline or a ringed one (`shadows.outline`) and a field (`shadows.field`).
+- **Print** (`shadows.print`, and `shadows.print-small` on a phone): About's photographs alone, each a print with a cotton border on the page.
+- **Panel** (`shadows.panel`): the neem band of statements alone, which carries light words, so a hairline of cotton lights its top.
+- **Sticker** (`shadows.sticker`): a hard kajal offset with no blur, under the one tilted sticker a page may carry, and nowhere else.
 
 ### Named Rules
 
-**The Ground Lifts Rule.** Lift with the ground or the scrim, never with a shadow. If a panel, card, menu or overlay casts a shadow, it is wrong.
+**The Four Heights Rule.** Edge, rest, lift and float are the only heights, and each says how near a thing is to the shopper. A control and the pieces named above have a small shadow of their own, and nothing takes one that isn't on the list.
+
+**The Hairline Rule.** Every photograph has a 1px line inside its edge, true black at 10 percent, so a pale one ends where it ends. The full-screen one has none.
 
 **The One Offset Rule.** The hard offset belongs to the sticker. Spent once, it stays a sticker; on a button or a card it would be a costume.
 
 ## Shapes
 
-The bigger the thing, the softer its corner, and everything a person presses is a pill. Six radii: 8px (`rounded.sm`) for fields, checkboxes, tags and badges, notices, the error summary, small panels and menu rows; 12px (`rounded.thumb`) for thumbnails, About's six photographs, the sort menu, the sort sheet's rows and the toast; 16px (`rounded.md`) for piece cards' photo wells, the tiles of Shop by type and of the home's type rail, the gallery's photographs, panels and the bag drawer's open corners; 20px (`rounded.tile`) for the plate's pair and a card's focus ring; 24px (`rounded.lg`) for hero photographs, large panels and empty states, dialogs, a bottom sheet's top corners and the phone menu's open corners; 999px (`rounded.pill`) for buttons, filter pills, the search field, the stepper, icon buttons, the bag's count badge and the header's initial, the mark's disc, radios, the last-few dot and the sticker. A photograph inside a ring takes the ring's radius less the gap: a 16px ring holds a 12px photograph 3px in.
+The bigger the thing, the softer its corner, and everything a person presses is a pill. Six radii: 8px (`rounded.sm`) for fields, checkboxes, tags and badges, the error summary, small panels and the rows of an open menu; 12px (`rounded.thumb`) for thumbnails, a photograph inside a card, About's six photographs, notices, a header button with its word, the sort menu, the sort sheet's rows and the toast; 16px (`rounded.md`) for a phone's sheets and cards, the tiles of Shop by type and of the home's type rail, the gallery's photographs, panels and the bag drawer's open corners; 20px (`rounded.tile`) for a card from 768px and the plate's pair; 24px (`rounded.lg`) for a sheet from 768px, hero photographs, large panels and empty states, dialogs, a bottom sheet's top corners and the phone menu's open corners; 999px (`rounded.pill`) for buttons, filter pills, the search field, the stepper, icon buttons, the bag's count badge and the header's initial, the mark's disc, radios, the last-few dot and the sticker. Where one corner stands inside another, the outer one is the inner one plus the space between them, so the two curves run side by side.
 
-Edges are 1.5px by default: sutli on every control a person types into, ticks or presses (an unselected pill and a disabled control too), kajal on an outline button or a selected pill, jute between panels and round a fact tag, rani on an invalid field. One pixel is for rules that separate rather than edge (the header's nav rule, the footer's legal row, rows of comparable data). Two pixels is for the focus line, the marked type's ring, the selected thumbnail, a focused field's edge and the error summary's rani edge. Dashed jute marks the end panel and the delivery check's waiting box (1.5px) and the order timeline's connectors (2px). An invalid field changes its edge's colour and its fill, never its width, so nothing shifts, and every filled control carries a transparent 1.5px edge that forced-colours mode paints. One label tilts, statically: the sticker at -6 degrees; a chalk aside stands straight.
+Edges are 1.5px by default: sutli on every control a person types into, ticks or presses (an unselected pill and a disabled control too), kajal on an outline button or a selected pill, jute between panels and round a fact tag, rani on an invalid field. One pixel is for rules that separate rather than edge (the header's nav rule, the footer's legal row, rows of comparable data). Two pixels is for the focus line, the marked type's ring, the selected thumbnail, a focused field's edge and the error summary's rani edge. Dashed jute marks the end panel and the delivery check's waiting box (1.5px) and the order timeline's connectors (2px). An invalid field changes its edge's colour and its fill, never its width, so nothing shifts. Forced colours take fills and shadows away, so there every button, sheet, card, menu and choice has an edge: a filled control and a sheet carry a transparent one that the browser paints. One label tilts, statically: the sticker at -6 degrees; a chalk aside stands straight.
 
 ### Named Rules
 
@@ -619,22 +707,35 @@ Edges are 1.5px by default: sutli on every control a person types into, ticks or
 
 ## Components
 
-Every component is written on the tokens. The shadcn primitives (base-nova style, on Base UI) are copied into the store and rewired: each takes the radius of its job, the type roles replace the kit's sizes, the kit's focus, dark and shadow classes are deleted, and a disabled control turns khadi and dust inside a sutli edge instead of fading. Motion is quick, then still: hover and press colour changes take 120ms, toasts, fades, the scrim and the header's row 200ms, drawers and bottom sheets 240ms, full-screen overlays 280ms; anything arriving eases out, anything leaving eases in, and exits are no slower than entries. Movement uses only transform and opacity, and colour changes animate only background, border and text colour. Under reduced motion every slide becomes a fade of the same length in its final place; the small loading marks (the spinner and the payment-confirming dots) loop and keep running, and the page loader's ring, the one other loop, stands still. In forced colours each filled control keeps an edge, and a control that is off takes the system's own colour for what can't be used (GrayText) on its words and its edge.
+Every component is written on the tokens. The shadcn primitives (base-nova style, on Base UI) are copied into the store and rewired: each takes the radius of its job, the type roles replace the kit's sizes, the kit's focus, dark and shadow classes are deleted, and a disabled control turns khadi and dust inside a sutli edge instead of fading. In forced colours each filled control keeps an edge, and a control that is off takes the system's own colour for what can't be used (GrayText) on its words and its edge.
+
+### Motion
+
+Everything a person presses answers at once, and nothing moves by itself but the loader and the spinners. What moves takes one of three curves, and every change of colour fades in 150ms (`curves` and `times` in the front matter).
+
+- **Answer:** presses, menus, cards and messages, 160 to 240ms. Quick at the start, so it feels answered at once.
+- **Travel:** what is on the screen and moves to another place, such as the mark under a tab, 250ms.
+- **Slide:** drawers and sheets, 360ms in and 240ms out, and the header's row, 280ms. What opens comes from where it lives, and what leaves starts at once and is gone sooner than it came.
+- **A press:** a button gives to 97 percent in 160ms, an icon to 92 percent and a card's photograph to 98.5 percent. While it is pressed it keeps its whole place for the finger, so a press on its very edge still counts. A row washes khadi. What is off doesn't answer.
+- **A lean:** under a mouse pointer, and never after a tap, an arrow leans 4px the way it goes in 200ms. The words stay still, since they are being read.
+- **Less motion:** for a shopper who asked for it nothing slides, rises, grows, shrinks or leans. Colours and fades stay, in 120ms. The loader stands still over the word "Loading", and a spinner fades in and out in place of turning.
+
+Movement uses transform and opacity alone.
 
 ### Buttons
 
 Firm, warm and sentence case; a label is written to fit and wraps rather than overflowing.
 
-- **Shape:** a pill (`rounded.pill`), the label in Bricolage 700 at 16/20, centred; a 20px icon sits 8px from the label. Filled variants carry a transparent 1.5px edge.
+- **Shape:** a pill (`rounded.pill`), the label in Bricolage 700 at 16/20, centred; a 20px icon sits 8px from the label. Filled variants carry a transparent 1.5px edge, and their fill and light reach under it. A label can be selected and copied.
 - **Primary:** haldi fill with a kajal label, at least 44px tall with 24px inline padding. The large size (52px tall, 32px padding) is for Add to bag, Checkout, Pay, Place order, the plate's action, About's, every action inside a drawer, sheet or dialog, and a section's full-width "see all" on a phone; a button beside a field takes the field's 52px too. One a view.
-- **Hover / Focus:** hover and press turn the fill haldi-press over 120ms; nothing moves and no inset shadow appears. Focus is the 2px kajal line hugging the pill with the haldi-soft halo outside it; the fill never changes on focus.
-- **Outline:** no fill, a 1.5px kajal edge and a kajal label; hover and press wash khadi.
-- **Link:** neem at 700, underlined 1px at a 4px offset; hover and press turn it kajal with a 2px underline. A bag line's "Remove" is the quiet one: Small 500 in dust, underlined, with a 16px trash, 44px tall.
-- **Ringed:** no fill, a 1.5px sutli edge and a kajal label; hover and press wash khadi. A quiet action on a card: Change password, an address's Edit, Sign out.
+- **Hover / Focus:** hover and press turn the fill haldi-press over 150ms, under a pointer the shadow deepens (`shadows.button-over`), and a press shrinks the pill to 97 percent. Focus is the 2px kajal line hugging the pill with the haldi-soft halo outside it, there at once with no fade, in place of the shadow; the fill never changes on focus.
+- **Outline:** a cotton fill, a 1.5px kajal edge, a kajal label and `shadows.outline`; hover and press wash khadi. On khadi it washes cotton, since the ground is khadi already.
+- **Link:** neem at 700, underlined 1px at a 4px offset; hover and press turn it kajal, and a press thickens its line to 2px. One that leads to another page may carry a 20px arrow, which leans. A link in a sentence turns kajal and thickens its line under a pointer and a press alike. A bag line's "Remove" is the quiet one: Small 500 in dust, underlined, with a 16px trash, 44px tall.
+- **Ringed:** the outline button in a sutli edge. A quiet action on a card: Change password, an address's Edit, Sign out.
 - **Continue with Google:** the large outline button across the column, "Continue with Google" in the store's sans with Google's own G at 20px, 8px before the words. The G and Cloudflare's own check box are the only things drawn in colours that are not the stall's, and the G sits on cotton, never on white.
 - **A link drawn as a button** carries no underline: primary, outline and ringed take the global link underline away, so only the link variant is underlined.
-- **Icon:** 44 by 44px whatever the drawing's size, in three looks: plain (no fill or edge), ringed (a 1.5px sutli ring, for the Close of a drawer, sheet or menu), and on kajal (a cotton icon, the toast's Close). Lucide outline icons with round caps: 24px at stroke 1.75 in the header and empty states, 20px at stroke 2 in buttons and fields, 16px at stroke 2.25 in tags, notes and error lines. The accessible name says the action and the thing, never the drawing.
-- **Disabled:** khadi fill inside a sutli edge with dust words, 5.03:1 (an outline keeps no fill, its edge sutli and its words dust; a link loses its underline), still focusable, with the reason written beside it. Never opacity and never jute: what a shopper cannot press, they still have to read.
+- **Icon:** 44 by 44px whatever the drawing's size, in three looks: plain (no fill or edge), ringed (a 1.5px sutli ring, for the Close of a drawer, sheet or menu), and on kajal (a cotton icon, the toast's Close). Lucide outline icons with round caps: 24px at stroke 1.75 in the header and empty states, 20px at stroke 2 in buttons and fields, 16px at stroke 2.25 in tags, notes and error lines. Hover and press wash khadi, and a press shrinks it to 92 percent. The accessible name says the action and the thing, never the drawing.
+- **Disabled:** khadi fill inside a sutli edge with dust words, 5.03:1 (an outline loses its fill, its edge sutli and its words dust; a link loses its underline), with no shadow and no answer to a pointer or a press, still focusable, with the reason written beside it. Never opacity and never jute: what a shopper cannot press, they still have to read.
 - **Loading:** the label takes its progressive form ("Adding", "Placing order"), a 20px spinner in the label's colour leads it, and the button keeps its width. It is off meanwhile and keeps the keyboard's focus. A header icon whose part is still on its way shows a 24px spinner in its icon's place, at once. The delivery check's "Check" stays itself while its answer's place shows "Checking delivery to 700029".
 
 ### Badges
@@ -652,11 +753,11 @@ Firm, warm and sentence case; a label is written to fit and wraps rather than ov
 
 One card for every piece, wherever pieces are listed.
 
-- **Corner Style:** the photo well is `rounded.md` (16px); the card itself has no fill, edge or shadow.
+- **Corner Style:** the card is a sheet of cotton at `rounded.tile` (20px) round a photo well at `rounded.thumb` (12px), with 8px between them. On a phone they are 16, 10 and 6px.
 - **Background:** the 4:5 photograph fills a khadi well, so a slow photograph arrives on a warm ground. Nothing sits on it.
-- **Shadow Strategy:** none (see Elevation & Depth).
+- **Shadow Strategy:** it rests, and lifts under a pointer (see Elevation & Depth).
 - **Stack:** the photograph; 12px below, a first line at least 24px tall holding the badge slot and the craft and district in Small dust ("Dokra, Bankura"), 8px apart, the craft and district under the badge where the two don't fit side by side, each left out where the card's section already says it: under "Just in at the stall" no arrival badge and no craft and district, on a craft's page no craft and district, on one arrival batch's listing no arrival badge, and with neither left the line goes and the name sits 12px under the photograph; 4px below, the name in Body 500 kajal, whole and never clamped; 4px below, the price in Lead 700 on a 24px line with tabular figures and, 12px after it on a small batch at five or fewer, an 8px rani dot and "3 left" in Small 700, 4px apart.
-- **Behaviour:** the name link stretches over the whole card, so the card is one tab stop and one target, and its focus ring goes round the whole card 4px out at 20px. Hover, on fine pointers only, underlines the name; nothing else changes: no second photograph, no lift, no heart, no Add button.
+- **Behaviour:** the name link stretches over the whole card, so the card is one tab stop and one target, and its focus ring goes round the whole card 4px out at 20px. Hover, on fine pointers only and never after a tap, raises the card 3px and its photograph grows to 103 percent in 600ms; a press shrinks the photograph to 98.5 percent. No second photograph and no Add button.
 - **Similar pieces:** a piece's page ends with them, `spacing.section` under its record and its buy column: an H2, then the newest other pieces of the piece's kinds as piece cards, five at most, laid out as the home's "Just in at the stall": two across below 640px, three from 640px, four from 768px and five from 1,024px, with the fifth hidden where it would stand alone on a second line, below 640px and from 768 to 1,023px. One similar piece is enough for the section, and with none there is no section. The row mixes crafts and days, so each card keeps its first line. Its photographs wait until they near the screen.
 
 ### Review card and "What buyers said"
@@ -681,7 +782,7 @@ Writing a review of one delivered piece, from the account's order page only.
 
 ### Panels
 
-The order summary and the delivery check sit on khadi at `rounded.md`, flat. The order summary is padded 24px with a transparent 1.5px edge for forced colours, 1px jute rules between its lines and its amounts right-aligned, and on the confirmation each refund of the order on a row of its own under the total; the delivery check is padded 20px. Inside the delivery check, a field's error is a rani-soft band, kajal Small 700, 16px rani icon, 12px under the field, as every answer; a plain answer stands on cotton. At checkout the summary is "Your order" with "Edit bag" at its heading's right and its pieces' photographs at 64 by 80; below 1,024px it folds into a khadi bar across the screen: the first two photographs overlapping, the count in Body 700, "Show order" in Small 700 neem with a 16px chevron, and the total in Lead 700. The delivery panel there is neem-soft at `rounded.md`, 20px padding, a 40px neem disc holding a cotton truck, "Standard delivery" with its fee in neem, and the dated window. While a PIN code is checked, its place shows the delivery check's waiting box, as tall as the panel it waits for. With the text enlarged these panels give way instead of running their words out: an amount goes under its label, still at the right; a piece's words go under its photograph, the delivery dates under the truck, the bar's total under its count; and from 1,024px the summary goes under the lines or the form once its column would be narrower than 16rem. On the bag, beside the lines from 1,024px, the summary stays in view while they scroll, on a screen tall enough to hold it; 12px under its Checkout, "Adding a piece to your bag doesn't hold it. We hold your pieces for 10 minutes while you pay." in Small dust; and 24px under the summary (and the cash card while it shows) the stall's promises: free delivery from the store's own sum, cash on delivery up to the store's limit while it is offered and no card says otherwise, and the free pickup, one a line 12px apart, each after a 16px neem check centred on its first line, in Small kajal. Large panels, such as Help's channel cards, take `rounded.lg`. The end panel after a listing's last card is a 1.5px dashed jute outline at `rounded.lg` with no fill.
+The order summary and the delivery check are sheets (see Elevation & Depth). The order summary is padded 24px with a transparent 1.5px edge for forced colours, 1px jute rules between its lines and its amounts right-aligned, and on the confirmation each refund of the order on a row of its own under the total; the delivery check is padded 20px. Inside the delivery check, a field's error is a rani-soft band, kajal Small 700, 16px rani icon, 12px under the field, as every answer; a plain answer stands on cotton. At checkout the summary is "Your order" with "Edit bag" at its heading's right and its pieces' photographs at 64 by 80; below 1,024px it folds into a khadi bar across the screen: the first two photographs overlapping, the count in Body 700, "Show order" in Small 700 neem with a 16px chevron, and the total in Lead 700. The delivery panel there is neem-soft at `rounded.md`, 20px padding, a 40px neem disc holding a cotton truck, "Standard delivery" with its fee in neem, and the dated window. While a PIN code is checked, its place shows the delivery check's waiting box, as tall as the panel it waits for. With the text enlarged these panels give way instead of running their words out: an amount goes under its label, still at the right; a piece's words go under its photograph, the delivery dates under the truck, the bar's total under its count; and from 1,024px the summary goes under the lines or the form once its column would be narrower than 16rem. On the bag, beside the lines from 1,024px, the summary stays in view while they scroll, on a screen tall enough to hold it; 12px under its Checkout, "Adding a piece to your bag doesn't hold it. We hold your pieces for 10 minutes while you pay." in Small dust; and 24px under the summary (and the cash card while it shows) the stall's promises: free delivery from the store's own sum, cash on delivery up to the store's limit while it is offered and no card says otherwise, and the free pickup, one a line 12px apart, each after a 16px neem check centred on its first line, in Small kajal. Large panels, such as Help's channel cards, take `rounded.lg`. The end panel after a listing's last card is a 1.5px dashed jute outline at `rounded.lg` with no fill.
 
 ### Inputs / Fields
 
@@ -705,7 +806,7 @@ The order summary and the delivery check sit on khadi at `rounded.md`, flat. The
 
 ### Notices
 
-Inline, in the page's flow: a 20px icon, then a title in Body 700 and a line in Small, 12px from the icon, `rounded.sm`, 16px padding, at most the measure wide. With the text enlarged on a phone the side padding stays near its share of the screen, and the words go under the icon when they have no room beside it. Success is neem-soft with neem words and icon; information is khadi with kajal; a warning (a heads-up, a reserved piece, a changed bag) is haldi-soft with kajal and `triangle-alert`, and the pause notice carries its `pause`; an error is rani-soft with kajal words and a rani icon. Kajal words on every wash except neem's own. Made to order is a fact, never a warning. On Sign in, once the store has dropped a session it refused, an information notice above the form says "You've been signed out." over "Sign in again to carry on."; a shopper who was signed out while paying reads "We're checking your payment." over "Sign in to see your order, and don't pay again." there instead; a refusal's notice takes the place of either. A failed Google sign-in is an error notice above Continue with Google, and inside Instagram's or Facebook's browser a warning notice naming the app stands in its place. At checkout, inside those two apps, the same notice stands 16px under the Payment heading and above the ways to pay while paying online is open: "Paying online may not open inside Instagram. Open this page in your browser, or choose cash on delivery.", with cash named only where the bag can have it. What a press of Pay or Place order came to stands 16px under the button in the region a screen reader follows. Each answer there, a refusal and the payment window's words alike, comes into view whole as it appears, at every width: the page moves no further than it has to, in one step with no slide, and the focus stays where it was, but for the words of a press that got no answer, which take it. A press that leaves no way to pay has the focus on the reasons, in the button's place, and after it another PIN code moves neither the page nor the focus. Once the shopper is back from the payment window the focus is on Pay, and "Your bag changed while you paid", whose money goes back, is a warning notice that also describes Pay.
+Inline, in the page's flow: a 20px icon, then a title in Body 700 and a line in Small, 12px from the icon, `rounded.thumb`, 14px by 16px padding, at most the measure wide. With the text enlarged on a phone the side padding stays near its share of the screen, and the words go under the icon when they have no room beside it. Success is neem-soft with neem words and icon; information is khadi with kajal; a warning (a heads-up, a reserved piece, a changed bag) is haldi-soft with kajal and `triangle-alert`, and the pause notice carries its `pause`; an error is rani-soft with kajal words and a rani icon. Kajal words on every wash except neem's own. Made to order is a fact, never a warning. On Sign in, once the store has dropped a session it refused, an information notice above the form says "You've been signed out." over "Sign in again to carry on."; a shopper who was signed out while paying reads "We're checking your payment." over "Sign in to see your order, and don't pay again." there instead; a refusal's notice takes the place of either. A failed Google sign-in is an error notice above Continue with Google, and inside Instagram's or Facebook's browser a warning notice naming the app stands in its place. At checkout, inside those two apps, the same notice stands 16px under the Payment heading and above the ways to pay while paying online is open: "Paying online may not open inside Instagram. Open this page in your browser, or choose cash on delivery.", with cash named only where the bag can have it. What a press of Pay or Place order came to stands 16px under the button in the region a screen reader follows. Each answer there, a refusal and the payment window's words alike, comes into view whole as it appears, at every width: the page moves no further than it has to, in one step with no slide, and the focus stays where it was, but for the words of a press that got no answer, which take it. A press that leaves no way to pay has the focus on the reasons, in the button's place, and after it another PIN code moves neither the page nor the focus. Once the shopper is back from the payment window the focus is on Pay, and "Your bag changed while you paid", whose money goes back, is a warning notice that also describes Pay.
 
 ### Price
 
@@ -741,7 +842,7 @@ One component formats every amount in Bricolage 700 with tabular figures. On a p
 - **Header icons:** the menu, the search, Help, the account and the bag are 44px plain circles, each a 24px kajal icon with no words at any width, khadi under the pointer, named for a screen reader. The bag has no fill and no edge; while it holds pieces a haldi badge, the count in kajal at 12px and 700 on a 20px pill, sits at the outline's top right, so the one haldi moment stays meaningful, and the link is named "Bag, 2 pieces". At every width the account is the person outline, named "Sign in"; signed in, a 32px neem disc with the first letter of the shopper's first name in cotton at 700, named "Account"; an account with no first name shows the outline with a 16px neem tick badge at the icon's shoulder, 4px past its foot and its right side, so the head stays in view. While the session is read its place is an empty 44px box, never the outline, so a signed-in shopper is never told they are signed out and the icons beside it never move. The menu opens with the account's row, a 48px row over a 1px jute rule above the navigation: signed in, the same mark beside the first name in Body 700, or "Your account", over "Your orders, addresses and details" in Small dust; signed out, "Sign in" with a 20px person icon; empty at its height while the session is read.
 - **Checkout's header:** the lockup, then at the right "Secure checkout" in Small 500 with a 20px neem lock (the lock alone on a phone), then Help and "Back to bag" as neem links, Back to bag with its arrow (on a phone a 44px arrow before the lockup, so the row keeps one line), over a 1px jute rule; no search, navigation, announcement bar or footer.
 - **Skip link:** a kajal pill with cotton words in Small 700, hidden until focused, its focus line drawn in cotton.
-- **Footer:** khadi, 64px above and 40px below (40px and 36px on a phone). A brand column (at most 420px) with the 44px lockup, one blurb in Body, and the sign-off "Phir milenge!" in neem chalk, not rotated, on every page. Two link columns, Help and The stall, under Label-role dust headings, both from the Footer settings (the kinds of piece are the header's navigation; The stall holds Crafts of India and About us), links in Body kajal, underlined on hover only, 44px rows on a phone. Then the legal row under a 1px jute rule in Small dust: "© 2026 Nanritam. GSTIN … (SPECTRA). Prices in rupees." and the legal links. No newsletter field, social icons or payment logos.
+- **Footer:** khadi, 64px above and 40px below (40px and 36px on a phone). A brand column (at most 420px) with the 44px lockup, one blurb in Body, and the sign-off "Phir milenge!" in neem chalk, not rotated, on every page. Two link columns, Help and The stall, under Label-role dust headings, both from the Footer settings (the kinds of piece are the header's navigation; The stall holds Crafts of India and About the stall), links in Body kajal, underlined on hover only, 44px rows on a phone. Then the legal row under a 1px jute rule in Small dust: "© 2026 Nanritam. GSTIN … (SPECTRA). Prices in rupees." and the legal links. No newsletter field, social icons or payment logos.
 - **Shop by type:** under the header of the home, the shop, each kind of piece and the search page, in every filtered and sorted state, a navigation of that name in one row that never scrolls: 24px under the header's last rule (on a phone's search start, after the crafts), the item types with pieces for sale, most sold first (pieces sold in the last 90 days; then most held, then by name), as many as fit at the row's own width, up to 12, then All types. That is 2 types at 320px, 3 from 360px, 4 at 430px, 6 at 768px, 8 at 1,024px, 10 at 1,280px and 12 from 1,440px. When one type alone would be left over, it shows in place of All types. Each tile is a square photograph, 56px in a 72px item, 8px apart, and from 768px 64px in an 88px item, 16px apart: the newest piece's, cropped round its middle, in a khadi well at `rounded.md` with nothing on it, and 8px under it the type's name in Small 500, centred, with room for two lines. A full row spreads the room left over across its gaps, so its first photograph starts on the column line and its last ends on the content's right edge. A tile leads to the shop's listing of its type. When one item type alone filters the shop, its tile is marked: a 2px kajal ring 3px out from the photograph, inside the square, and its name at 700; a marked type the row has no place for takes the last place before All types. All types is the same tile on khadi, lucide's layout-grid in kajal at 24px (28px from 768px) over its name at 700. It opens every type A to Z, each as its tile and its name with no count, under "Shop by type" in H2 with a 44px Close: a bottom sheet below 768px, four across, and from 768px a dialog 52rem (832px) wide, seven across. A craft's page has no such row.
 - **Breadcrumbs:** Small, parents in dust with a kajal underline on hover and 44px targets, a 16px dust chevron between crumbs, the current page in kajal 700 and not linked; a piece's and a policy's trail ends at the parent, since the H1 names the page. On a phone, the parent alone as one 44px back link with a 16px chevron.
 - **Pagination:** server-rendered links. Previous and Next are outline pills with a 16px chevron 6px from the word, disabled as a sutli edge with dust words. Page numbers are 44px circles 8px apart: the current one a kajal disc with cotton digits at 700, not linked; the others cotton with a 1.5px sutli edge at 500, washing khadi on hover; a gap is a plain ellipsis. On a phone, "Page 1 of 2" in Small dust over a full-width "Next page" outline pill.
@@ -762,10 +863,12 @@ The home opens on what just arrived and closes on how the stall works, each part
 
 - **Type rail:** Shop by type, first on the page and the same row as the shop's, All types included, with no tile marked and no "New in" tile, which the header's navigation leads with. Its tiles show the photographs the other sections leave.
 - **The plate:** the newest arrival batch in four of its own photographs, each 4:5 in its khadi well with nothing on it, joined to its words by the maker's thread. The words come first at every width: the chalk aside, the headline in Display, one Lead sentence, then "See the new batch" as the large primary and, only while the craft holds pieces beyond the batch, the craft's link with its count. From 1,024px one box, 1,312 by 500px once the page container is full, holds both: the words in its left 42 percent, centred over the thread, and the photographs from 44 percent on, at four sizes and four heights, 280, 200, 208 and 168px wide at `rounded.lg` for the first and `rounded.tile` for the rest. The box grows under words that need more room, so the thread never meets them, and it ends on a 1,440 by 900px screen. From 640px to 1,023px the photographs follow the words in one waving row, 184, 160, 160 and 140px wide at 768px, `rounded.md` for all but the first. Below 640px three follow, the first 206px wide at 390px beside two at 128px, under the button at the column's width. A batch with three photographs shows three, and one with fewer the first alone, with no thread. The first photograph is the home's LCP image. The section is the Showcase, which any craft can take on another page: there its heading is an H2, its button a large outline pill, since the haldi is the page's own, and it carries no chalk aside.
-- **About's opening:** the page's words and six photographs, each 4:5 at `rounded.thumb` in its khadi well with nothing on it, in columns that don't line up. The words come first at every width, at most 35rem wide: the greeting in chalk, the title in Display, one Lead sentence, then the large primary, as wide as its words; 12px apart, 20px from 768px, and 8px more over the button. Below 640px the photographs follow 32px under them at the column's width, two columns of three, the right one lower, drawn 135px wide and 16px apart in a box of 286 by 574.25px, the lower column 36px down. From 640px they are three columns of two, the middle one lower, drawn 180px wide and 24px apart in a box of 588 by 528px, the lower column 54px down. Each box takes the width it is given, and its photographs, gaps and step scale with it. From 1,024px the box stands at the column's right, half of it wide, from 540px to 588px, and the words at its left, level with its middle and at least 24px away, 64px from 1,440px. The photographs go down one column and then the next, in the page's own order. With the text enlarged, words that can't have 20rem beside the box go over it.
+- **About's opening:** the page's words and up to six photographs, each a print cropped to 4:5 at `rounded.thumb`, with the hairline inside its edge and `shadows.print` round it (`shadows.print-small` below 768px), in columns that don't line up. The words come first at every width, at most 35rem wide: the greeting in chalk, the title in Display, one Lead sentence, then the large primary, as wide as its words. They stand 12px apart with 20px over the button, and from 1,024px 16, 20 and 32px. Below 640px the photographs follow 36px under them at the column's width, two columns of three, the right one lower, drawn 135px wide and 16px apart in a box of 286 by 574.25px, the lower column 36px down. From 640px they are three columns of two, the middle one lower, drawn 180px wide and 24px apart in a box of 588 by 528px, the lower column 54px down, and at most 672px wide. The box takes the width it is given, and its photographs, gaps and step scale with it. A print's border stands outside its photograph, so the box keeps 5px at each side for it, and 7px from 768px. From 1,024px the box stands at the column's right, from 540px to 672px wide, and the words at its left, level with its middle and at least 64px away. The photographs go down one column and then the next, in the page's own order. Fewer than six close up: a print keeps its size, and no column or row is empty. With the text enlarged, words that can't have 20rem beside the box go over it.
+- **A band of words:** cloth across the screen between two quiet rules, such as "Who runs the stall" on About. The H2 stands in columns 1 to 4 and the words in 5 to 12, at most 46rem wide, in the Lead role's size at 400 on a 28px line, 20px between two paragraphs, their first line 7px under the heading's top. It keeps 72px over them and 76px under, and stands 80px under About's photographs. Below 1,024px the words stand 16px under the heading and 16px apart, with 40 and 44px, 56px under the photographs.
 - **"Just in at the stall":** an H2, a line in Body dust naming the districts confirmed among the pieces (absent while none is), "See everything new" at the right (a full-width outline pill under the grid on a phone), then the newest pieces the plate does not show as piece cards without the arrival badge or the craft and district: one row of five from 1,024px, one of four from 768px, two rows of three from 640px, two by two below it. The empty bag and the not-found page carry its five newest without its link, laid out as Similar pieces. On the not-found page the row reaches into the first screen, so its first two photographs load at once at low priority, and the others wait: every page carries the not-found page, and React would preload a photograph there at any higher priority on every page.
 - **Craft tiles:** the crafts under a search that finds nothing, one link a craft: a square photograph at `rounded.lg` with nothing on it, 12px under it the craft's name in H2, then its district and state, and under them its count, in Small dust. Three across from 640px, the photograph at `rounded.md` and the name in H3, 20px apart, and five across from 1,024px; two below 640px. The search page shows them from 768px, and the counted pills below it. The crafts index draws each craft as a row, its square photograph first with nothing on it: 96px at `rounded.thumb` on a phone, 128px from 768px and 160px from 1,024px at `rounded.md`; beside it, 16px away (20px from 768px, 24px from 1,024px), the name in H3, a neem map pin before the district and state in Small dust, the paragraph on the craft in Body, and "See 35 pieces" in Body 700 neem with a 20px arrow. The rows lie under 1px jute rules, 20px above and below their photographs (24px from 1,024px), in one column, and in two 48px apart from 1,024px. With the text enlarged the photographs keep their widths and a row's words go under its photograph when they cannot have 7rem beside it. The menu draws them under its navigation's rows, over a 1px jute rule: "Crafts of India" as a 52px row in Lead 700 with the rows' chevron, to the crafts index, then each craft as a 56px row, its photograph at 40px and `rounded.sm` beside its name in Body 500 over its district in Small dust. Every list of crafts, here, in the menu, on the crafts index, in Filters and on the search page, puts the most sold first: pieces sold in the last 90 days, then most held, then by name. A craft with no piece for sale is in none of them.
-- **"How the stall works":** a neem band at `rounded.lg`, padded 32px (48px from 1,024px): the H2 in cotton at the left, three statements at the right (stacked below 1,024px), each a 44px haldi disc holding a 24px kajal icon, a title in Lead 700 cotton and a sentence or two in Body cotton. The home has its three, and About its own; none claims how every piece is made. It is the last thing on About. A statement that can't have 10rem beside another, as with the text enlarged, goes under it. No chalk in the band.
+- **"How the stall works":** a neem band at `rounded.lg` with `shadows.panel`, padded 32px (48px from 1,024px): the H2 in cotton at the left (over the statements below 1,024px), three statements at the right, side by side and 40px apart from 768px and stacked 32px apart below it, each a 44px haldi disc holding a 24px kajal icon, 12px under it a title in Lead 700 cotton, and 8px under that a sentence or two in Body cotton. A fourth statement starts a new row. The home has its three, and About its own; none claims how every piece is made. A statement that can't have 10rem beside another, as with the text enlarged, goes under it. No chalk in the band.
+- **The end of About:** 72px between its last part and the footer, and 48px below 1,024px, as between two of its parts.
 
 ### Help and the policies
 
@@ -829,7 +932,7 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 
 - **The mark:** the haldi disc, a ring of running stitches (kantha) and the Devanagari "क" of Yatra One, all in kajal: one inline SVG, the क the font's own outline, so no font carries it. Three cuts by size: from 48px the full mark (27 stitches); from 24 to 47px a heavier cut (20 stitches, a slightly larger क), which every lockup draws, and the page loader at 72px; under 24px the क alone on the disc, which `icon.svg` and the 16px favicon carry. Sizes: 44px (the footer from 768px), 40px (the header from 768px and the phone footer), 32px (the phone header and the menu). From 768px the wordmark sits beside it, 12px away at 44px, 10px at 40px and 8px at 32px; below 768px the mark stands alone. The favicon, the app icons and the emails' header carry it too.
 - **The sticker:** the one tilted label a page may carry: a haldi pill padded 8px by 20px, the page's chalk aside in kajal Kalam, rotated -6 degrees as a static tilt, over the hard 3 by 4px kajal offset. Not a link and not focusable. In the first release only the not-found page carries one ("Arre!").
-- **The chalk aside:** Kalam 700 at 22/26 in neem, marked `lang="hi-Latn"`, straight wherever it sits, one string a page state from a closed list ("Ek dum fresh!" over the home's newest batch, "Achha chunaav!" on a piece's page that can still be bought, "Aaiye, dekhiye!" over a craft's name on its page, "Thaila khaali hai" over the empty bag, "Kuch nahi mila" over a search with no match, "Shukriya ji!" over the order's number on the confirmation).
+- **The chalk aside:** Kalam 700 at 22/26 in neem, marked `lang="hi-Latn"`, straight wherever it sits, a page's greeting as the store owner wrote it ("Namaskar!" on About) and otherwise one string a page state from a closed list ("Ek dum fresh!" over the home's newest batch, "Achha chunaav!" on a piece's page that can still be bought, "Aaiye, dekhiye!" over a craft's name on its page, "Thaila khaali hai" over the empty bag, "Kuch nahi mila" over a search with no match, "Shukriya ji!" over the order's number on the confirmation).
 - **The maker's thread:** one neem line that starts under a showcase's words, runs behind its photographs and never over them, and ends in the craft's own tool. It is drawn as the craft is made: kantha's is a running stitch from a knot to a kajal needle, 15px stitches 10px apart, and dokra's the wax wire wound round a model before it is cast, from its loops to a coil. Every other craft, and a batch of several, has the stitch of the mark's ring from a knot to a knot, until a line of its own is drawn. It is 3.5px wide from 1,024px, and 3px with 12px stitches 8px apart below it, at every size of the drawing. It stands still, it is hidden from a screen reader, and only a showcase has it.
 
 ### Emails
@@ -845,7 +948,7 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 
 **The Stated Not Urged Rule.** Stock is written in digits from real counts ("3 left", never above five), with a rani dot and no pressure. The payment hold the shopper started is the only clock on the site.
 
-**The Colour Only Press Rule.** Pressed and hovered states change colour only, in 120ms. Nothing lifts, sinks, bounces or grows when a person presses it.
+**The Give Under The Finger Rule.** What is pressed gives by a few hundredths at once, and washes. Under a pointer a colour deepens and a card lifts, and nothing else moves. Nothing bounces, and what is off doesn't answer.
 
 ## Do's and Don'ts
 
@@ -854,7 +957,8 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 - **Do** fill the one action in a view with haldi (`haldi`, #F2B035), and set its words in kajal.
 - **Do** keep rani for the arrival badge, the last-few dot and errors.
 - **Do** put every photograph in a khadi well with its radius (16px on a card), and keep badges, names, prices and actions below it. The lightbox alone shows a photograph in its own shape, on its near-black ground, with no corner.
-- **Do** edge every control (fields, checkboxes, radios, the stepper, pills and ringed icon buttons) in sutli at 1.5px, and lift every drawer, sheet and dialog with the kajal scrim at 42 percent.
+- **Do** edge every control (fields, checkboxes, radios, the stepper, pills and ringed icon buttons) in sutli at 1.5px, and float every drawer, sheet and dialog over the kajal scrim at 42 percent.
+- **Do** lay each job on a sheet of its own, cotton on cloth, and tell its parts apart by space or a quiet rule.
 - **Do** use the one hard offset (3 by 4px kajal) under the one tilted sticker, and nowhere else.
 - **Do** round what you press into a pill, and soften corners as things grow (8, 12, 16, 20, 24px).
 - **Do** set the craft and district first on a card, in Small dust, before the name.
@@ -869,8 +973,9 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 ### Don't:
 
 - **Don't** write in haldi on a light ground, or set rani text on khadi, rani-soft or haldi-soft.
-- **Don't** use white or true black anywhere: cotton is the lightest colour and kajal the darkest.
-- **Don't** use a soft drop shadow, a blurred shadow, a gradient, gradient text or `backdrop-filter`; lift with the ground or the scrim instead.
+- **Don't** use white or true black: cotton is the lightest colour and kajal the darkest, but for the hairline inside a photograph's edge.
+- **Don't** use a gradient, gradient text or `backdrop-filter`, or a shadow that the front matter doesn't name.
+- **Don't** put a sheet inside a sheet, or make what is only under a pointer look chosen.
 - **Don't** offset a button or a card; the offset belongs to the sticker.
 - **Don't** put a badge, words, a button or a heart on a photograph.
 - **Don't** fill an icon to show that it is on, use a wordless main action, or draw haldi lines on a light ground.
@@ -879,7 +984,7 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 - **Don't** strike through a price that was never charged.
 - **Don't** use a kicker or eyebrow above a heading (the "Confirming now" pill is a status, not a kicker), section numbers, dots between meta, or an em dash.
 - **Don't** use a Tailwind default colour, `text-sm`, `rounded-full`, `shadow-md`, `ease-in-out` or `dark:`. They are removed from the theme, and the lint rejects them.
-- **Don't** use `animate-pulse`, `animate-ping` or `animate-bounce`, draw a skeleton, lift a card on hover, animate a section's entrance, or stage an orchestrated motion moment.
+- **Don't** use `animate-pulse`, `animate-ping` or `animate-bounce`, draw a skeleton, animate a section's entrance, or stage an orchestrated motion moment.
 - **Don't** remove the outline with `outline-none`, or draw a second ring with `ring-*`.
 - **Don't** draw a progress bar with a filled track: the order timeline is dots and dashed jute.
 - **Don't** clamp or truncate a piece's name.

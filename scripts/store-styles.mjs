@@ -31,14 +31,14 @@ const utility =
   "(?:bg|text|border(?:-[xysetrbl])?|ring|ring-offset|inset-ring|outline|fill|stroke|divide|placeholder|caret|accent|decoration|shadow|inset-shadow|drop-shadow|text-shadow|from|via|to)"
 
 // Tailwind's container scale, which theme.css replaces with DESIGN.md's containers, and its
-// shadow scale, which it replaces with the one sticker.
+// shadow scale, which it replaces with DESIGN.md's shadows.
 const containerSize = "(?:3xs|2xs|xs|sm|md|lg|xl|[2-7]xl)"
 const shadowSize = "(?:2xs|xs|sm|md|lg|xl|2xl)"
 
 const bannedStyling = [
   [
     String.raw`\b(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)\b`,
-    "Raw Tailwind palette class: theme.css clears Tailwind's colours, so it compiles to nothing. Use a colour of DESIGN.md's Colors: bg-cotton, bg-khadi, border-jute, border-sutli, text-dust, text-kajal, bg-haldi, bg-haldi-soft, text-neem, bg-neem-soft, text-rani or bg-rani-soft.",
+    "Raw Tailwind palette class: theme.css clears Tailwind's colours, so it compiles to nothing. Use a colour of DESIGN.md's Colors: bg-cotton, bg-cloth, bg-khadi, bg-wash, border-rule, border-jute, border-sutli, text-dust, text-kajal, bg-haldi, bg-haldi-soft, text-neem, bg-neem-soft, text-rani or bg-rani-soft.",
   ],
   [
     String.raw`\b(?:${utility}|font)-(?:white|black)\b`,
@@ -70,7 +70,7 @@ const bannedStyling = [
   ],
   [
     String.raw`\bbg-(?:primary|destructive|haldi|neem|rani)\x2F\d+`,
-    "A fill thinned with transparency is not a state in DESIGN.md: hover and press use bg-haldi-press on haldi (Components, Buttons); the only colours with alpha are the scrims, bg-kajal/42 and bg-kajal/92.",
+    "A fill thinned with transparency is not a state in DESIGN.md: hover and press use bg-haldi-press on haldi (Components, Buttons); the only fills with alpha are the scrims, bg-kajal/42 and bg-kajal/92.",
   ],
   [
     String.raw`\bmax-w-prose\b|\b(?:max-w|min-w|w|max-inline|min-inline|inline|basis|columns)-${containerSize}\b`,
@@ -82,15 +82,15 @@ const bannedStyling = [
   ],
   [
     String.raw`\bshadow-inner\b|\bshadow-${shadowSize}\b|\b(?:inset|drop|text)-shadow(?:-${shadowSize})?\b(?!-)|\b(?:(?:inset|drop|text)-)?shadow-\[`,
-    "Only shadow-sticker exists, under the one tilted sticker (DESIGN.md, Elevation & Depth): overlays are lifted by the bg-kajal/42 scrim, never by a shadow. Tailwind's shadow sizes, shadow-inner and the inset-shadow-, drop-shadow- and text-shadow- forms compile to nothing, and an arbitrary shadow is not the sticker's.",
+    "Only DESIGN.md's shadows exist (Elevation & Depth): shadow-edge round a quiet box, shadow-rest under a sheet, shadow-lift under a card that a pointer raises, shadow-float under what opens over the page, and the small ones of a button (shadow-button, shadow-button-over, shadow-outline), a field (shadow-field), About's prints and panel, and the sticker. Tailwind's shadow sizes, shadow-inner and the inset-shadow-, drop-shadow- and text-shadow- forms compile to nothing, and an arbitrary shadow is not one of them.",
   ],
   [
     String.raw`\b(?:backdrop-)?blur-(?:xs|sm|md|lg|xl|2xl|3xl)\b|\bbackdrop-blur\b(?!-)`,
     "backdrop-blur and the blur sizes compile to nothing here (theme.css clears --blur-*): there is no blur anywhere, and the overlay scrim is bg-kajal/42 (DESIGN.md, Elevation & Depth).",
   ],
   [
-    String.raw`\bease-(?:in-out|linear)\b`,
-    "Haat has two easings (DESIGN.md, Components): ease-out for anything arriving, also the default, and ease-in for the same things leaving. ease-in-out compiles to nothing here, and ease-linear is not one of the two.",
+    String.raw`\bease-(?:in|out|in-out|linear)\b`,
+    "Haat has three curves (DESIGN.md, Motion): ease-answer for presses, menus, cards and messages, ease-travel for what is on the screen and moves to another place, and ease-slide for drawers and sheets. A change of colour takes none, since it fades by default. ease-in, ease-out and ease-in-out compile to nothing here, and ease-linear is not one of the three.",
   ],
   [
     String.raw`\bfont-(?:thin|extralight|light|extrabold)\b`,
@@ -131,7 +131,7 @@ const bannedStyling = [
   // shared ones instead. Jute stays legal on its own for hairlines, rules, fact tags, panels and
   // cards, and for the lightbox's Close, the one light edge on the dark backdrop.
   [
-    String.raw`\b(?:aria-disabled|disabled|data-\[disabled\]|aria-\[disabled=true\])(?::[\w-]+)*:(?:bg|text|border(?:-[xysetrbl])?|ring|outline|fill|stroke)-jute\b|\brounded-pill\b.*\bborder-jute\b|\bborder-jute\b.*\brounded-pill\b`,
+    String.raw`\b(?:off|aria-disabled|disabled|data-\[disabled\]|aria-\[disabled=true\])(?::[\w-]+)*:(?:bg|text|border(?:-[xysetrbl])?|ring|outline|fill|stroke)-jute\b|\brounded-pill\b.*\bborder-jute\b|\bborder-jute\b.*\brounded-pill\b`,
     "A control is never jute (DESIGN.md, Colors): a pill or ring takes border-sutli, and a disabled control is text-dust on bg-khadi inside border-sutli. Jute is for hairlines, rules, fact tags, panels and cards; the lightbox's Close on its dark backdrop is the one jute edge on a control.",
   ],
 ]

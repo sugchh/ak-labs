@@ -137,10 +137,10 @@ test("a page in the store's own design that failed keeps the store around it, an
   await expect(page.getByText("Were you paying?")).toBeHidden()
 
   await page.getByRole("button", { name: "Try again" }).click()
-  await expect(page.getByRole("heading", { name: "About the store" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "About the stall" })).toBeVisible()
   await expect(failed).toBeHidden()
   await expect(page.getByText("We answer from")).toBeHidden()
-  await expect(page).toHaveTitle("About | ArtisanKatha")
+  await expect(page).toHaveTitle("About the stall | ArtisanKatha")
 
   await page.reload()
   await expect(failed).toBeVisible()
@@ -170,8 +170,8 @@ test("a page that couldn't load at all has the logo, a way home and another try"
 
   await page.evaluate(() => Object.assign(window, { isMended: true }))
   await page.getByRole("button", { name: "Try again" }).click()
-  await expect(page.getByRole("heading", { name: "About the store" })).toBeVisible()
-  await expect(page).toHaveTitle("About | ArtisanKatha")
+  await expect(page.getByRole("heading", { name: "About the stall" })).toBeVisible()
+  await expect(page).toHaveTitle("About the stall | ArtisanKatha")
 
   await page.reload()
   await expect(failed).toBeVisible()

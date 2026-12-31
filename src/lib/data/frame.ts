@@ -4,10 +4,13 @@ import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
 import { HERE } from "@/lib/address"
+import { curly } from "@/lib/curly"
 import { addressOfLink } from "@/lib/link-address"
 import { OWN_LINKS, OWN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
+
+import { categoriesForSale } from "./for-sale"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
 // the Header, Footer and Business details settings. Each setting is read as a visitor may read it, so a
@@ -35,8 +38,9 @@ function hrefOf(address: string): NavItem["href"] {
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : href.pathname!)
 
 /**
- * The paths among these that a page answers. A link follows a page or a category as it is published, moved
- * or taken away (hooks/redrawFrame.ts), and a product within the day that a page is kept.
+ * The paths among these that a page answers. A link follows a page, a category and a product as each is
+ * published, moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order takes stock
+ * off with no hook of Payload's, so after one a link follows within the day that a page is kept.
  */
 async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
   const namesIn = (folder: RegExp) => paths.flatMap((path) => folder.exec(path)?.[1] ?? [])
@@ -63,37 +67,52 @@ async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string
   ])
 }
 
+/** Whether a link leads to a category with nothing for sale, which no shopper needs. */
+const isToEmptyCategory = ({ type, reference }: FrameLink, forSale: Set<number>) =>
+  type === "reference" &&
+  reference?.relationTo === "categories" &&
+  typeof reference.value === "object" &&
+  !forSale.has(reference.value.id)
+
 /** The rows of a setting as the frame draws them: a link that leads nowhere is left out. */
-function itemsOf<Row extends { link: FrameLink }>(rows: Row[] | null | undefined) {
+function itemsOf<Row extends { link: FrameLink }>(
+  rows: Row[] | null | undefined,
+  forSale: Set<number>
+) {
   return (rows ?? []).flatMap((row) => {
     const address = addressOfLink(row.link)
-    if (!address) return []
+    if (!address || isToEmptyCategory(row.link, forSale)) return []
     const { label, newTab } = row.link
-    return [{ row, item: { label, href: hrefOf(address), ...(newTab && { newTab }) } }]
+    return [
+      { row, item: { label: curly(label), href: hrefOf(address), ...(newTab && { newTab }) } },
+    ]
   })
 }
 
-/** An emptied field, which the admin panel keeps as no words or as nothing. */
-const wordsOf = (field: string | null | undefined) => field?.trim() || null
+/** A field as it was typed. An emptied one is kept in the admin panel as no words or as nothing. */
+const typedIn = (field: string | null | undefined) => field?.trim() || null
+/** A field that a shopper reads. */
+const wordsOf = (field: string | null | undefined) => curly(typedIn(field) ?? "") || null
 
 /** The frame's links and words. A page reads them once, however many of its parts ask. */
 export const readFrame = cache(async () => {
   const payload = await getPayload({ config: configPromise })
   const asVisitor = { depth: 1, overrideAccess: false }
-  const [header, footer, business] = await Promise.all([
+  const [header, footer, business, forSale] = await Promise.all([
     payload.findGlobal({ slug: "header", ...asVisitor }),
     payload.findGlobal({ slug: "footer", ...asVisitor }),
     payload.findGlobal({ slug: "business", ...asVisitor }),
+    categoriesForSale(payload),
   ])
 
-  const links = itemsOf(header.links)
-  const menu = itemsOf(header.menuLinks)
-  const menuHelp = itemsOf(header.helpLinks)
+  const links = itemsOf(header.links, forSale)
+  const menu = itemsOf(header.menuLinks, forSale)
+  const menuHelp = itemsOf(header.helpLinks, forSale)
   const columns = (footer.columns ?? []).map((column) => ({
-    heading: column.heading,
-    links: itemsOf(column.links),
+    heading: curly(column.heading),
+    links: itemsOf(column.links, forSale),
   }))
-  const legal = itemsOf(footer.legalLinks)
+  const legal = itemsOf(footer.legalLinks, forSale)
 
   const all = [links, menu, menuHelp, legal, ...columns.map((column) => column.links)].flat()
   const paths = all.flatMap(({ item }) => pathOf(item) ?? [])
@@ -104,7 +123,7 @@ export const readFrame = cache(async () => {
     shown(rows).map(({ item }) => item)
 
   return {
-    announcement: (header.announcement ?? []).map(({ sentence }) => sentence),
+    announcement: (header.announcement ?? []).map(({ sentence }) => curly(sentence)),
     header: itemsShown(links),
     menu: itemsShown(menu),
     menuHelp: shown(menuHelp).map(({ row, item }) => ({ ...item, icon: row.icon })),
@@ -115,10 +134,10 @@ export const readFrame = cache(async () => {
     business: {
       projectOf: wordsOf(business.projectOf),
       legalName: wordsOf(business.legalName),
-      gstin: wordsOf(business.gstin),
+      gstin: typedIn(business.gstin),
       blurb: wordsOf(business.blurb),
       supportHours: wordsOf(business.supportHours),
-      whatsApp: wordsOf(business.whatsApp),
+      whatsApp: typedIn(business.whatsApp),
     },
     /** Which of the links that the frame places by itself have a page. */
     ownLinks: OWN_LINKS.filter((path) => answered.has(path)),

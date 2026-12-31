@@ -21,9 +21,7 @@ import { cn } from "@/lib/utils"
 // - A finger drags it shut towards its edge, from anywhere on it: past half its size, or with a flick.
 //   Let go before that, it comes back. What it holds scrolls first. A mouse drags nothing.
 // - Back closes it before the page is left (lib/close-on-back.ts).
-// - It slides in from its edge, easing out: the menu over 280 ms on a phone and 240 ms from 768 px,
-//   the bag drawer and the bottom sheet over 240 ms. It leaves over 200 ms, easing in. The scrim
-//   fades over 200 ms.
+// - It slides in from its edge over 360 ms and leaves over 240 ms, on DESIGN.md's slide. The scrim fades.
 //   With reduced motion it fades in place.
 // - The page reaches under a phone's camera and its home indicator, so a sheet at the screen's edge keeps
 //   what it holds clear of them. A bottom sheet's own last row does so.
@@ -63,7 +61,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:ease-in data-starting-style:opacity-0",
+        "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-answer ease-answer data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -74,10 +72,10 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 // Each side's place, size, corners and slide. The classes they share are in SheetContent.
 const SIDES: Record<Side, string> = {
   right:
-    "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-md data-open:duration-240 data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
-  left: "inset-y-0 left-0 h-full pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-open:duration-280 data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu md:rounded-r-md md:data-open:duration-240 motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+    "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-md data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+  left: "inset-y-0 left-0 h-full pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu md:rounded-r-md motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
   bottom:
-    "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg data-open:duration-240 data-starting-style:translate-y-full data-ending-style:translate-y-full motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-ending-style:translate-y-0",
+    "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg data-starting-style:translate-y-full data-ending-style:translate-y-full motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-ending-style:translate-y-0",
 }
 
 /** What a sheet shows, over its scrim. `finalFocus` is what opened it, which takes the focus back. */
@@ -102,7 +100,7 @@ function SheetContent({
           className={cn(
             // Where the finger has it is a transform of Base UI's, apart from the slide's translate, so
             // that the slide starts from there.
-            "fixed z-50 flex transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,transform,opacity] duration-200 ease-in data-open:ease-out motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+            "fixed z-50 flex transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
             SIDES[side],
             className
           )}

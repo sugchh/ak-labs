@@ -2,16 +2,21 @@ import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "l
 import type { ComponentType } from "react"
 
 import type { STORE_BLOCKS } from "@/blocks/storeBlocks"
+import { Band } from "@/components/editorial/band"
+import { ChalkLine } from "@/components/editorial/chalk-aside"
 import { Prose, textOf } from "@/components/editorial/prose"
+import { Statements } from "@/components/editorial/statements"
 import { WrittenLink } from "@/components/editorial/written-link"
 import { WrittenWords } from "@/components/editorial/written-words"
 import { PagePhotograph } from "@/components/information/page-photograph"
+import { PhotographField } from "@/components/information/photograph-field"
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
 import { WholeWords } from "@/components/ui/whole-words"
-import { pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
+import { curly } from "@/lib/curly"
+import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
 import type {
   BannerBlock,
@@ -22,11 +27,14 @@ import type {
 } from "@/payload-types"
 
 // A page that the store owner writes in the admin panel, in the store's design: its trail, its opening,
-// then its blocks in their order, the space of a section apart.
+// then its blocks in their order, the space of a section apart. Each part takes the page's column by
+// itself, since a band crosses the screen.
 
 type WrittenLinkField = NonNullable<ContentBlock["columns"]>[number]["link"]
 /** The page's one haldi button (DESIGN.md, The One Haldi Rule), which each part of the page has to know. */
 type WithAction = Readonly<{ action: WrittenLinkField }>
+/** What a block's part takes beside the block: its space from what comes before it is one of its classes. */
+type InPage = WithAction & Readonly<{ className: string }>
 
 /** The links that a block draws as buttons. */
 function linksIn(block: Page["layout"][number]): WrittenLinkField[] {
@@ -60,10 +68,14 @@ function ButtonLink({ link, action }: WithAction & { link: WrittenLinkField }) {
   )
 }
 
-function Buttons({ links, action }: WithAction & { links: Page["hero"]["links"] }) {
+function Buttons({
+  links,
+  action,
+  className = "mt-6",
+}: WithAction & { links: Page["hero"]["links"]; className?: string }) {
   if (!links?.length) return null
   return (
-    <div className="mt-6 flex flex-wrap gap-3">
+    <div className={`flex flex-wrap gap-3 ${className}`}>
       {links.map(({ id, link }) => (
         <ButtonLink key={id} link={link} action={action} />
       ))}
@@ -75,20 +87,28 @@ function Buttons({ links, action }: WithAction & { links: Page["hero"]["links"] 
 const holdsTitle = (words: Page["hero"]["richText"]) =>
   words?.root.children.some((node) => node.type === "heading" && node.tag === "h1" && textOf(node))
 
-/** The page's title in Display and its first words, over its photograph, or beside it from 1,024 px. */
-function Opening({ title, hero, action }: WithAction & Pick<Page, "title" | "hero">) {
+/** The page's title in Display, unless the opening's words hold an h1 of their own. */
+function Title({ title, words }: { title: string; words: Page["hero"]["richText"] }) {
+  if (holdsTitle(words)) return null
+  return (
+    <div className="@container">
+      <h1 className="text-display">
+        <WholeWords>{title}</WholeWords>
+      </h1>
+    </div>
+  )
+}
+
+type OpeningProps = WithAction & Pick<Page, "title" | "hero">
+
+/** The page's title and its first words, over its photograph, or beside it from 1,024 px. */
+function Opening({ title, hero, action }: OpeningProps) {
   const { type, richText, links, media } = hero
   const photograph = (type === "highImpact" || type === "mediumImpact") && media
   return (
     <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-6">
       <div className={photograph ? "lg:col-span-6" : "lg:col-span-8"}>
-        {!holdsTitle(richText) && (
-          <div className="@container">
-            <h1 className="text-display">
-              <WholeWords>{title}</WholeWords>
-            </h1>
-          </div>
-        )}
+        <Title title={title} words={richText} />
         <Prose words={richText} as="opening" />
         <Buttons links={links} action={action} />
       </div>
@@ -96,11 +116,36 @@ function Opening({ title, hero, action }: WithAction & Pick<Page, "title" | "her
         <div className="mt-8 lg:col-span-6 lg:mt-0">
           <PagePhotograph
             media={photograph}
-            isFirst
+            fetch="first"
             sizes="(min-width: 90rem) 644px, (min-width: 64rem) 46vw, 92vw"
           />
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * About's opening: a greeting, the title, the first words and a button, with up to six photographs under
+ * them, or beside them from 1,024 px, level with their middle. Words that can't have 20rem beside the
+ * photographs, as with the text enlarged, go over them. A print's cotton border stands outside its
+ * photograph, so the field keeps room for it at its sides: 5 px, and 7 px from 768 px.
+ */
+function OpeningWithPhotographs({ title, hero, action }: OpeningProps) {
+  const { greeting, richText, links, photographs } = hero
+  return (
+    <div className="mt-4 lg:mt-6 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-16 lg:gap-y-8">
+      <div className="max-w-140 lg:min-w-[min(20rem,100%)] lg:flex-1">
+        {greeting?.trim() && <ChalkLine words={greeting} />}
+        <div className="mt-3 space-y-3 first:mt-0 lg:mt-4 lg:space-y-5">
+          <Title title={title} words={richText} />
+          <Prose words={richText} as="beside" />
+        </div>
+        <Buttons links={links} action={action} className="mt-5 lg:mt-8" />
+      </div>
+      <div className="mx-1.25 mt-9 max-w-[672px] empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
+        <PhotographField photographs={photographs} />
+      </div>
     </div>
   )
 }
@@ -113,9 +158,9 @@ const WIDTHS = {
 } as const
 
 /** Columns of words, side by side from 1,024 px and one under another below it. */
-function Content({ columns, action }: ContentBlock & WithAction) {
+function Content({ columns, action, className }: ContentBlock & InPage) {
   return (
-    <div className="grid gap-y-8 lg:grid-cols-12 lg:gap-x-6">
+    <div className={`${pageContainer} grid gap-y-8 lg:grid-cols-12 lg:gap-x-6 ${className}`}>
       {columns?.map(({ id, size, richText, enableLink, link }) => (
         <div key={id} className={WIDTHS[size ?? "oneThird"]}>
           <Prose words={richText} />
@@ -131,13 +176,13 @@ function Content({ columns, action }: ContentBlock & WithAction) {
 }
 
 /** A khadi panel with a few words and what to press. */
-function CallToAction({ richText, links, action }: CallToActionBlock & WithAction) {
+function CallToAction({ richText, links, action, className }: CallToActionBlock & InPage) {
   return (
-    <div
-      className={`rounded-lg border border-transparent bg-khadi bg-clip-padding p-6 md:p-8 ${phoneInset6}`}
-    >
-      <Prose words={richText} />
-      <Buttons links={links} action={action} />
+    <div className={`${pageContainer} ${className}`}>
+      <div className={`rounded-lg border border-transparent bg-khadi p-6 md:p-8 ${phoneInset6}`}>
+        <Prose words={richText} />
+        <Buttons links={links} action={action} />
+      </div>
     </div>
   )
 }
@@ -150,21 +195,23 @@ const NOTICES = {
 } as const satisfies Record<BannerBlock["style"], { kind: NoticeKind; icon: typeof InfoIcon }>
 
 /** A notice that stands in the page as it opens, so it is read in its place and never announced. */
-function Banner({ style, content }: BannerBlock) {
+function Banner({ style, content, className }: BannerBlock & InPage) {
   const { kind, icon: Icon } = NOTICES[style]
   return (
-    <Notice kind={kind} role="note">
-      <Icon aria-hidden="true" focusable="false" />
-      <Prose words={content} />
-    </Notice>
+    <div className={`${pageContainer} ${className}`}>
+      <Notice kind={kind} role="note">
+        <Icon aria-hidden="true" focusable="false" />
+        <Prose words={content} />
+      </Notice>
+    </div>
   )
 }
 
 /** A photograph across the page, with its caption under it. */
-function Photograph({ media }: MediaBlock) {
+function Photograph({ media, className }: MediaBlock & InPage) {
   const caption = typeof media === "object" && textOf(media.caption?.root)
   return (
-    <figure>
+    <figure className={`${pageContainer} ${className}`}>
       <PagePhotograph media={media} sizes="(min-width: 90rem) 1312px, 92vw" />
       {caption && (
         <figcaption className="mt-2 text-small text-dust">
@@ -181,27 +228,36 @@ type StoreBlock = Extract<Block, { blockType: (typeof STORE_BLOCKS)[number] }>
 /** How the page draws each block that storeBlocks.ts names. */
 const BLOCKS: {
   [Type in StoreBlock["blockType"]]: ComponentType<
-    Extract<StoreBlock, { blockType: Type }> & WithAction
+    Extract<StoreBlock, { blockType: Type }> & InPage
   >
-} = { content: Content, cta: CallToAction, banner: Banner, mediaBlock: Photograph }
+} = {
+  band: Band,
+  statements: Statements,
+  content: Content,
+  cta: CallToAction,
+  banner: Banner,
+  mediaBlock: Photograph,
+}
 
 const isDrawn = (block: Block): block is StoreBlock => block.blockType in BLOCKS
 
 /** A page from the admin panel, by its document. */
 export function WrittenPage({ page }: { page: Page }) {
   const action = actionOf(page)
+  const title = curly(page.title)
+  const PageOpening = page.hero.type === "photographs" ? OpeningWithPhotographs : Opening
   return (
-    <div className={`${pageFrame} lg:pb-16 xl:pb-24`}>
-      <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: page.title, path: `/${page.slug}` }} />
-      <Opening title={page.title} hero={page.hero} action={action} />
-      {page.layout.filter(isDrawn).map((block) => {
+    <div className={pageFrame}>
+      <div className={pageContainer}>
+        <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: title, path: `/${page.slug}` }} />
+        <PageOpening title={title} hero={page.hero} action={action} />
+      </div>
+      {page.layout.filter(isDrawn).map((block, at) => {
         // Each part takes its own block's fields, and TypeScript can't tie the two.
-        const Part = BLOCKS[block.blockType] as ComponentType<StoreBlock & WithAction>
-        return (
-          <div key={block.id} className="mt-12 lg:mt-16">
-            <Part {...block} action={action} />
-          </div>
-        )
+        const Part = BLOCKS[block.blockType] as ComponentType<StoreBlock & InPage>
+        // The prints of an opening throw their shadow on the first space.
+        const space = at === 0 ? "mt-14 lg:mt-20" : "mt-12 lg:mt-18"
+        return <Part key={block.id} {...block} action={action} className={space} />
       })}
     </div>
   )

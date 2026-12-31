@@ -32,6 +32,14 @@ describe("words that someone wrote", () => {
     }
   )
 
+  // FRM-60: a quotation mark and the count inside it stand in two parts.
+  it("read with curly quotation marks, round a count too", () => {
+    const markup = renderToStaticMarkup(
+      <WrittenWords text={`The makers' "24 pieces" of '90s silk`} />
+    )
+    expect(markup.replace(/<[^>]*>/g, "")).toBe("The makers’ “24 pieces” of ’90s silk")
+  })
+
   // FRM-22 and FRM-38
   it("keep a phone number on one line, and break an email address before its @", () => {
     expect(parts("Call +91 98765 43210, or write to asha@example.com")).toEqual([

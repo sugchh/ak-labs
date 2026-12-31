@@ -24,10 +24,10 @@ import { followScroll } from "@/lib/scroll-way"
 // on a phone, both tops are far above the screen, so the header scrolls away with the page.
 const PIN =
   "pointer-events-none sticky top-[calc(var(--header-top)-var(--header-foot))] z-20 mb-[calc(var(--header-foot)*-1)] [container:header/scroll-state] [--header-foot:var(--header-row-height)] [--header-top:calc(var(--hold-bar-height)+min(0px,(var(--header-row-height)-1px)*99999))] after:block after:h-(--header-foot) md:[--header-foot:calc(var(--header-row-height)+--spacing(17)+1px)] lg:[--header-foot:calc(var(--header-row-height)+--spacing(15)+1px)]"
-// It slides over 200 ms, and under reduced motion it fades where it stands. Out of view it still
+// It slides over 280 ms, and under reduced motion it fades where it stands. Out of view it still
 // takes the keyboard's focus, which brings it back.
 const ROW =
-  "pointer-events-auto sticky top-(--header-top) border-b-1 border-jute bg-cotton transition-[translate,opacity] duration-200 ease-out header-away:pointer-events-none header-away:ease-in motion-safe:header-away:-translate-y-full motion-reduce:header-away:opacity-0"
+  "pointer-events-auto sticky top-(--header-top) border-b-1 border-jute bg-cotton transition-[translate,opacity] duration-280 ease-slide header-away:pointer-events-none motion-safe:header-away:-translate-y-full motion-reduce:header-away:opacity-0"
 
 /** Whether the pin has reached the place it sticks at, so the header's end has left the screen. */
 function isStuck(pin: HTMLElement): boolean {

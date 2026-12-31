@@ -180,6 +180,7 @@ The store owner asked for these on 31 December 2026. The wishlist's own button c
 What this step doesn't do yet, because a page or a part of a later step brings it. Each point is a rule, what is missing, and the step.
 
 - **FRM-1** A link of the header, the menu or the footer to a craft: step 2, which makes the crafts' collection.
+- **FRM-3** A link to a craft or to an item type, which also shows only while something of it is for sale: step 2, which makes both. A category whose last product an order takes keeps its link for up to a day, since the shop plugin lowers the stock without telling the store. Step 4 brings lists and links up to date at the next page load (LST-29).
 - **What comes over unchanged** The rest of `components/ui`. The badge comes with the first product card, at step 3. The dialog, the sort's menu, the page numbers and the choices of a filter: step 4. The row that opens a part of a product's page: step 5. The look of a field: step 7. A field's error and the fields of a form: step 8. The fact tag, and the toast with its Undo and Close: step 10. Until then the dialogs and the toasts are the template's.
 - **What comes over unchanged** A flush link, a quiet link, a card's link, the zoom buttons and a small notice's box in the store's looks: each with the step that draws it.
 - **FRM-5** A link between the store's frame and the template's loads the whole page, so the focus starts at the page's top. It moves to the main part once both pages are in the store's frame.

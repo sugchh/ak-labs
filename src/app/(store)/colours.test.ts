@@ -26,31 +26,51 @@ function contrast(words: string, ground: string): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
-describe("the Haat colours", () => {
-  it.each([
-    ["kajal", "cotton", 16.34],
-    ["dust", "cotton", 5.86],
-    ["dust", "khadi", 5.03],
-    ["cotton", "neem", 7.41],
-    ["kajal", "haldi", 8.86],
-  ])("%s on %s has the contrast the Haat design gives, and passes 4.5", (words, ground, ratio) => {
+const design = readFileSync(new URL("../../../DESIGN.md", import.meta.url), "utf8")
+
+/** The rows of a table in DESIGN.md, found by its first heading: a colour, its ground and their contrast. */
+function pairs(heading: string): [colour: string, ground: string, ratio: number][] {
+  const [, rows = ""] =
+    new RegExp(`^\\| ${heading} .*\\n\\|[-| :]+\\n((?:\\|.*\\n)+)`, "m").exec(design) ?? []
+  return rows
+    .trim()
+    .split("\n")
+    .map((row) => row.split("|").map((cell) => cell.replaceAll("`", "").trim()))
+    .map(([, name, ground, ratio]) => [name!, ground!, Number(ratio)])
+}
+const WORDS = pairs("Words")
+const MARKS = pairs("Icon or edge")
+
+// DESIGN.md lists every pair of colours that may meet, and a pair that isn't listed isn't allowed (FRM-58).
+describe("the pairs of colours that DESIGN.md allows", () => {
+  it.each(WORDS)("%s words on %s have the contrast given, and pass 4.5", (words, ground, ratio) => {
     expect(contrast(words, ground)).toBeCloseTo(ratio, 2)
     expect(contrast(words, ground)).toBeGreaterThanOrEqual(4.5)
   })
 
-  // WCAG 1.4.11 asks 3 of a control's edge against the ground it sits on.
-  it.each([
-    ["sutli", "cotton", 3.78],
-    ["sutli", "khadi", 3.24],
-  ])(
-    "%s, the edge of a control, on %s has the contrast the Haat design gives, and passes 3",
-    (edge, ground, ratio) => {
-      expect(contrast(edge, ground)).toBeCloseTo(ratio, 2)
-      expect(contrast(edge, ground)).toBeGreaterThanOrEqual(3)
+  // WCAG 1.4.11 asks 3 of an icon, and of a control's edge against the ground it sits on.
+  it.each(MARKS)(
+    "%s, an icon or an edge, on %s has the contrast given, and passes 3",
+    (mark, ground, ratio) => {
+      expect(contrast(mark, ground)).toBeCloseTo(ratio, 2)
+      expect(contrast(mark, ground)).toBeGreaterThanOrEqual(3)
     }
   )
 
-  it("keeps haldi a fill: as words on cotton it fails 3", () => {
+  it("hold each ground of the store, cloth and the chosen wash among them, under kajal words", () => {
+    const grounds = WORDS.filter(([words]) => words === "kajal").map(([, ground]) => ground)
+    const all = [...theme.matchAll(/--color-([\w-]+): #/g)].map(([, name]) => name!)
+    // The rest write, edge or decorate, and nothing lies on them.
+    const WRITES = ["dust", "jute", "kajal", "neem", "rani", "rule", "sutli"]
+    expect(grounds.sort()).toEqual(all.filter((name) => !WRITES.includes(name)).sort())
+  })
+
+  it("let rani words stand on cotton alone", () => {
+    expect(WORDS.filter(([words]) => words === "rani")).toEqual([["rani", "cotton", 4.95]])
+  })
+
+  it("keep haldi a fill: as words on cotton it fails 3", () => {
     expect(contrast("haldi", "cotton")).toBeLessThan(3)
+    expect([...WORDS, ...MARKS].filter(([name]) => name === "haldi")).toEqual([])
   })
 })

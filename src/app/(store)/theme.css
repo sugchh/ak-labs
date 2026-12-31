@@ -13,11 +13,13 @@
 /* The colours are static: each is written on :root whether a class uses it or not, because
    Razorpay's window reads --color-primary from the page. */
 @theme static {
-  /* The grounds, the hairline and the edge of a control. Tailwind's own colours go. */
+  /* The grounds, the two hairlines and the edge of a control. Tailwind's own colours go. */
   --color-*: initial;
   --color-cotton: #fffbf4;
+  --color-cloth: #f9f2e5;
   --color-khadi: #f4e9d6;
   --color-jute: #e4d5bc;
+  --color-rule: #ede0ca;
   --color-sutli: #8c7f70;
   /* Words: dust for secondary ones, kajal for every other. */
   --color-dust: #6b6157;
@@ -26,6 +28,8 @@
   --color-haldi: #f2b035;
   --color-haldi-press: #e39b1b;
   --color-haldi-soft: #fce7b8;
+  /* What a shopper chose. */
+  --color-wash: #fef5e0;
   /* Neem for links and what is fine, rani for errors. */
   --color-neem: #2f5d3a;
   --color-neem-soft: #e3ecdf;
@@ -96,13 +100,43 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
   --default-border-width: 1.5px;
-  /* Flat: the one shadow is the sticker's hard offset, and nothing blurs or tilts in depth. */
+  /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and
+     a field, About's prints and its neem panel, and the sticker's hard offset. Nothing blurs or tilts in
+     depth. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
   --blur-*: initial;
   --perspective-*: initial;
+  --shadow-edge: 0 0 0 1px rgb(34 28 22 / 0.07);
+  --shadow-rest:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 1px 2px -1px rgb(34 28 22 / 0.1),
+    0 2px 6px rgb(34 28 22 / 0.05);
+  --shadow-lift:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 6px 12px -6px rgb(34 28 22 / 0.16),
+    0 18px 32px -12px rgb(34 28 22 / 0.2);
+  --shadow-float:
+    0 0 0 1px rgb(34 28 22 / 0.06), 0 12px 24px -8px rgb(34 28 22 / 0.18),
+    0 32px 64px -16px rgb(34 28 22 / 0.3);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12),
+    0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55);
+  --shadow-button-over:
+    inset 0 1px 0 rgb(255 251 244 / 0.4), inset 0 -1px 0 rgb(34 28 22 / 0.14),
+    0 2px 4px rgb(34 28 22 / 0.18), 0 8px 18px -6px rgb(227 155 27 / 0.7);
+  --shadow-button-off: inset 0 0 0 1.5px var(--color-sutli);
+  --shadow-outline: 0 1px 2px rgb(34 28 22 / 0.08);
+  --shadow-field: inset 0 1px 2px rgb(34 28 22 / 0.06);
+  --shadow-print:
+    0 0 0 6px var(--color-cotton), 0 0 0 7px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-print-small:
+    0 0 0 4px var(--color-cotton), 0 0 0 5px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 251 244 / 0.14), 0 1px 2px rgb(34 28 22 / 0.16),
+    0 12px 24px -16px rgb(34 28 22 / 0.4);
   --shadow-sticker: 3px 4px 0 var(--color-kajal);
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -121,15 +155,23 @@
   --aspect-hero: 3 / 4;
   --aspect-landscape: 4 / 3;
 
-  /* Motion: a hover or a press changes a colour over 120 ms. What arrives eases out, and what
-     leaves eases in. */
+  /* Motion: presses, menus, cards and messages answer, what is on the screen and moves to another place
+     travels, and drawers and sheets slide. A change of colour fades, which is what a transition does by
+     default. */
   --ease-*: initial;
-  --ease-out: cubic-bezier(0, 0, 0.58, 1);
-  --ease-in: cubic-bezier(0.42, 0, 1, 1);
-  --default-transition-duration: 120ms;
-  --default-transition-timing-function: var(--ease-out);
-  /* The bag's toast rises 8 px and fades in over 200 ms (DESIGN.md, Toast). */
-  --animate-toast-in: toast-in 200ms var(--ease-out);
+  --ease-answer: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: ease;
+  --default-transition-duration: 150ms;
+  --transition-duration-press: 160ms;
+  --transition-duration-answer: 200ms;
+  --transition-duration-travel: 250ms;
+  --transition-duration-slide-in: 360ms;
+  --transition-duration-slide-out: 240ms;
+  --transition-duration-less-motion: 120ms;
+  /* The bag's toast rises 8 px and fades in (DESIGN.md, Toast). */
+  --animate-toast-in: toast-in var(--transition-duration-answer) var(--ease-answer);
   /* Each of the payment-confirming page's three dots fades to a quarter and back over 1.2 s, at an
      even pace as the spinner turns (DESIGN.md, Confirming now). Opacity only, and a loop, so
      reduced motion keeps it. */
@@ -203,6 +245,34 @@
    text is too large for the sides, they stand over and under the photograph. */
 @custom-variant beside (@media (min-width: 35rem) and (min-height: 20rem) and (min-aspect-ratio: 6/5));
 
+/* How a thing looks while it is off: disabled or aria-disabled. A button that waits takes no press either,
+   and keeps its looks. */
+@custom-variant off (&:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]));
+
+/* How it looks under a mouse pointer (over), under a press (pressed), and under either (answer). A tap
+   leaves no pointer behind, and what is off answers neither. */
+@custom-variant over {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      @slot;
+    }
+  }
+}
+@custom-variant pressed (&:active:not(:disabled, [aria-disabled="true"]));
+@custom-variant answer {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      @slot;
+    }
+  }
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    @slot;
+  }
+}
+
+/* What stands on a khadi ground, which a wash of khadi wouldn't show on. */
+@custom-variant on-khadi (.bg-khadi &);
+
 /* A screen less than 400 px tall, such as a phone held sideways: the announcement bar gives its room
    to the page. */
 @custom-variant short (@media (height < 400px));
@@ -267,6 +337,19 @@
   --focus-halo: 0 0 0 5px var(--color-haldi-soft);
 }
 
+/* For a shopper who asked for less motion, whatever still changes does so in 120 ms. What moves says at its
+   own place that it doesn't. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --default-transition-duration: var(--transition-duration-less-motion);
+    --transition-duration-press: var(--transition-duration-less-motion);
+    --transition-duration-answer: var(--transition-duration-less-motion);
+    --transition-duration-travel: var(--transition-duration-less-motion);
+    --transition-duration-slide-in: var(--transition-duration-less-motion);
+    --transition-duration-slide-out: var(--transition-duration-less-motion);
+  }
+}
+
 @layer base {
   html {
     background-color: var(--color-cotton);
@@ -274,6 +357,11 @@
     accent-color: var(--color-haldi);
     caret-color: var(--color-kajal);
     scrollbar-color: var(--color-sutli) var(--color-cotton);
+    /* Everything that is pressed answers by itself. */
+    -webkit-tap-highlight-color: transparent;
+    /* A Mac draws light words on a dark ground heavier than they are drawn. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     /* The room the browser keeps free when it scrolls a focused control into view: at the top the
        pinned hold bar, the header's pinned row and 16 px more, and at the foot the phone's buy bar,
        the toast's room and 16 px more. The row's room is kept while it is out of view too: it comes
@@ -367,7 +455,11 @@
   h4 {
     text-wrap: balance;
   }
-  p {
+  p,
+  li,
+  dt,
+  dd,
+  summary {
     text-wrap: pretty;
   }
   /* The mark that clears a search field, which Chromium and Safari draw in a blue of their own: a
@@ -394,25 +486,36 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
-  /* The focus ring, for keyboard focus only. */
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  /* The focus ring's line, for keyboard focus only. Its halo is further down. */
   :focus-visible {
     outline: var(--focus-line);
     outline-offset: 0;
-    box-shadow: var(--focus-halo);
   }
   /* The main landmark takes focus from the skip link and after a page change, but it is no control, so
      it draws no ring. */
   main:focus-visible {
+    --halo: none;
     outline: none;
-    box-shadow: none;
   }
   /* Next.js's own announcement of a page change, which page-change.tsx replaces. */
   next-route-announcer {
     display: none;
   }
-  /* DESIGN.md's icons: a 24 px Lucide icon draws its line at 1.75. A smaller one keeps Lucide's 2. */
+  /* DESIGN.md's icons: a Lucide icon draws its line at 1.75 at 24 px, at Lucide's own 2 at 20 px, and at
+     2.25 at 16 px, so it is as heavy beside small words as beside large ones. */
   svg.lucide[width="24"] {
     stroke-width: 1.75;
+  }
+  svg.lucide[width="16"] {
+    stroke-width: 2.25;
   }
 }
 
@@ -426,8 +529,8 @@
   }
   /* The focus ring goes round the card, 4 px out, in place of the ring round the name. */
   .card-link:focus-visible {
+    --halo: none;
     outline: none;
-    box-shadow: none;
   }
   .card-link:focus-visible::after {
     outline: var(--focus-line);
@@ -435,11 +538,17 @@
   }
 }
 
+/* The halo of the focus ring. Outside the layers, so it takes the place of a part's own shadow, and a part
+   that draws none sets --halo. */
+:focus-visible {
+  box-shadow: var(--halo, var(--focus-halo));
+}
+
 /* A button that is off looks off in forced colours too, which drop the colours of its look. A browser
-   greys one that is disabled by itself, and not one that is aria-disabled, as a button that waits is.
+   greys one that is disabled by itself, and not one that is aria-disabled. One that waits keeps its looks.
    Outside the layers, so it wins over a button's classes. */
 @media (forced-colors: active) {
-  :is(a, button)[aria-disabled="true"] {
+  :is(a, button)[aria-disabled="true"]:not([aria-busy="true"]) {
     border-color: GrayText;
     color: GrayText;
   }
@@ -454,8 +563,9 @@
    row's edge, so the container never clips it, and without the halo. */
 @utility focus-inset {
   &:focus-visible {
+    --halo: none;
     outline-offset: -4px;
-    box-shadow: none;
+    border-radius: var(--radius-thumb);
   }
 }
 
@@ -468,13 +578,74 @@
   }
 }
 
-/* A field: its edge becomes the 2 px focus line, drawn over the 1.5 px edge so the box keeps its
-   size, with the haldi-soft halo outside it. */
+/* A field: the focus line is drawn over its 1.5 px edge and 1 px past it, so the box keeps its size, with
+   the haldi-soft halo outside it. */
 @utility focus-field {
   &:focus-visible {
+    outline-width: 2.5px;
     outline-offset: -1.5px;
-    box-shadow: 0 0 0 3.5px var(--color-haldi-soft);
   }
+}
+
+/* What a shopper presses gives a little at once: a button to 97 %, an icon to 92 %. Its colours fade, and
+   its shadow and its size answer. While it is pressed it keeps its whole place, by a clear box 8 px round
+   it, so a press on its very edge still counts. The halo of the focus ring is a shadow, and never fades. */
+@utility press {
+  touch-action: manipulation;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, scale, box-shadow;
+  transition-duration:
+    var(--default-transition-duration), var(--default-transition-duration),
+    var(--default-transition-duration), var(--default-transition-duration),
+    var(--transition-duration-press), var(--transition-duration-answer);
+  transition-timing-function: ease, ease, ease, ease, var(--ease-answer), var(--ease-answer);
+  &:focus-visible {
+    transition-property: color, background-color, border-color, text-decoration-color, scale;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press, 0.97);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+        border-radius: inherit;
+      }
+    }
+  }
+}
+@utility press-icon {
+  --press: 0.92;
+}
+
+/* An arrow leans 4 px the way it goes under a mouse pointer. The words beside it stay still. */
+@utility leans {
+  & > svg {
+    transition: translate var(--transition-duration-answer) var(--ease-answer);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:hover:not(:disabled, [aria-disabled="true"]) > svg {
+      translate: var(--lean, 4px) 0;
+    }
+  }
+}
+@utility leans-back {
+  --lean: -4px;
+}
+
+/* A photograph's hairline, 1 px inside its edge, so a pale one ends where it ends. An outline, since a
+   photograph covers a shadow of its own. */
+@utility hairline {
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+/* Words of 14 px and smaller stand a little further apart, since the typeface is drawn tight. */
+@utility text-small {
+  word-spacing: 0.06em;
+}
+@utility text-label {
+  word-spacing: 0.06em;
 }
 
 /* The facet panel (DESIGN.md, Filters): beside the cards from 1,440 px. Below that width it

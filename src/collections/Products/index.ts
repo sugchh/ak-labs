@@ -2,6 +2,7 @@ import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { nameInAddress } from "@/fields/slug"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { CollectionOverride } from "@payloadcms/plugin-ecommerce/types"
 import {
@@ -18,10 +19,24 @@ import {
   InlineToolbarFeature,
   lexicalEditor,
 } from "@payloadcms/richtext-lexical"
-import { DefaultDocumentIDType, Where } from "payload"
+import type { CollectionConfig, DefaultDocumentIDType, Where } from "payload"
+
+/** What the header, the menu and the footer link to follows what is for sale. */
+const withRedrawnLinks = ({ hooks }: CollectionConfig): CollectionConfig["hooks"] => ({
+  ...hooks,
+  afterChange: [...(hooks?.afterChange ?? []), redrawLinks],
+  afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
+})
+
+/** The options of a product, each with stock of its own. */
+export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
+  ...defaultCollection,
+  hooks: withRedrawnLinks(defaultCollection),
+})
 
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
+  hooks: withRedrawnLinks(defaultCollection),
   admin: {
     ...defaultCollection?.admin,
     defaultColumns: ["title", "enableVariants", "_status", "variants.variants"],
