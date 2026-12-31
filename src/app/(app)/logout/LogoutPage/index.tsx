@@ -17,21 +17,23 @@ export const LogoutPage: React.FC = () => {
   const [outcome, setOutcome] = useState<Outcome>()
   const [isTrying, setIsTrying] = useState(true)
 
-  const signOut = useCallback(async () => {
-    setIsTrying(true)
-    try {
-      await logout()
-      setOutcome("Logged out successfully.")
-    } catch (error) {
-      setOutcome(error instanceof NoAnswer ? "unanswered" : "You are already logged out.")
-    }
+  const signOut = useCallback(
+    () =>
+      logout().then(
+        () => "Logged out successfully." as const,
+        (error) => (error instanceof NoAnswer ? "unanswered" : "You are already logged out.")
+      ),
+    [logout]
+  )
+  const show = useCallback((became: Outcome) => {
+    setOutcome(became)
     setIsTrying(false)
-  }, [logout])
+  }, [])
 
   // The page signs out as it opens. The button is for a press that got no answer.
   useEffect(() => {
-    void signOut()
-  }, [signOut])
+    void signOut().then(show)
+  }, [signOut, show])
 
   if (!outcome) return <p role="status">Signing out</p>
 
@@ -40,7 +42,8 @@ export const LogoutPage: React.FC = () => {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          void signOut()
+          setIsTrying(true)
+          void signOut().then(show)
         }}
       >
         <h1 className="text-xl mb-4">Sign out</h1>

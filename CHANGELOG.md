@@ -15,14 +15,24 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - GitHub emails you when a package on `main` gets a serious security advisory. It looks once a day.
 - Dependabot proposes package updates every Monday at 09:00, in up to three pull requests: Payload's packages, all others, and the Postgres image. A new major version is left to you.
 - Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
+- A page that couldn't load says so in the store's own words, and in the browser's tab, with another try and a way home. One that couldn't load at all has the logo too, where the screen stayed white. Only the checkout and the pages that follow it ask about a payment.
+- A browser with JavaScript off reads that the store needs it, and the WhatsApp number to write to. You edit the number in Business details.
 
 ### Changed
 
 - About takes four of the page builder's blocks for now: Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
+- A button that sends something says what it does while it works, such as "Signing in", takes one press and keeps the keyboard's place.
+- The menu's button shows at once that the menu is coming, on a slow phone too.
+- A shopper who opens an order without being signed in is sent to Sign in, and back to the order after it.
 - The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.
 
 ### Fixed
 
+- A link, a filter, a sort or a search pressed without a connection leaves the page as it is and says "You're offline. Try again." The browser's own error page took the store's place. The menu says so too when it can't be fetched, where the page loaded itself again.
+- Sign in, Create account, Forgot password, the account's details, an address, Sign out and Find my order keep what was typed when no answer comes, and say to check the connection. Sign in took a lost connection for a wrong password, and Sign out for being signed out. Sent again, none makes a second account or a second address.
+- "Try Again" on an error page asks the store for the page again. It drew the same error.
+- A search in the shop finds products by their titles. Every search ended on the error page.
+- A hidden NUL character in an address, a search or a form is no server error any more.
 - A link that leads nowhere shows the page not found and stays there. In a production build that page loaded itself again for ever.
 - A new shopper's first page shows about half a second sooner on a phone. The browser asked for it twice.
 - The home page's heading stays inside a narrow phone's screen. Its longest word ran past the edge.

@@ -1,9 +1,12 @@
-import { expect, test } from "../fixtures"
+import { expect, type Page, test } from "../fixtures"
 import { faultsOf, storeFaultsOf } from "./checks"
 import { PAGES } from "./pages"
 
 // FRM-15: every page in a browser that runs no JavaScript.
 test.use({ javaScriptEnabled: false })
+
+/** The store's loader, and each grey shape that the template draws in the place of what is coming. */
+const loaders = (page: Page) => page.locator("[data-loader], .animate-pulse")
 
 for (const { path, as } of PAGES) {
   test(`${path} says that the store needs JavaScript, with the number to write to`, async ({
@@ -24,15 +27,14 @@ for (const { path, as } of PAGES) {
     await expect(words.locator("a")).toHaveAttribute("href", "https://wa.me/917477793196")
     // The template's stylesheet hides its pages until its script runs.
     await expect(page.locator("html")).toHaveCSS("opacity", "1")
-    for (const loader of await page.locator("[data-loader]").all())
-      await expect(loader).toBeHidden()
+    await expect(loaders(page).filter({ visible: true })).toHaveCount(0)
   })
 }
 
 test("a listing that loads in parts shows the words in place of its loader", async ({ page }) => {
   await page.goto("/shop")
-  await expect(page.locator("[data-loader]")).toHaveCount(1)
-  await expect(page.locator("[data-loader]")).toBeHidden()
+  expect(await loaders(page).count()).toBeGreaterThan(0)
+  await expect(loaders(page).filter({ visible: true })).toHaveCount(0)
 })
 
 test.describe("in the store's own frame", () => {

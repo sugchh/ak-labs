@@ -1,5 +1,7 @@
 // A press that finds the line cut. The page stays as it is and says so, and the browser's own error page
 // never takes its place: a page change that gets no answer is one that Next.js hands to the browser.
+// Next.js has a switch of its own for this, experimental.useOffline. It keeps each press waiting for as long
+// as the line is gone, a form's too, and then sends it by itself, where a shopper should hear at once.
 
 /** What a press says when the line is cut. */
 export const OFFLINE = "You're offline. Try again."

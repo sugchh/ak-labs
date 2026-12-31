@@ -94,7 +94,7 @@ export function OfflineLine() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-5 bottom-4 z-60 md:inset-x-8 md:bottom-8 lg:inset-x-10"
+      className="fixed inset-x-5 bottom-[calc(var(--buy-bar-height)+1rem)] z-60 md:inset-x-8 md:bottom-8 lg:inset-x-10"
     >
       {line.words && (
         // The same words at the next press are a new line, which a screen reader hears again.

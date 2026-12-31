@@ -30,7 +30,7 @@ export async function Footer() {
           </div>
           <Suspense
             fallback={
-              <div className="flex h-[188px] w-[200px] flex-col gap-2">
+              <div data-loader className="flex h-[188px] w-[200px] flex-col gap-2">
                 <div className={skeleton} />
                 <div className={skeleton} />
                 <div className={skeleton} />

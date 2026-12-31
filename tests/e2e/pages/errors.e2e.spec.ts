@@ -69,6 +69,8 @@ test("a page whose products can't be read says so, in the store's own frame", as
   await expect(page.getByRole("heading", { name: "Oh no!" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Try Again" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Find my order" })).toBeVisible()
+  // A screen reader hears the page's one h1 after a page change.
+  await expect(page.locator("main h1")).toHaveText(["Oh no!"])
   // FRM-14: nobody pays on this page.
   await expect(page.getByText("Were you paying?")).toBeHidden()
 
@@ -123,6 +125,7 @@ test("a page in the store's own design that failed keeps the store around it, an
   const failed = page.getByRole("heading", { name: "Something went wrong on our side" })
   await expect(failed).toBeVisible()
   await expect(page).toHaveTitle("Something went wrong | ArtisanKatha")
+  await expect(page.locator("main h1")).toHaveCount(1)
   await expect(page.getByRole("banner")).toBeVisible()
   await expect(page.getByRole("region", { name: "Announcements" })).toBeHidden()
   await expect(page.getByRole("main")).toContainText("We answer from 8 am to 8 pm IST, every day.")

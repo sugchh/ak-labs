@@ -1,5 +1,5 @@
 "use client"
-import React, { useCallback, useRef, useState } from "react"
+import React, { useCallback, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -86,7 +86,8 @@ export const AddressForm: React.FC<Props> = ({
   const { createAddress, updateAddress } = useAddresses()
 
   const [error, setError] = useState<null | string>(null)
-  const isUnanswered = useRef(false)
+  // Whether a press before this one got no answer. It may have saved the address.
+  const [isUnanswered, setIsUnanswered] = useState(false)
 
   const onSubmit = useCallback(
     async (data: AddressFormValues) => {
@@ -94,17 +95,17 @@ export const AddressForm: React.FC<Props> = ({
       setError(null)
       try {
         if (!skipSubmission) {
-          const id = addressID ?? (isUnanswered.current ? await savedAlready(data) : undefined)
+          const id = addressID ?? (isUnanswered ? await savedAlready(data) : undefined)
           const saving = id ? updateAddress(id, newData) : createAddress(newData)
           await answerOf(saving.catch(tellRefusal))
         }
         callback?.(newData)
       } catch (error) {
-        isUnanswered.current ||= error instanceof NoAnswer
+        setIsUnanswered((before) => before || error instanceof NoAnswer)
         setError(wordsFor(error, "There was a problem saving the address."))
       }
     },
-    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress]
+    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress, isUnanswered]
   )
 
   return (
