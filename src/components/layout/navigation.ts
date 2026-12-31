@@ -1,5 +1,7 @@
 import type { UrlObject } from "node:url"
 
+import { NEW_TAB } from "@/lib/address"
+
 // The words of the frame's links are the store owner's, in the Header and Footer settings
 // (lib/data/frame.ts). Here are what a link is, and the one that the frame itself names.
 export type NavItem = Readonly<{
@@ -15,8 +17,7 @@ export type NavItem = Readonly<{
 }>
 
 /** What a link takes from its item. */
-export const linkOf = ({ href, newTab }: NavItem) =>
-  newTab ? { href, target: "_blank", rel: "noopener noreferrer" } : { href }
+export const linkOf = ({ href, newTab }: NavItem) => ({ href, ...(newTab && NEW_TAB) })
 
 /** Help, in the same place in the header on every page (WCAG 3.2.6). */
 export const HELP = { label: "Help", href: "/help" } as const

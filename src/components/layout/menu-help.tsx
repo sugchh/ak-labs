@@ -9,6 +9,7 @@ import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { linkOf } from "@/components/layout/navigation"
 import type { Frame } from "@/lib/data/frame"
+import { answerHours } from "@/lib/copy"
 import { groupLabel } from "@/lib/layout"
 
 type HelpLink = Frame["menuHelp"][number]
@@ -48,7 +49,7 @@ export function MenuHelp({ links, hours }: { links: readonly HelpLink[]; hours: 
           )
         })}
       </ul>
-      {hours && <p className="mt-2 px-5 text-small text-dust">We answer from {hours}.</p>}
+      {hours && <p className="mt-2 px-5 text-small text-dust">{answerHours(hours)}</p>}
     </section>
   )
 }

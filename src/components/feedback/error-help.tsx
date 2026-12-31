@@ -1,6 +1,7 @@
 import { HELP } from "@/components/layout/navigation"
 import { StoreLink as Link } from "@/components/layout/store-link"
 import { buttonVariants } from "@/components/ui/button-variants"
+import { answerHours } from "@/lib/copy"
 import { ON_ERROR_PAGE, pageContainer } from "@/lib/layout"
 import type { OwnLink } from "@/lib/own-pages"
 
@@ -17,7 +18,7 @@ export function ErrorHelp({
 }) {
   return (
     <div className={`${ON_ERROR_PAGE} ${pageContainer} pt-8 pb-12 text-center`}>
-      {hours && <p>We answer from {hours}.</p>}
+      {hours && <p>{answerHours(hours)}</p>}
       {ownLinks.includes(HELP.href) && (
         <Link href={HELP.href} className={buttonVariants({ variant: "link" })}>
           Help and contact

@@ -3,6 +3,7 @@ import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
+import { HERE } from "@/lib/address"
 import { addressOfLink } from "@/lib/link-address"
 import { OWN_LINKS, OWN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
@@ -17,7 +18,7 @@ type FrameLink = NonNullable<Header["links"]>[number]["link"]
 /** A path of this store in its parts, and any other address as it is. */
 function hrefOf(address: string): NavItem["href"] {
   if (!address.startsWith("/")) return address
-  const { pathname, searchParams, hash } = new URL(address, "https://store.invalid")
+  const { pathname, searchParams, hash } = new URL(address, HERE)
   const query = [...new Set(searchParams.keys())].map((key) => {
     const values = searchParams.getAll(key)
     return [key, values.length > 1 ? values : values[0]] as const
