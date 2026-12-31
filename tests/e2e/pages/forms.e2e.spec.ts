@@ -35,6 +35,12 @@ const ADDRESS = {
   "City*": "London",
   "Zip Code*": "WS11 1DB",
 }
+const fillAddress = async (page: Page) => {
+  await page.getByRole("button", { name: "Add a new address" }).click()
+  await fill(page, ADDRESS)
+  await page.getByLabel("Country*").click()
+  await page.getByRole("option", { name: "United Kingdom" }).click()
+}
 const FORMS: Form[] = [
   {
     name: "Sign in",
@@ -95,10 +101,7 @@ const FORMS: Form[] = [
     open: async (page, shopper) => {
       await signIn(page, shopper)
       await page.goto("/account/addresses")
-      await page.getByRole("button", { name: "Add a new address" }).click()
-      await fill(page, ADDRESS)
-      await page.getByLabel("Country*").click()
-      await page.getByRole("option", { name: "United Kingdom" }).click()
+      await fillAddress(page)
     },
     button: ["Submit", "Saving"],
     asks: ["POST", /^\/api\/addresses$/],
@@ -350,6 +353,101 @@ test.describe("a form sent again after its answer was lost", () => {
   })
 })
 
+// Signing in and out changes the page in place, and the shop plugin hears of neither by itself.
+test.describe("after a sign-in by the form, with no page loaded since", () => {
+  const cart = (page: Page) => page.getByRole("button", { name: /^Cart/ })
+  const addApron = async (page: Page) => {
+    await page.goto("/products/apron")
+    await page.getByRole("button", { name: "Add to cart" }).click()
+    await expect(cart(page)).toHaveText("Cart•1")
+  }
+  const openAddresses = async (page: Page) => {
+    await page.getByRole("main").getByRole("link", { name: "Addresses" }).click()
+    await expect(page).toHaveURL("/account/addresses")
+  }
+
+  for (const form of [FORMS[0]!, CREATE_ACCOUNT]) {
+    test(`${form.name}: an address is saved, and the cart stays`, async ({
+      page,
+      newShopper,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "a phone has no link to the addresses on the account's page")
+      await addApron(page)
+      await form.open(page, newShopper)
+      await page.getByRole("button", { name: form.button[0], exact: true }).click()
+      await form.done(page)
+      await expect(cart(page)).toHaveText("Cart•1")
+
+      await openAddresses(page)
+      await fillAddress(page)
+      await page.getByRole("button", { name: "Submit" }).click()
+      await expect(page.getByRole("dialog")).toBeHidden()
+      await expect(page.getByText("12 Lake Road")).toBeVisible()
+      await expect(page.getByText(NO_ANSWER)).toBeHidden()
+      // It is the account's cart from now on, so another browser has it too.
+      const carts = await page.request.get("/api/carts?depth=0")
+      expect((await carts.json()).docs).toMatchObject([{ items: [{ quantity: 1 }] }])
+    })
+  }
+
+  test("signing out takes the account's cart from the page", async ({
+    page,
+    newShopper,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has no link to sign out on the account's page")
+    await signIn(page, newShopper)
+    await addApron(page)
+    await page.goto("/account")
+    await expect(cart(page)).toHaveText("Cart•1")
+    await page.getByRole("main").getByRole("link", { name: "Log out" }).click()
+    await expect(page.getByRole("heading", { name: "Logged out successfully." })).toBeVisible()
+    await expect(cart(page)).toHaveText("Cart")
+  })
+})
+
+test("an address is saved after the read of who is signed in was lost", async ({
+  page,
+  newShopper,
+}) => {
+  await signIn(page, newShopper)
+  let isLost = true
+  await page.route(/\/api\/users\/me/, (route) => (isLost ? route.abort() : route.continue()))
+  await page.goto("/account/addresses")
+  await fillAddress(page)
+  isLost = false
+  await page.getByRole("button", { name: "Submit" }).click()
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(page.getByText("12 Lake Road")).toBeVisible()
+})
+
+test("a signed-in shopper stays on the account's page while the store can't say who they are, and keeps what they type", async ({
+  page,
+  newShopper,
+}) => {
+  await signIn(page, newShopper)
+  let isAway = true
+  await page.route(/\/api\/users\/me/, (route) =>
+    isAway ? route.fulfill({ status: 502, body: "Bad Gateway" }) : route.continue()
+  )
+  await page.goto("/account")
+  const left: string[] = []
+  page.on("framenavigated", (frame) => {
+    if (!frame.url().endsWith("/account")) left.push(frame.url())
+  })
+  await fill(page, { Name: "Asha Sen" })
+  await page.getByRole("button", { name: "Update Account" }).click()
+  await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+
+  isAway = false
+  await expect(page.getByLabel("Email Address")).toHaveValue(newShopper.email)
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Asha Sen")
+  await page.getByRole("button", { name: "Update Account" }).click()
+  await expect(page.getByText("Successfully updated account.")).toBeVisible()
+  expect(left).toEqual([])
+})
+
 // The refusals keep their own words: a lost line isn't a wrong password, and the other way round.
 test("a wrong password is refused in words of its own", async ({ page, newShopper }) => {
   await page.goto("/login")
@@ -360,6 +458,31 @@ test("a wrong password is refused in words of its own", async ({ page, newShoppe
   ).toBeVisible()
   await expect(page.getByText(NO_ANSWER)).toBeHidden()
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("wrong-one")
+})
+
+// An error of the store's own is no wrong password, and it isn't being signed out: on a shared phone the
+// session may still stand.
+test("a store that breaks on a press says so, in words of its own", async ({
+  page,
+  newShopper,
+}) => {
+  const FAULT = "Something went wrong on our side. Try again."
+  await page.goto("/login")
+  await fill(page, { Email: newShopper.email, Password: newShopper.password })
+  const errors = [{ message: "Something went wrong." }]
+  await page.route(/\/api\/users\/log(in|out)$/, (route) =>
+    route.fulfill({ status: 500, json: { errors } })
+  )
+  await page.getByRole("button", { name: "Continue" }).click()
+  await expect(page.getByRole("alert").getByText(FAULT)).toBeVisible()
+
+  await signIn(page, newShopper)
+  await page.goto("/logout")
+  await expect(page.getByRole("alert").getByText(FAULT)).toBeVisible()
+  await expect(page.getByText(/logged out/i)).toBeHidden()
+  await page.unrouteAll()
+  await page.getByRole("button", { name: "Sign out" }).click()
+  await expect(page.getByRole("heading", { name: "Logged out successfully." })).toBeVisible()
 })
 
 // Next.js answers so when a release has changed what a page's form sends.

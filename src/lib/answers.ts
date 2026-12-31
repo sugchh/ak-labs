@@ -1,7 +1,8 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation"
+import { useCallback, useState } from "react"
 
 import { NO_ANSWER } from "@/lib/offline"
-import { NoAnswer, PATIENCE_MS } from "@/lib/send"
+import { NoAnswer, PATIENCE_MS, StoreFault } from "@/lib/send"
 
 // What a form makes of the answer to its press, or of none. A form that would do its work twice asks first
 // what became of a press that got no answer, or says that it may have.
@@ -14,8 +15,24 @@ class OldPage extends Error {}
 /** What a form says when its press came to nothing: `refused` when the store answered and wouldn't. */
 export function wordsFor(error: unknown, refused: string): string {
   if (error instanceof NoAnswer) return NO_ANSWER
+  if (error instanceof StoreFault) return "Something went wrong on our side. Try again."
   if (error instanceof OldPage) return "This page is out of date. Refresh it to carry on."
   return refused
+}
+
+/**
+ * What a form keeps of its presses that came to nothing: the words for the last one, and whether any got no
+ * answer, since that one may have done its work all the same.
+ */
+export function useFailure() {
+  const [failure, say] = useState<string | null>(null)
+  const [isUnanswered, setIsUnanswered] = useState(false)
+  /** Says why a press came to nothing: `refused` when the store answered and wouldn't. */
+  const fail = useCallback((error: unknown, refused: string) => {
+    setIsUnanswered((before) => before || error instanceof NoAnswer)
+    say(wordsFor(error, refused))
+  }, [])
+  return { failure, say, fail, isUnanswered }
 }
 
 /** Why Payload refused what was sent, in the words of the field that it names first. */

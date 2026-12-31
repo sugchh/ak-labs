@@ -1,9 +1,9 @@
 "use client"
-import React, { useCallback, useState } from "react"
+import React, { useCallback } from "react"
 import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useAddresses } from "@payloadcms/plugin-ecommerce/client/react"
+import { useEcommerce } from "@payloadcms/plugin-ecommerce/client/react"
 import { defaultCountries as supportedCountries } from "@payloadcms/plugin-ecommerce/client/react"
 import { Address, Config } from "@/payload-types"
 import {
@@ -18,8 +18,8 @@ import { titles } from "./constants"
 import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { Message } from "@/components/Message"
-import { answerOf, Refused, wordsFor } from "@/lib/answers"
-import { NoAnswer, send } from "@/lib/send"
+import { answerOf, Refused, useFailure } from "@/lib/answers"
+import { send } from "@/lib/send"
 import { deepMergeSimple } from "payload/shared"
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
@@ -46,11 +46,6 @@ type Props = {
    * If true, the form will not submit to the API.
    */
   skipSubmission?: boolean
-}
-
-/** The shop plugin gives a refusal and a lost line both as a line of text. The store's answer is in one. */
-function tellRefusal(error: Error): never {
-  throw error.message.includes('"errors":') ? new Refused() : error
 }
 
 /**
@@ -83,29 +78,32 @@ export const AddressForm: React.FC<Props> = ({
     defaultValues: initialData,
   })
 
-  const { createAddress, updateAddress } = useAddresses()
-
-  const [error, setError] = useState<null | string>(null)
-  // Whether a press before this one got no answer. It may have saved the address.
-  const [isUnanswered, setIsUnanswered] = useState(false)
+  // Not the shop plugin's own way to save an address. That one asks nothing of the store unless the plugin
+  // knows who is signed in, which one lost answer keeps from it until the page is loaded again.
+  const { onLogin: readShopAgain } = useEcommerce()
+  const { failure, say, fail, isUnanswered } = useFailure()
 
   const onSubmit = useCallback(
     async (data: AddressFormValues) => {
       const newData = deepMergeSimple(initialData || {}, data)
-      setError(null)
+      say(null)
       try {
         if (!skipSubmission) {
           const id = addressID ?? (isUnanswered ? await savedAlready(data) : undefined)
-          const saving = id ? updateAddress(id, newData) : createAddress(newData)
-          await answerOf(saving.catch(tellRefusal))
+          const [method, path] = id
+            ? (["PATCH", `addresses/${id}`] as const)
+            : (["POST", "addresses"] as const)
+          const { ok } = await send(path, { method, data: newData })
+          if (!ok) throw new Refused()
+          // The list of addresses is the plugin's.
+          await answerOf(readShopAgain())
         }
         callback?.(newData)
       } catch (error) {
-        setIsUnanswered((before) => before || error instanceof NoAnswer)
-        setError(wordsFor(error, "There was a problem saving the address."))
+        fail(error, "There was a problem saving the address.")
       }
     },
-    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress, isUnanswered]
+    [initialData, skipSubmission, callback, addressID, readShopAgain, isUnanswered, say, fail]
   )
 
   return (
@@ -248,7 +246,7 @@ export const AddressForm: React.FC<Props> = ({
         </FormItem>
       </div>
 
-      <Message error={error} />
+      <Message error={failure} />
       <SubmitButton className={buttonVariants()} busy={isSubmitting} waiting="Saving">
         Submit
       </SubmitButton>

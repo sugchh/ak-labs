@@ -52,8 +52,12 @@ describe("words sent to the store", () => {
     answerWith(async () => Response.json({ errors }, { status: 400 }))
     const { ok, body } = await send<{ errors: typeof errors }>("users")
     expect([ok, reasonOf(body)]).toEqual([false, "Email is taken"])
+  })
+
+  // It is no refusal: a form would take it for a wrong password, or for somebody who is signed out.
+  it("met a fault of the store's own, which no form takes for a refusal or a lost line", async () => {
     answerWith(async () => new Response("Internal Server Error", { status: 500 }))
-    expect(await send("users")).toEqual({ ok: false, body: null })
+    expect(await said(send("users"))).toBe("Something went wrong on our side. Try again.")
   })
 })
 
