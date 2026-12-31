@@ -448,45 +448,50 @@ test.describe("the header's icons, once every page exists", () => {
   const icon = (page: Page, name: string) => header(page).getByRole("link", { name, exact: true })
   const wordOf = (page: Page, name: string) => icon(page, name).getByText(name, { exact: true })
 
-  for (const [width, margin, high] of [
-    [360, 20, 56],
-    [390, 20, 56],
-    [768, 32, 76],
-    [1024, 40, 76],
-    [1280, 40, 76],
-    [1440, 64, 76],
-  ] as const) {
-    test(`have their words under them, in one row that ends on the page's edge, at ${width} px`, async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(isMobile !== width < 768, "the other run sets this width")
-      await page.setViewportSize({ width, height: 844 })
-      await openAbout(page)
-      await fillHeader(page)
+  const expectWorded = async (page: Page, width: number, margin: number, high: number) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openAbout(page)
+    await fillHeader(page)
 
-      const names = await header(page)
-        .locator("a:has(svg.lucide):visible")
-        .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")))
-      expect(names).toEqual(iconsAt(width))
-      const tops = new Set<number>()
-      let end = 0
-      for (const name of iconsAt(width)) {
-        const [button, word] = [await box(icon(page, name)), await box(wordOf(page, name))]
-        // Its word is whole inside its button, and no button lies over another.
-        expect(word.x, name).toBeGreaterThanOrEqual(button.x)
-        expect(word.x + word.width, name).toBeLessThanOrEqual(button.x + button.width)
-        expect([button.width, button.height], name).toEqual([width < 768 ? 52 : 64, 52])
-        expect(button.x, name).toBeGreaterThanOrEqual(end)
-        end = button.x + button.width
-        tops.add(button.y)
-      }
-      expect(tops.size).toBe(1)
-      const row = header(page).locator(":scope > div > div").first()
-      expect((await box(row)).height).toBe(high + 1)
-      // The bag itself is drawn 3 of Lucide's 24 in from its box.
-      const bag = await box(icon(page, "Bag").locator("svg"))
-      expect(Math.abs(bag.x + bag.width - 22 / 8 - (width - margin))).toBeLessThan(4)
+    const names = await header(page)
+      .locator("a:has(svg.lucide):visible")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")))
+    expect(names).toEqual(iconsAt(width))
+    const tops = new Set<number>()
+    let end = 0
+    for (const name of iconsAt(width)) {
+      const [button, word] = [await box(icon(page, name)), await box(wordOf(page, name))]
+      // Its word is whole inside its button, and no button lies over another.
+      expect(word.x, name).toBeGreaterThanOrEqual(button.x)
+      expect(word.x + word.width, name).toBeLessThanOrEqual(button.x + button.width)
+      expect([button.width, button.height], name).toEqual([width < 768 ? 52 : 64, 52])
+      expect(button.x, name).toBeGreaterThanOrEqual(end)
+      end = button.x + button.width
+      tops.add(button.y)
+    }
+    expect(tops.size).toBe(1)
+    const row = header(page).locator(":scope > div > div").first()
+    expect((await box(row)).height).toBe(high + 1)
+    // The bag itself is drawn 3 of Lucide's 24 in from its box.
+    const bag = await box(icon(page, "Bag").locator("svg"))
+    expect(Math.abs(bag.x + bag.width - 22 / 8 - (width - margin))).toBeLessThan(4)
+  }
+  const TITLE = "have their words under them, in one row that ends on the page's edge"
+  for (const width of [360, 390]) {
+    test(`${TITLE}, at ${width} px`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "a phone's width")
+      await expectWorded(page, width, 20, 56)
+    })
+  }
+  for (const [width, margin] of [
+    [768, 32],
+    [1024, 40],
+    [1280, 40],
+    [1440, 64],
+  ] as const) {
+    test(`${TITLE}, at ${width} px`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "a tablet's width, or a laptop's")
+      await expectWorded(page, width, margin, 76)
     })
   }
 
