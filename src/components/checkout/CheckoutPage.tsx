@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { wordsFor } from "@/lib/answers"
+import { failureOf, type Failure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import { useTheme } from "@/providers/Theme"
 import { Elements } from "@stripe/react-stripe-js"
@@ -28,7 +28,6 @@ import type { Address } from "@/payload-types"
 import { Checkbox } from "@/components/ui/checkbox"
 import { AddressItem } from "@/components/addresses/AddressItem"
 import { FormItem } from "@/components/forms/FormItem"
-import { toast } from "sonner"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 
 const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
@@ -38,7 +37,7 @@ export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
   const router = useRouter()
   const { cart } = useCart()
-  const [error, setError] = useState<null | string>(null)
+  const [error, setError] = useState<Failure | null>(null)
   const { theme } = useTheme()
   /**
    * State to manage the email input for guest checkout.
@@ -102,12 +101,14 @@ export const CheckoutPage: React.FC = () => {
       }
     } catch (error) {
       const isSoldOut = error instanceof PaymentRefused && error.code === "OutOfStock"
-      const errorMessage = isSoldOut
-        ? "One or more items in your cart are out of stock."
-        : wordsFor(error, "An error occurred while initiating payment.")
-
-      setError(errorMessage)
-      toast.error(errorMessage)
+      setError(
+        failureOf(
+          error,
+          isSoldOut
+            ? "One or more items in your cart are out of stock."
+            : "An error occurred while initiating payment."
+        )
+      )
     } finally {
       setIsOpeningPayment(false)
     }
@@ -289,19 +290,22 @@ export const CheckoutPage: React.FC = () => {
           </SubmitButton>
         )}
 
-        {!clientSecret && error && (
-          <div className="my-8">
+        {!clientSecret && (
+          // With nothing to say, it takes no room in the column.
+          <div className={error ? "my-8" : "absolute"}>
             <Message error={error} />
 
-            <Button
-              onClick={(e) => {
-                e.preventDefault()
-                router.refresh()
-              }}
-              variant="default"
-            >
-              Try again
-            </Button>
+            {error && (
+              <Button
+                onClick={(e) => {
+                  e.preventDefault()
+                  router.refresh()
+                }}
+                variant="default"
+              >
+                Try again
+              </Button>
+            )}
           </div>
         )}
 
@@ -309,7 +313,7 @@ export const CheckoutPage: React.FC = () => {
           {clientSecret && (
             <div className="pb-16">
               <h2 className="font-medium text-3xl">Payment</h2>
-              {error && <p>{`Error: ${error}`}</p>}
+              {error && <p>{`Error: ${error.words}`}</p>}
               <Elements
                 options={{
                   appearance: {
