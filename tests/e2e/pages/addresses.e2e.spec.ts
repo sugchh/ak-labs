@@ -60,9 +60,11 @@ test("a NUL character in an address or a search is no server error", async ({ pa
   await page.goto("/no%00such-page")
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible()
 
+  // A list that streams in stands twice in the page for a moment, and once in its main part.
+  const main = page.getByRole("main")
   await page.goto("/shop?q=apr%00on")
-  await expect(page.getByText('Showing 1 result for "apron"')).toBeVisible()
-  await expect(page.getByRole("main").getByRole("link", { name: /Apron/ })).toBeVisible()
+  await expect(main.getByText('Showing 1 result for "apron"')).toBeVisible()
+  await expect(main.getByRole("link", { name: /Apron/ })).toBeVisible()
   await page.goto("/shop?q=%00&category=%00&sort=%00")
-  await expect(page.getByRole("main").getByRole("link", { name: /Apron/ })).toBeVisible()
+  await expect(main.getByRole("link", { name: /Apron/ })).toBeVisible()
 })
