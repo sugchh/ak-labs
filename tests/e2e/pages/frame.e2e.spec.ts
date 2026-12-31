@@ -612,6 +612,21 @@ test("the page is in English and in the store's two typefaces, with its links in
   await expect(link).toHaveCSS("text-decoration-line", "underline")
 })
 
+test("the store's icons answer, for the page and for the whole site", async ({ page }) => {
+  await openAbout(page)
+  const named = await page
+    .locator('link[rel~="icon"], link[rel="apple-touch-icon"], meta[property="og:image"]')
+    .evaluateAll((all) =>
+      all.map((each) => each.getAttribute("href") ?? each.getAttribute("content"))
+    )
+  expect(named).toHaveLength(4)
+  for (const address of [...named, "/favicon.ico"]) {
+    const answer = await page.request.get(address!)
+    expect(answer.status(), address!).toBe(200)
+    expect(answer.headers()["content-type"], address!).toMatch(/^image\//)
+  }
+})
+
 test("Skip to content comes first, and takes the keyboard past the header", async ({ page }) => {
   await openAbout(page)
   await page.keyboard.press("Tab")

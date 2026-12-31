@@ -15,6 +15,9 @@ import { describe, expect, it } from "vitest"
 // held to the haldi and kajal theme.css declares.
 const APP = fileURLToPath(new URL(".", import.meta.url))
 const read = (file: string) => readFileSync(`${APP}${file}`)
+// One address serves the whole site, and Next.js serves a favicon.ico of src/app only from its top folder,
+// where the admin panel's pages would take it too. So it is a plain file.
+const FAVICON = fileURLToPath(new URL("../../../public/favicon.ico", import.meta.url))
 
 /** The value theme.css declares for one custom property, as written there. */
 function declared(property: string): string {
@@ -35,14 +38,14 @@ const sizeOfPng = (png: Buffer) => {
 }
 
 describe("the store's icons", () => {
-  it("are favicon.ico, icon.svg, icon.png and apple-icon.png, and nothing else", () => {
+  it("are icon.svg, icon.png and apple-icon.png beside favicon.ico, and nothing else", () => {
     const icons = readdirSync(APP).filter((file) => /^(favicon|icon|apple-icon)\d*\./.test(file))
 
-    expect(icons.sort()).toEqual(["apple-icon.png", "favicon.ico", "icon.png", "icon.svg"])
+    expect(icons.sort()).toEqual(["apple-icon.png", "icon.png", "icon.svg"])
   })
 
   it("pack 16, 32 and 48 px PNGs into favicon.ico", () => {
-    const ico = read("favicon.ico")
+    const ico = readFileSync(FAVICON)
     // ICONDIR: reserved 0, type 1 (an icon), then the count of images.
     expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([0, 1, 3])
 

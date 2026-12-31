@@ -1,10 +1,12 @@
 import { Mark } from "@/components/layout/mark"
 import { StartAtTop } from "@/components/layout/shell-islands"
 
-// The loader (DESIGN.md, "The loader and empty states"): what every page shows until all
-// of it is ready, drawn by the loading.tsx files under app/. The mark at 72 px, its ring sewing
-// itself round, alone in the middle of what the screen has left under the header, with the header
-// and the footer staying so a shopper can go elsewhere.
+// The loader (DESIGN.md, "The loader and empty states"): what every page shows until all of it is ready,
+// drawn by a loading.tsx beside the pages. The store's frame has one page so far, and nothing leads from
+// one page of it to another, so no such file is there yet: it would stand in the place of About's words
+// for a browser with no script. The mark at 72 px, its ring sewing itself round, alone in the middle of
+// what the screen has left under the header, with the header and the footer staying so a shopper can go
+// elsewhere.
 //
 // The header is about 7rem tall on a phone, 11rem from 768 px and 10.5rem from 1,024 px, and the
 // checkout's 3.5rem and 4.25rem. A first visit draws the top folder's loader before the checkout's

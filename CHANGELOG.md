@@ -19,7 +19,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 ### Changed
 
 - About takes four of the page builder's blocks for now: Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
-- Every page has the store's own icon in the browser's tab.
+- The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.
 
 ### Fixed
 
