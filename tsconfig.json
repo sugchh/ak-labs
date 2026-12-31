@@ -10,7 +10,7 @@
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "incremental": true,
+    "incremental": false,
     "jsx": "react-jsx",
     "module": "esnext",
     "moduleResolution": "bundler",
