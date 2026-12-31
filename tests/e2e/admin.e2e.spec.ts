@@ -7,6 +7,9 @@ import { login } from "../helpers/login"
 import { photograph } from "../stack/photograph.mjs"
 
 test.describe("Admin Panel", () => {
+  // One after the other, since two of them change the footer: a category that one deletes fails the other's save.
+  test.describe.configure({ mode: "default" })
+
   test.beforeEach(async ({ page, admin }) => {
     await login({ page, user: admin })
   })
