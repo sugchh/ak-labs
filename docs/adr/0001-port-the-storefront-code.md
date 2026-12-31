@@ -1,6 +1,6 @@
 # Port the storefront's code and rewrite only its data layer
 
-ArtisanKatha runs today as a Next.js storefront on a Medusa backend. This store copies that storefront's pages, components and helpers as they are, and rewrites only the part that talks to Medusa, about 4,000 of its 30,000 lines, to use Payload's Local API with access rules on. The pages keep their look and behaviour because they keep their code. The backend's services are rewritten on Payload, because nearly all of that code is tied to Medusa.
+ArtisanKatha runs today as a Next.js storefront on a Medusa backend. This store copies that storefront's pages, components and helpers as they are, and rewrites only the part that talks to Medusa, about 4,000 of its 30,000 lines, to use Payload's Local API with access rules on. The pages keep their layout, words and behaviour because they keep their code, and take a [new finish](0003-paper-on-cloth.md). The backend's services are rewritten on Payload, because nearly all of that code is tied to Medusa.
 
 ## Considered options
 
