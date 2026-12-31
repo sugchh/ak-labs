@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation"
 import React, { useCallback, useState } from "react"
 import { useForm, FormProvider } from "react-hook-form"
 import { RichText } from "@/components/RichText"
-import { Button } from "@/components/ui/button"
+import { Message } from "@/components/Message"
+import { buttonVariants } from "@/components/ui/button"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { reasonOf, useFailure, type Refusal } from "@/lib/answers"
+import { send } from "@/lib/send"
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 
 import { buildInitialFormState } from "./buildInitialFormState"
 import { fields } from "./fields"
-import { getClientSideURL } from "@/utilities/getURL"
 import { DefaultDocumentIDType } from "payload"
 
 export type Value = unknown
@@ -48,81 +51,32 @@ export const FormBlock: React.FC<
   })
   const {
     control,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = formMethods
 
-  const [isLoading, setIsLoading] = useState(false)
   const [hasSubmitted, setHasSubmitted] = useState<boolean>()
-  const [error, setError] = useState<{ message: string; status?: string } | undefined>()
+  const { failure, say, fail } = useFailure()
   const router = useRouter()
 
   const onSubmit = useCallback(
-    (data: Data) => {
-      let loadingTimerID: ReturnType<typeof setTimeout>
-      const submitForm = async () => {
-        setError(undefined)
-
-        const dataToSend = Object.entries(data).map(([name, value]) => ({
-          field: name,
-          value,
-        }))
-
-        // delay loading indicator by 1s
-        loadingTimerID = setTimeout(() => {
-          setIsLoading(true)
-        }, 1000)
-
-        try {
-          const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {
-            body: JSON.stringify({
-              form: formID,
-              submissionData: dataToSend,
-            }),
-            headers: {
-              "Content-Type": "application/json",
-            },
-            method: "POST",
-          })
-
-          const res = await req.json()
-
-          clearTimeout(loadingTimerID)
-
-          if (req.status >= 400) {
-            setIsLoading(false)
-
-            setError({
-              message: res.errors?.[0]?.message || "Internal Server Error",
-              status: res.status,
-            })
-
-            return
-          }
-
-          setIsLoading(false)
-          setHasSubmitted(true)
-
-          if (confirmationType === "redirect" && redirect) {
-            const { url } = redirect
-
-            const redirectUrl = url
-
-            if (redirectUrl) router.push(redirectUrl)
-          }
-        } catch (err) {
-          console.warn(err)
-          setIsLoading(false)
-          setError({
-            message: "Something went wrong.",
-          })
-        }
+    async (data: Data) => {
+      say(null)
+      const refused = "Something went wrong. Try again."
+      const submissionData = Object.entries(data).map(([name, value]) => ({ field: name, value }))
+      try {
+        const { ok, body } = await send<Refusal>("form-submissions", {
+          data: { form: formID, submissionData },
+        })
+        if (!ok) return say(reasonOf(body) ?? refused)
+        setHasSubmitted(true)
+        if (confirmationType === "redirect" && redirect?.url) router.push(redirect.url)
+      } catch (error) {
+        fail(error, refused)
       }
-
-      void submitForm()
     },
-    [router, formID, redirect, confirmationType]
+    [router, formID, redirect, confirmationType, say, fail]
   )
 
   return (
@@ -132,11 +86,9 @@ export const FormBlock: React.FC<
       )}
       <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
         <FormProvider {...formMethods}>
-          {!isLoading && hasSubmitted && confirmationType === "message" && (
+          {hasSubmitted && confirmationType === "message" && (
             <RichText data={confirmationMessage} />
           )}
-          {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div>{`${error.status || "500"}: ${error.message || ""}`}</div>}
           {!hasSubmitted && (
             <form id={formID} onSubmit={handleSubmit(onSubmit)}>
               <div className="mb-4 last:mb-0">
@@ -164,9 +116,15 @@ export const FormBlock: React.FC<
                   })}
               </div>
 
-              <Button form={formID} type="submit" variant="default">
+              <Message error={failure} />
+              <SubmitButton
+                busy={isSubmitting}
+                className={buttonVariants()}
+                form={formID}
+                waiting="Sending"
+              >
                 {submitButtonLabel}
-              </Button>
+              </SubmitButton>
             </form>
           )}
         </FormProvider>

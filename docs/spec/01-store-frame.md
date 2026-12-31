@@ -174,3 +174,25 @@ The store owner asked for these on 31 December 2026. The wishlist's own button c
 - **FRM-75** Signed out, the account's button shows a person's outline and says "Sign in". Signed in, it shows the shopper's initial on a green disc and says "Account", with a small arrow from 1,024 px. An account without a name keeps the outline, with the tick of FRM-26.
 - **FRM-76** From 1,024 px, Account opens a menu under it, by a press or a key and never by pointing. It holds the name and the email, then Your orders, Wishlist with its count, Addresses, Your details, a quiet rule and Sign out. Below 1,024 px, Account opens the account's page, whose tabs are Orders, Wishlist, Addresses and Your details.
 - **FRM-77** The first time an account is signed in, a note points at the account's button: "This is your account. Your orders, addresses and details are here.", with "Got it". It shows once for each account and never at the checkout. It leaves the focus alone, and Esc closes it too.
+
+## Left for later steps
+
+What this step doesn't do yet, because a page or a part of a later step brings it. Each point is a rule, what is missing, and the step.
+
+- **FRM-1** A link of the header, the menu or the footer to a craft: step 2, which makes the crafts' collection.
+- **What comes over unchanged** The rest of `components/ui`. The badge comes with the first product card, at step 3. The dialog, the sort's menu, the page numbers and the choices of a filter: step 4. The row that opens a part of a product's page: step 5. The look of a field: step 7. A field's error and the fields of a form: step 8. The fact tag, and the toast with its Undo and Close: step 10. Until then the dialogs and the toasts are the template's.
+- **What comes over unchanged** A flush link, a quiet link, a card's link, the zoom buttons and a small notice's box in the store's looks: each with the step that draws it.
+- **FRM-5** A link between the store's frame and the template's loads the whole page, so the focus starts at the page's top. It moves to the main part once both pages are in the store's frame.
+- **FRM-6** A category counts as a page of its own though its name is in the query. When step 4 gives it an address, that exception goes.
+- **FRM-8** Filters, Sort and All types (step 4), the full-screen photo (step 5) and the bag drawer (step 10) each take the part that closes the menu on Back. A change of the address closes what is open, so ticks stay out of the address until the sheet is closed.
+- **FRM-10** The words of the page not found: issue 13. Until then the store's frame shows Next.js's own.
+- **FRM-11** A page number and a filter of the store's own: step 4. Its search form gives its word back when the line is cut, and no page holds the form yet. What keeps the page takes every page change for a new step in the history, so a filter that replaces the address of a page with a loader would go one step too far back when it is lost: step 4 sees to it. A link in the words of a page that is still the template's is refused only while the browser knows that it is offline: step 7.
+- **FRM-13, FRM-16 and FRM-36** The shop plugin ends every press on the cart alike, so a refusal reads as a lost line, and a press whose answer was lost can add a product twice: step 10. The page that a bank sends a payer back to waits for ever when the store's answer is lost: step 11.
+- **FRM-13** The shop plugin forgets a guest's cart when a page's read of it is lost, unless the shopper signs in on that same page. And a tab left open shows the cart of a shopper who signed out in another tab, until it loads a page: step 10.
+- **FRM-13** A visitor sees no field of a form on a written page, since only an admin may read what a form asks for. Step 7 builds Help in its place, and step 16 takes the form builder out.
+- **FRM-14** The question about a payment in the store's own design, on the checkout's error page: step 10.
+- **FRM-15** With JavaScript off, a page not found and a page that fails on the server are blank, because Next.js sends both without HTML and has no place for the words. No step brings them while that stays so.
+- **FRM-31** The checkout sends a signed-out shopper to Sign in: step 10. The template lets a guest order until then.
+- **FRM-31** The loader between the pages of the store's frame comes with its second page, at step 3. A page that is drawn at each request would answer 200 behind it for an address that names nothing.
+- **FRM-35** A finger can't drag the template's menu and cart shut. Each goes with its page, the cart at step 10.
+- **FRM-37 and FRM-38** Minus and plus, the order summary and a total of ₹10,00,000: step 10.

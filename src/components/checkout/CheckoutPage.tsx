@@ -3,22 +3,25 @@
 import { Media } from "@/components/Media"
 import { Message } from "@/components/Message"
 import { Price } from "@/components/Price"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { wordsFor } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import { useTheme } from "@/providers/Theme"
 import { Elements } from "@stripe/react-stripe-js"
 import { loadStripe } from "@stripe/stripe-js"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import React, { Suspense, useCallback, useEffect, useState } from "react"
+import React, { Suspense, useEffect, useState } from "react"
 
 import { cssVariables } from "@/cssVariables"
 import { CheckoutForm } from "@/components/forms/CheckoutForm"
 import { useAddresses, useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
 import { CheckoutAddresses } from "@/components/checkout/CheckoutAddresses"
 import { clientSecretOf } from "@/components/checkout/clientSecretOf"
+import { paymentAnswer, PaymentRefused } from "@/components/checkout/paymentAnswer"
 import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 import type { CartItem } from "@/components/Cart"
 import type { Address } from "@/payload-types"
@@ -50,6 +53,7 @@ export const CheckoutPage: React.FC = () => {
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
   const [isProcessingPayment, setProcessingPayment] = useState(false)
+  const [isOpeningPayment, setIsOpeningPayment] = useState(false)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
 
@@ -79,34 +83,35 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [])
 
-  const initiatePaymentIntent = useCallback(
-    async (paymentID: string) => {
-      try {
-        const paymentData = (await initiatePayment(paymentID, {
+  const initiatePaymentIntent = async (paymentID: string) => {
+    setError(null)
+    setIsOpeningPayment(true)
+    try {
+      const paymentData = (await paymentAnswer(
+        initiatePayment(paymentID, {
           additionalData: {
             ...(email ? { customerEmail: email } : {}),
             billingAddress,
             shippingAddress: billingAddressSameAsShipping ? billingAddress : shippingAddress,
           },
-        })) as Record<string, unknown>
+        })
+      )) as Record<string, unknown>
 
-        if (paymentData) {
-          setPaymentData(paymentData)
-        }
-      } catch (error) {
-        const errorData = error instanceof Error ? JSON.parse(error.message) : {}
-        let errorMessage = "An error occurred while initiating payment."
-
-        if (errorData?.cause?.code === "OutOfStock") {
-          errorMessage = "One or more items in your cart are out of stock."
-        }
-
-        setError(errorMessage)
-        toast.error(errorMessage)
+      if (paymentData) {
+        setPaymentData(paymentData)
       }
-    },
-    [billingAddress, billingAddressSameAsShipping, shippingAddress]
-  )
+    } catch (error) {
+      const isSoldOut = error instanceof PaymentRefused && error.code === "OutOfStock"
+      const errorMessage = isSoldOut
+        ? "One or more items in your cart are out of stock."
+        : wordsFor(error, "An error occurred while initiating payment.")
+
+      setError(errorMessage)
+      toast.error(errorMessage)
+    } finally {
+      setIsOpeningPayment(false)
+    }
+  }
 
   if (!stripe) return null
 
@@ -273,16 +278,15 @@ export const CheckoutPage: React.FC = () => {
         )}
 
         {!paymentData && (
-          <Button
-            className="self-start"
-            disabled={!canGoToPayment}
-            onClick={(e) => {
-              e.preventDefault()
-              void initiatePaymentIntent("stripe")
-            }}
+          <SubmitButton
+            busy={isOpeningPayment}
+            className={buttonVariants({ className: "self-start" })}
+            off={!canGoToPayment}
+            onClick={() => void initiatePaymentIntent("stripe")}
+            waiting="Going to payment"
           >
             Go to payment
-          </Button>
+          </SubmitButton>
         )}
 
         {!clientSecret && error && (

@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 
 // The automatic checks of every page (DEV-11 and DEV-29): axe with the WCAG 2.2 AA rules, no sideways
 // scroll, and forced colours. A fault carries the id of its rule and where it was found. One outside the
@@ -20,7 +20,8 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 /**
  * Waits until a check can read the page: every section has streamed in, its title is there, and nothing
- * fades or moves any more.
+ * fades or moves any more. What a press opens has to be in the page before this is asked, since nothing here
+ * knows that it is coming.
  */
 export async function waitForStillPage(page: Page) {
   // React shows its late sections together, some 300 ms after the page has loaded. Until then a marker
@@ -29,6 +30,11 @@ export async function waitForStillPage(page: Page) {
   await page.waitForFunction(() => !document.querySelector("template[id^='B:']"))
   // A title can stream in just after its page. A page that never gets one fails axe's own rule.
   await page.waitForFunction(() => document.title !== "", null, { timeout: 5_000 }).catch(() => {})
+  // What opens stands in the page for a frame before it moves, and a busy page draws that frame late. Base UI
+  // marks it until then, and marks what closes until it has gone.
+  await page.waitForFunction(
+    () => !document.querySelector("[data-starting-style], [data-ending-style]")
+  )
   // axe reads the colours as drawn. A spinner turns for ever, so it is left out.
   await page.evaluate(async () => {
     const ending = document
@@ -54,7 +60,7 @@ async function axeFaults(page: Page): Promise<Fault[]> {
   return (await Promise.all(found)).flat()
 }
 
-async function overflowFaults(page: Page): Promise<Fault[]> {
+export async function overflowFaults(page: Page): Promise<Fault[]> {
   const { over, widest } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const past = [...document.body.querySelectorAll("*")].filter(
@@ -119,4 +125,116 @@ export async function faultsOf(page: Page): Promise<Fault[]> {
     ...(await overflowFaults(page)),
     ...(await forcedColourFaults(page)),
   ]
+}
+
+// What a page in the store's own frame keeps to besides (docs/spec/01-store-frame.md, "Fitting every
+// screen"). pages.ts holds each such page to them at both widths, and frame.e2e.spec.ts at six.
+
+/** Opens About, once its links know the address: Next.js puts the marked links in the place of the first. */
+export async function openAbout(page: Page) {
+  await page.goto("/about")
+  await waitForStillPage(page)
+  const account = page.getByRole("banner").getByRole("link", { name: /^(Sign in|Account)$/ })
+  await expect(account).toBeVisible()
+}
+
+/** Opens the menu of the store's own frame, and gives it once it has slid in. Its code comes at the press. */
+export async function openMenu(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "Open menu" }).click()
+  const menu = page.getByRole("dialog", { name: "Menu" })
+  await expect(menu).toBeVisible()
+  await waitForStillPage(page)
+  return menu
+}
+
+/** Enlarges the text, as a browser's own setting for its size does. */
+export async function enlargeText(page: Page, percent: number) {
+  await waitForStillPage(page)
+  await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` })
+  await page.evaluate(() => document.fonts.ready)
+}
+
+/** Everything that a shopper presses and that is less than 44 px tall or wide (FRM-20). */
+const shortTargets = (page: Page) =>
+  page.evaluate(() => {
+    const controls = document.querySelectorAll("a[href], button, input, select, textarea, summary")
+    return [...controls].flatMap((control) => {
+      // A link in a line of text has a box on each line that it takes.
+      const boxes = [...control.getClientRects()]
+      // The skip link is one pixel wide until the keyboard reaches it.
+      const isShown =
+        control.checkVisibility({ visibilityProperty: true }) &&
+        boxes.some(({ width }) => width > 1)
+      const [height, width] = (["height", "width"] as const).map((side) =>
+        Math.max(...boxes.map((box) => box[side]))
+      )
+      const isShort = height! < 43.9 || (width! < 43.9 && !control.closest("p, li p"))
+      return isShown && isShort ? [`${width} x ${height}: ${control.outerHTML}`] : []
+    })
+  })
+
+/**
+ * Every word, price, count or date that stands on two lines (FRM-17): "24 pieces" and "1 to 5 January" too,
+ * where their line has room for them. A line may end after a hyphen.
+ */
+const brokenWords = (page: Page) =>
+  page.evaluate(() => {
+    const broken: string[] = []
+    const MONTHS =
+      "January|February|March|April|May|June|July|August|September|October|November|December"
+    const COUNTS = new RegExp(`\\d[\\d,]*\\s(?:pieces?|(?:to \\d+\\s)?(?:${MONTHS}))\\b`, "g")
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = texts.nextNode() as Text | null; node; node = texts.nextNode() as Text | null) {
+      if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue
+      const words = [...node.data.matchAll(/[^\s\u2010-]+/g), ...node.data.matchAll(COUNTS)]
+      for (const { 0: word, index } of words) {
+        const range = document.createRange()
+        range.setStart(node, index)
+        range.setEnd(node, index + word.length)
+        const boxes = [...range.getClientRects()]
+        const lines = new Set(boxes.map(({ bottom }) => Math.round(bottom)))
+        const width = boxes.reduce((sum, box) => sum + box.width, 0)
+        const room = node.parentElement.closest("p, li, h1, h2, h3")?.clientWidth ?? Infinity
+        if (lines.size > 1 && (!/\s/.test(word) || width <= room)) broken.push(word)
+      }
+    }
+    return broken
+  })
+
+/** Every line of text that runs out of the filled or edged box around it. */
+const escapedLines = (page: Page) =>
+  page.evaluate(() => {
+    const escaped: string[] = []
+    for (const box of document.querySelectorAll<HTMLElement>("main *, footer *, header *")) {
+      const style = getComputedStyle(box)
+      const isDrawn =
+        style.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(style.borderLeftWidth) > 0
+      const { left, right, width } = box.getBoundingClientRect()
+      if (!isDrawn || style.overflowX !== "visible" || style.display === "inline" || !width)
+        continue
+      const range = document.createRange()
+      range.selectNodeContents(box)
+      const isOut = [...range.getClientRects()].some(
+        (line) => line.right > right + 0.5 || line.left < left - 0.5
+      )
+      if (isOut) escaped.push(box.outerHTML)
+    }
+    return escaped
+  })
+
+/** Every fault of the store's own rules on the page, as it stands and with its text at 200%. */
+export async function storeFaultsOf(page: Page): Promise<Fault[]> {
+  await waitForStillPage(page)
+  const faults = [{ rule: "short-target", where: await shortTargets(page) }]
+  for (const percent of [100, 200]) {
+    if (percent > 100) await enlargeText(page, percent)
+    faults.push(
+      { rule: `broken-word at ${percent}%`, where: await brokenWords(page) },
+      { rule: `escaped-line at ${percent}%`, where: await escapedLines(page) }
+    )
+    for (const fault of await overflowFaults(page)) {
+      faults.push({ rule: `${fault.rule} at ${percent}%`, where: fault.where })
+    }
+  }
+  return faults.filter(({ where }) => where.length > 0)
 }

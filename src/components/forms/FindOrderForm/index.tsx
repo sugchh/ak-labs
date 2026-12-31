@@ -2,9 +2,12 @@
 
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
-import { Button } from "@/components/ui/button"
+import { Message } from "@/components/Message"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { answerOf, useFailure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import React, { Fragment, useCallback, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -21,12 +24,12 @@ type Props = {
 
 export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
   const { user } = useAuth()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  // A press that got no answer may have sent an email of its own.
+  const { failure, say, fail, isUnanswered } = useFailure()
   const [success, setSuccess] = useState(false)
 
   const {
-    formState: { errors },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = useForm<FormData>({
@@ -35,27 +38,20 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
     },
   })
 
-  const onSubmit = useCallback(async (data: FormData) => {
-    setIsSubmitting(true)
-    setSubmitError(null)
-
-    try {
-      const result = await sendOrderAccessEmail({
-        email: data.email,
-        orderID: data.orderID,
-      })
-
-      if (result.success) {
-        setSuccess(true)
-      } else {
-        setSubmitError(result.error || "Something went wrong. Please try again.")
+  const onSubmit = useCallback(
+    async ({ email, orderID }: FormData) => {
+      say(null)
+      const refused = "Something went wrong. Try again."
+      try {
+        const result = await answerOf(sendOrderAccessEmail({ email, orderID }))
+        if (result.success) setSuccess(true)
+        else say(result.error || refused)
+      } catch (error) {
+        fail(error, refused)
       }
-    } catch {
-      setSubmitError("Something went wrong. Please try again.")
-    } finally {
-      setIsSubmitting(false)
-    }
-  }, [])
+    },
+    [say, fail]
+  )
 
   if (success) {
     return (
@@ -65,6 +61,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
           <p>
             {`If an order exists with the provided email and order ID, we've sent you an email with a link to view your order details.`}
           </p>
+          {isUnanswered && <p>If two emails come, the link in either opens your order.</p>}
         </div>
       </Fragment>
     )
@@ -101,10 +98,14 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
           />
           {errors.orderID && <FormError message={errors.orderID.message} />}
         </FormItem>
-        {submitError && <FormError message={submitError} />}
-        <Button type="submit" className="self-start" variant="default" disabled={isSubmitting}>
-          {isSubmitting ? "Sending..." : "Find order"}
-        </Button>
+        <Message className="my-0" error={failure} />
+        <SubmitButton
+          className={buttonVariants({ className: "self-start" })}
+          busy={isSubmitting}
+          waiting="Finding order"
+        >
+          Find order
+        </SubmitButton>
       </form>
     </Fragment>
   )

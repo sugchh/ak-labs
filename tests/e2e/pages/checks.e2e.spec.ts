@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures"
-import { faultsOf } from "./checks"
+import { faultsOf, storeFaultsOf } from "./checks"
 
 // The checks themselves, on a page made with one of each fault, and on a page made with none. A check
 // that stops finding its fault would leave every page green, and so would one that never waits.
@@ -123,6 +123,19 @@ test("the checks wait until nothing fades in any more", async ({ page }) => {
   expect(await faultsOf(page)).toEqual([])
 })
 
+test("the checks wait for what stands in the page and is about to fade in", async ({ page }) => {
+  await page.setContent(
+    pageOf(
+      `<p data-starting-style>Words that fade in</p>
+      <script>
+        setTimeout(() => document.querySelector("p").removeAttribute("data-starting-style"), 1000)
+      </script>`,
+      styled("p { transition: opacity 1s } p[data-starting-style] { opacity: 0.1 }")
+    )
+  )
+  expect(await faultsOf(page)).toEqual([])
+})
+
 // React sends a late section in a hidden element, behind a marker, and shows it a moment after the page
 // has loaded. Until then the page is its loader, where a fault of the section can't be found.
 test("the checks wait for a section that streams in late", async ({ page }) => {
@@ -138,6 +151,29 @@ test("the checks wait for a section that streams in late", async ({ page }) => {
       </script>`)
   )
   expect((await faultsOf(page)).map(({ rule }) => rule)).toEqual(["image-alt"])
+})
+
+test("a word, a count and a date on two lines are found, and one that no line has room for isn't", async ({
+  page,
+}) => {
+  const lines = (width: number, words: string) =>
+    `<p style="width: ${width}ch; font: 1rem monospace; overflow-wrap: break-word">${words}</p>`
+  await page.setContent(
+    pageOf(
+      [
+        lines(12, "We hold 24 pieces."),
+        lines(16, "Open from 1 to 5 January."),
+        lines(9, "From 1 to 5 January."),
+        lines(6, "Embroidered"),
+      ].join("")
+    )
+  )
+  expect(await storeFaultsOf(page)).toEqual(
+    [100, 200].map((percent) => ({
+      rule: `broken-word at ${percent}%`,
+      where: ["24 pieces", "1 to 5 January", "Embroidered"],
+    }))
+  )
 })
 
 // Each browser of the tests starts with the same switch, the speed budget's too (DEV-13).

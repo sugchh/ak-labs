@@ -50,7 +50,7 @@ Before step 10, a small throwaway test holds a product, pays for it and makes th
 5. No key, customer detail or supplier note goes into Git.
 6. Work that must happen later, or must be tried again, is a Payload job. The server starts the jobs every minute through the store's own address, so they run from the moment the store is up, and a job can refresh a page. Locks and limits on tries are kept in Postgres, but for the count of HOM-31. There is no Redis.
 7. Payload's admin panel keeps its own look. Screens the store adds use Payload's own parts.
-8. A package is added only when its step needs it: `@aws-sdk/client-sesv2`, `react-email`, `@react-pdf/renderer`, `@payloadcms/storage-s3` and `@sentry/nextjs`.
+8. A package is added only when its step needs it: `cn`, `@aws-sdk/client-sesv2`, `react-email`, `@react-pdf/renderer`, `@payloadcms/storage-s3` and `@sentry/nextjs`.
 
 9. The old store's payment logic is reused, not thought out again. It covers holds, cash on delivery, Razorpay, refunds, disputes and GST. [Step 11](11-razorpay.md) says what is copied, what is rewritten around the same rules, and how each is proven.
 

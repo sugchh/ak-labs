@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto"
 
-import { test as base } from "@playwright/test"
+import { expect, test as base, type Page } from "@playwright/test"
 
 import { FAKES } from "../stack/settings.mjs"
 import { adminOf, shopperOf } from "../stack/users.mjs"
 
-export { expect, type Page } from "@playwright/test"
+export { expect, type Page }
 
 type Users = {
   /** A store owner whom no other case signs in as meanwhile. */
@@ -35,3 +35,19 @@ export const test = base.extend<Users>({
     await give(account)
   },
 })
+
+/** Signs in without the form, for a case that isn't about it. The page has to load after it. */
+export const signIn = async (
+  page: Page,
+  { email, password }: { email: string; password: string }
+) => expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+
+/**
+ * The two ways in which a phone's Back closes what is open (lib/close-on-back.ts), and what makes the browser
+ * one that goes this way: Chrome has a CloseWatcher, and Safari on an iPhone has only its history.
+ */
+export const WAYS_BACK = {
+  "a history step": (page: Page) =>
+    page.addInitScript(() => delete (window as { CloseWatcher?: unknown }).CloseWatcher),
+  "a CloseWatcher": () => Promise.resolve(),
+}

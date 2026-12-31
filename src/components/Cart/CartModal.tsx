@@ -8,7 +8,8 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@/components/ui/template-sheet"
+import { closeOnLink } from "@/lib/close-on-link"
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { ShoppingCart } from "lucide-react"
 import Image from "next/image"
@@ -45,7 +46,7 @@ export function CartModal() {
         <OpenCartButton quantity={totalQuantity} />
       </SheetTrigger>
 
-      <SheetContent className="flex flex-col">
+      <SheetContent className="flex flex-col" onClick={closeOnLink(setIsOpen)}>
         <SheetHeader>
           <SheetTitle>My Cart</SheetTitle>
 
@@ -122,6 +123,7 @@ export function CartModal() {
                                 alt={image?.alt || product?.title || ""}
                                 className="h-full w-full object-cover"
                                 height={94}
+                                quality={90}
                                 src={image.url}
                                 width={94}
                               />

@@ -6,14 +6,45 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Added
 
+- About opens in the store's own design, with its header, phone menu and footer. The other pages keep the template's until each is replaced.
+- You edit the links of the header, the phone menu and the footer in the admin panel, and the sentences of the bar over the header. A link shows only while its page exists, and a saved change shows at the next visit.
+- Business details, a new setting in the admin panel, holds what the footer says of the seller: the names, the GSTIN, what the store is, and when someone answers. An emptied field shows nothing.
+- A link typed by hand has to be a path of this store, or a web, email or phone address. The admin panel refuses anything else.
 - A change reaches `main` only through a pull request whose `check` is green, for you too. GitHub refuses a direct push, a force push and a deletion.
 - Each pull request becomes one commit on `main`, named after its title.
 - GitHub emails you when a package on `main` gets a serious security advisory. It looks once a day.
 - Dependabot proposes package updates every Monday at 09:00, in up to three pull requests: Payload's packages, all others, and the Postgres image. A new major version is left to you.
 - Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
+- A page that couldn't load says so in the store's own words, and in the browser's tab, with another try and a way home. One that couldn't load at all has the logo too, where the screen stayed white. Only the checkout and the pages that follow it ask about a payment.
+- "Skip to content" is the first link of a page in the store's own design, for someone at a keyboard.
+- A finger can drag the phone menu shut.
+- A browser with JavaScript off reads that the store needs it, and the WhatsApp number to write to. You edit the number in Business details.
+
+### Changed
+
+- About takes four of the page builder's blocks for now: Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
+- A button that sends something says what it does while it works, such as "Signing in", takes one press and keeps the keyboard's place. So do Add to cart, the cart's plus, minus and remove, "Go to payment", and the form on a page that you write.
+- A phone's Back closes the open menu, cart or dialog first. A second Back leaves the page.
+- A name typed with capital letters, for a page, a product or a category, is saved in small letters.
+- Only the first link of a page that you write is a yellow button, whatever look the others are given. The rest have an outline.
+- The menu's button shows at once that the menu is coming, on a slow phone too.
+- A shopper who opens an order without being signed in is sent to Sign in, and back to the order after it.
+- The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.
 
 ### Fixed
 
+- After a link, the keyboard goes on from the top of the new page, and a screen reader hears its heading. The focus stayed on the pressed link or was lost, and the shop's page had no heading. It is called "All pieces" now, as the menu calls it.
+- An address with capital letters opens the page. It was a page not found.
+- An address is saved right after signing in. The form said to check the connection until the page was loaded again.
+- Add to cart no longer says that it worked when the connection is lost. After a payment that went through, another press of "Pay now" asks for the order and pays nothing.
+- An error of the store's own says so. It read as a wrong password on Sign in, and as being signed out on Sign out.
+- A shopper whose account can't be read stays on its page, and is never told to sign in.
+- A phone number, a count and a date stay on one line in the bar over the header, the footer, a button and a caption too.
+- A link, a filter, a sort or a search pressed without a connection leaves the page as it is and says "You're offline. Try again." The browser's own error page took the store's place. The menu says so too when it can't be fetched, where the page loaded itself again.
+- Sign in, Create account, Forgot password, the account's details, an address, Sign out and Find my order keep what was typed when no answer comes, and say to check the connection. Sign in took a lost connection for a wrong password, and Sign out for being signed out. Sent again, none makes a second account or a second address.
+- "Try again" on an error page asks the store for the page again. It drew the same error.
+- A search in the shop finds products by their titles. Every search ended on the error page.
+- A hidden NUL character in an address, a search or a form is no server error any more.
 - A link that leads nowhere shows the page not found and stays there. In a production build that page loaded itself again for ever.
 - A new shopper's first page shows about half a second sooner on a phone. The browser asked for it twice.
 - The home page's heading stays inside a narrow phone's screen. Its longest word ran past the edge.

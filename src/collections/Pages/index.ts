@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload"
 
 import { Banner } from "@/blocks/Banner/config"
 import { Carousel } from "@/blocks/Carousel/config"
+import { STORE_BLOCKS } from "@/blocks/storeBlocks"
 import { ThreeItemGrid } from "@/blocks/ThreeItemGrid/config"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { adminOnly } from "@/access/adminOnly"
@@ -11,7 +12,7 @@ import { Content } from "@/blocks/Content/config"
 import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { hero } from "@/fields/hero"
-import { slugField } from "payload"
+import { nameInAddress } from "@/fields/slug"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import {
   MetaDescriptionField,
@@ -20,6 +21,8 @@ import {
   OverviewField,
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { isInStoreFrame } from "@/lib/store-pages"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
 
 export const Pages: CollectionConfig = {
@@ -97,6 +100,9 @@ export const Pages: CollectionConfig = {
                 Banner,
                 FormBlock,
               ],
+              // The store's design draws some of them so far, and a page in it takes no other.
+              filterOptions: ({ data }) =>
+                isInStoreFrame(`/${data?.slug}`) ? [...STORE_BLOCKS] : true,
               required: true,
             },
           ],
@@ -131,11 +137,11 @@ export const Pages: CollectionConfig = {
         },
       ],
     },
-    slugField(),
+    nameInAddress(),
   ],
   hooks: {
-    afterChange: [revalidatePage],
-    afterDelete: [revalidateDelete],
+    afterChange: [revalidatePage, redrawLinks],
+    afterDelete: [revalidateDelete, redrawLinksWithout],
   },
   versions: {
     drafts: {

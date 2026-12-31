@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto"
 
-import { expect, test } from "./fixtures"
+import type { Request } from "@playwright/test"
+
+import { expect, type Page, test } from "./fixtures"
 import { login } from "../helpers/login"
 import { photograph } from "../stack/photograph.mjs"
 
 test.describe("Admin Panel", () => {
+  // One after the other, since two of them change the footer: a category that one deletes fails the other's save.
+  test.describe.configure({ mode: "default" })
+
   test.beforeEach(async ({ page, admin }) => {
     await login({ page, user: admin })
   })
@@ -44,7 +49,7 @@ test.describe("Admin Panel", () => {
     expect(buffer.equals(await served.body())).toBe(true)
   })
 
-  // The store's pages listen for the admin panel on a draft alone (src/app/(app)/layout.tsx).
+  // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
     await page.goto("/admin/collections/pages")
     await page.getByRole("link", { name: "About", exact: true }).click()
@@ -56,5 +61,133 @@ test.describe("Admin Panel", () => {
     await page.keyboard.press("ControlOrMeta+A")
     await page.keyboard.type("A draft about the store")
     await expect(preview.getByText("A draft about the store")).toBeVisible()
+  })
+
+  // The page is drawn ahead of its visits and kept, so a change has to have it drawn again. The seed gives
+  // this case a link of its own (tests/stack/seed.ts), and the case puts it back.
+  test("a link changed in the settings changes the store's pages at the next visit", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const stall = visitor
+      .getByRole("contentinfo")
+      .getByRole("navigation", { name: "The stall" })
+      .getByRole("link")
+    const save = async (label: string, url: string) => {
+      await page.locator('input[name="columns.1.links.1.link.label"]').fill(label)
+      await page.locator('input[name="columns.1.links.1.link.url"]').fill(url)
+      const saved = page.waitForResponse(
+        (answer) =>
+          /\/api\/globals\/footer/.test(answer.url()) && answer.request().method() === "POST"
+      )
+      await page.locator("#action-save").click()
+      return (await saved).status()
+    }
+    const [old, changed] = ["New this week", `Today, ${randomUUID().slice(0, 8)}`]
+
+    await visitor.goto("/about")
+    await expect(stall).toHaveText(["About us", old])
+    await page.goto("/admin/globals/footer")
+
+    expect(await save(changed, "/shop?sort=title")).toBe(200)
+    await visitor.goto("/about")
+    await expect(stall).toHaveText(["About us", changed])
+    await expect(stall.last()).toHaveAttribute("href", "/shop?sort=title")
+
+    // The form refuses an address that is no path of the store and no safe address, and says why.
+    expect(await save(changed, "javascript:alert(1)")).toBe(400)
+    await expect(page.getByText("Type a path of this store").first()).toBeVisible()
+
+    expect(await save(old, "/shop?sort=-createdAt")).toBe(200)
+    await visitor.goto("/about")
+    await expect(stall).toHaveText(["About us", old])
+  })
+
+  // A moment after each change the form asks the store about its fields, and it gives a save no wait. So the
+  // question can leave before the save, and its answer, which knows of no refusal, can come after one.
+  for (const { what, open, field, wrong, right, words } of [
+    {
+      what: "a setting",
+      open: (page: Page) => page.goto("/admin/globals/header"),
+      field: "links.0.link.url",
+      wrong: "javascript:alert(1)",
+      right: "/shop",
+      words: /^Type a path of this store/,
+    },
+    {
+      what: "a collection",
+      open: async (page: Page) => {
+        await page.goto("/admin/collections/categories")
+        await page.getByRole("link", { name: "Jewellery", exact: true }).click()
+      },
+      field: "title",
+      wrong: "",
+      right: "Jewellery",
+      words: /^This field is required/,
+    },
+  ]) {
+    test(`the reason for a refused save stays beside its field in ${what}, whatever answer comes late`, async ({
+      page,
+    }) => {
+      await open(page)
+      const input = page.locator(`input[name="${field}"]`)
+      await expect(input).toHaveValue(right)
+      const isQuestion = (request: Request) =>
+        request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
+      const { promise: isRefused, resolve: answer } = Promise.withResolvers<void>()
+      await page.route(
+        (url) => url.pathname.startsWith("/admin/"),
+        async (route) => {
+          if (isQuestion(route.request())) await isRefused
+          await route.continue()
+        }
+      )
+      const asked = page.waitForRequest(isQuestion)
+      const answered = page.waitForResponse((late) => isQuestion(late.request()))
+      await input.fill(wrong)
+      await asked
+      await page.locator("#action-save").click()
+      const reason = page.getByText(words)
+      await expect(reason).toBeVisible()
+
+      answer()
+      await (await answered).finished()
+      await page.waitForTimeout(500)
+      await expect(reason).toBeVisible()
+
+      // It goes with what it was about.
+      await input.fill(right)
+      await expect(reason).toBeHidden()
+    })
+  }
+
+  // The seed gives this case a page, a category and a column of links of its own too.
+  test("a link leaves the store's pages at the next visit once its page is unpublished or its category deleted, and comes back", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const linksShown = async () => {
+      await visitor.goto("/about")
+      const fair = visitor.getByRole("contentinfo").getByRole("navigation", { name: "The fair" })
+      return fair.getByRole("link").allTextContents()
+    }
+    const idOf = async (collection: string, slug: string) => {
+      const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}`)
+      return (await found.json()).docs[0].id
+    }
+    const dates = `/api/pages/${await idOf("pages", "fair-dates")}`
+    const publish = async (_status: "draft" | "published") =>
+      expect(await page.request.patch(dates, { data: { _status } })).toBeOK()
+
+    expect(await linksShown()).toEqual(["Fair dates", "Fair finds"])
+    await publish("draft")
+    expect(await linksShown()).toEqual(["Fair finds"])
+    const finds = `/api/categories/${await idOf("categories", "fair-finds")}`
+    expect(await page.request.delete(finds)).toBeOK()
+    expect(await linksShown()).toEqual([])
+    await publish("published")
+    expect(await linksShown()).toEqual(["Fair dates"])
   })
 })

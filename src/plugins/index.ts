@@ -15,6 +15,8 @@ import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
 import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
+import { keepReasonsPlugin } from "./keepReasons"
+import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | Payload Ecommerce Template` : "Payload Ecommerce Template"
@@ -84,6 +86,20 @@ export const plugins: Plugin[] = [
       isCustomer: customerOnlyFieldAccess,
       isDocumentOwner,
     },
+    carts: {
+      // A guest's secret opens the cart to whoever holds it, so it goes once an account has the cart. The
+      // plugin's page asks for that too, and the plugin's own field access drops what it asks.
+      cartsCollectionOverride: ({ defaultCollection }) => ({
+        ...defaultCollection,
+        hooks: {
+          ...defaultCollection.hooks,
+          beforeChange: [
+            ...(defaultCollection.hooks?.beforeChange ?? []),
+            ({ data }) => (data.customer ? { ...data, secret: null } : data),
+          ],
+        },
+      }),
+    },
     customers: {
       slug: "users",
     },
@@ -128,4 +144,6 @@ export const plugins: Plugin[] = [
       productsCollectionOverride: ProductsCollection,
     },
   }),
+  keepReasonsPlugin,
+  withoutNulPlugin,
 ]

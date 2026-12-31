@@ -1,5 +1,4 @@
 {
-  "@base-ui/react": "Step 1 builds the store's own components on it.",
   "@payloadcms/email-nodemailer": "Payload's types for an email come from nodemailer's, which this alone brings.",
   "puppeteer-core": "Lighthouse CI loads it by itself, to run tests/lhci/session.cjs."
 }

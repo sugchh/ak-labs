@@ -6,6 +6,7 @@ import { getPayload } from "payload"
 
 import type { Product } from "@/payload-types"
 
+import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { photograph } from "./photograph.mjs"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
@@ -17,22 +18,6 @@ async function savePhotograph(hue: number, alt: string) {
   const data = await photograph(hue)
   const file = { name: `${hue}.webp`, data, mimetype: "image/webp", size: data.length }
   return payload.create({ collection: "media", data: { alt }, file, context })
-}
-
-/** Rich text of one line, as the editor saves it. */
-function words(text: string, tag?: "h1") {
-  const line = { type: "text", text, version: 1 }
-  const block = { type: tag ? "heading" : "paragraph", tag, children: [line], version: 1 }
-  return {
-    root: {
-      type: "root",
-      children: [block],
-      direction: "ltr" as const,
-      format: "" as const,
-      indent: 0,
-      version: 1,
-    },
-  }
 }
 
 const image = await savePhotograph(28, "Test Image")
@@ -79,16 +64,161 @@ for (let slot = 0; slot < SLOTS; slot += 1) {
   if (id !== order) throw new Error(`The order of ${shopper.email} is ${id}, not ${order}`)
 }
 
-// One page of the kind that the store owner writes in the admin panel.
+const categories = new Map<string, number>()
+for (const title of ["Textiles", "Home and living", "Art", "Jewellery"]) {
+  const slug = title.toLowerCase().replaceAll(" ", "-")
+  const { id } = await payload.create({ collection: "categories", data: { title, slug }, context })
+  categories.set(title, id)
+}
+
+// Two pages of the kind that the store owner writes in the admin panel: one in the template's design, and
+// About in the store's own, with a part of each kind that its design draws.
+const careNotes = await payload.create({
+  collection: "pages",
+  data: {
+    title: "Care notes",
+    slug: "care-notes",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Care notes")) },
+    layout: [
+      {
+        blockType: "content",
+        columns: [{ size: "full", richText: richText(line(say("Wash by hand"))) }],
+      },
+    ],
+  },
+  context,
+})
+// A page with a form, which only the admin panel's preview shows whole so far: a visitor may not read what a
+// form asks for.
+const messageForm = await payload.create({
+  collection: "forms",
+  data: {
+    title: "Write to the store",
+    submitButtonLabel: "Send",
+    confirmationType: "message",
+    confirmationMessage: richText(heading("h2", "Your message is with us.")),
+    fields: [
+      { blockType: "email", name: "email", label: "Your email", required: true },
+      { blockType: "textarea", name: "message", label: "Your message", required: true },
+    ],
+  },
+})
 await payload.create({
+  collection: "pages",
+  data: {
+    title: "Contact",
+    slug: "contact",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Contact")) },
+    layout: [{ blockType: "formBlock", form: messageForm.id }],
+  },
+  context,
+})
+// A page and a category that a case of admin.e2e.spec.ts takes away, with the links to them, and no other
+// case reads.
+const fairDates = await payload.create({
+  collection: "pages",
+  data: {
+    title: "Fair dates",
+    slug: "fair-dates",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Fair dates")) },
+    layout: [{ blockType: "content" }],
+  },
+  context,
+})
+const fairFinds = await payload.create({
+  collection: "categories",
+  data: { title: "Fair finds", slug: "fair-finds" },
+  context,
+})
+const interior = await savePhotograph(20, "A loom by a window")
+const about = await payload.create({
   collection: "pages",
   data: {
     title: "About",
     slug: "about",
     _status: "published",
-    hero: { type: "lowImpact", richText: words("About the store", "h1") },
+    hero: {
+      type: "mediumImpact",
+      richText: richText(
+        heading("h1", "About the store"),
+        line(say("A stall of Indian craft, bought from the people who make each piece."))
+      ),
+      links: [{ link: { type: "custom", label: "See all pieces", url: "/shop" } }],
+      media: interior.id,
+    },
     layout: [
-      { blockType: "content", columns: [{ size: "full", richText: words("Made by hand") }] },
+      {
+        blockType: "content",
+        columns: [
+          {
+            size: "full",
+            richText: richText(
+              heading("h2", "Made by hand"),
+              line(
+                say("Each piece comes from a workshop that we know by name. We pay when we buy, "),
+                say("never once it has sold", 1),
+                say(", and we write down who made it, where, and with what. Read our "),
+                linkTo("care notes", "/care-notes"),
+                say(" before you wash a saree.")
+              ),
+              line(
+                say(
+                  "Write to asha.of.the.stall@example.com, or call us on +91 98765 43210. You can "
+                ),
+                linkTo("send an email", "mailto:asha@example.com"),
+                say(" from here, or ring "),
+                linkTo("+91 98765 43210", "tel:+919876543210"),
+                say(".")
+              ),
+              list("Cotton and silk", "Brass and bell metal", "Clay, wood and grass")
+            ),
+          },
+        ],
+      },
+      {
+        blockType: "content",
+        columns: [
+          {
+            size: "half",
+            richText: richText(
+              heading("h2", "Handembroidered tablecloths"),
+              line(say("Kantha is a running stitch over old cloth.")),
+              line(
+                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+              )
+            ),
+          },
+          {
+            size: "half",
+            richText: richText(
+              heading("h2", "Cast metal"),
+              line(say("Dokra is cast from wax, so no two are alike."))
+            ),
+          },
+        ],
+      },
+      {
+        blockType: "banner",
+        style: "info",
+        content: richText(line(say("We answer every message ourselves, in the order they come."))),
+      },
+      {
+        blockType: "cta",
+        richText: richText(heading("h2", "Looking for something?"), line(say("Ask us."))),
+        links: [
+          {
+            link: {
+              type: "custom",
+              label: "Find my order",
+              url: "/find-order",
+              appearance: "outline",
+            },
+          },
+        ],
+      },
     ],
   },
   context,
@@ -128,23 +258,58 @@ for (const label of ["Payload", "Figma"]) {
   })
 }
 
-const linksTo = (links: [label: string, url: string][]) => ({
-  navItems: links.map(([label, url]) => ({ link: { type: "custom" as const, label, url } })),
+const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
+const chosen = (label: string, relationTo: "pages" | "categories", value: number) => ({
+  link: { type: "reference" as const, label, reference: { relationTo, value } },
 })
+const shopLinks = [
+  typed("All pieces", "/shop"),
+  ...[...categories].map(([title, id]) => chosen(title, "categories", id)),
+  chosen("About us", "pages", about.id),
+]
 await payload.updateGlobal({
   slug: "header",
-  data: linksTo([
-    ["Home", "/"],
-    ["Shop", "/shop"],
-    ["Account", "/account"],
-  ]),
+  data: {
+    announcement: [
+      { sentence: "Cash on delivery on orders up to ₹5,000" },
+      { sentence: "Free delivery from ₹1,500" },
+    ],
+    links: shopLinks,
+    menuLinks: shopLinks,
+    helpLinks: [
+      { ...typed("Where's my order?", "/find-order"), icon: "order" },
+      // No page answers it yet, so it shows nowhere.
+      { ...typed("Delivery and returns", "/policies/delivery-and-returns"), icon: "delivery" },
+    ],
+    navItems: [typed("Home", "/"), typed("Shop", "/shop"), typed("Account", "/account")],
+  },
+  context,
 })
 await payload.updateGlobal({
   slug: "footer",
-  data: linksTo([
-    ["Admin", "/admin"],
-    ["Find my order", "/find-order"],
-  ]),
+  data: {
+    columns: [
+      { heading: "Help", links: [typed("Where's my order?", "/find-order")] },
+      // A case of admin.e2e.spec.ts changes the last of these, and no other case reads it.
+      {
+        heading: "The stall",
+        links: [
+          chosen("About us", "pages", about.id),
+          typed("New this week", "/shop?sort=-createdAt"),
+        ],
+      },
+      {
+        heading: "The fair",
+        links: [
+          chosen("Fair dates", "pages", fairDates.id),
+          chosen("Fair finds", "categories", fairFinds.id),
+        ],
+      },
+    ],
+    legalLinks: [chosen("Care notes", "pages", careNotes.id)],
+    navItems: [typed("Admin", "/admin"), typed("Find my order", "/find-order")],
+  },
+  context,
 })
 
 await payload.destroy()

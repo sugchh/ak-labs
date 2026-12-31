@@ -3,7 +3,6 @@ import React, { useCallback } from "react"
 import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useAddresses } from "@payloadcms/plugin-ecommerce/client/react"
 import { defaultCountries as supportedCountries } from "@payloadcms/plugin-ecommerce/client/react"
 import { Address, Config } from "@/payload-types"
 import {
@@ -15,7 +14,12 @@ import {
 } from "@/components/ui/select"
 
 import { titles } from "./constants"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { Message } from "@/components/Message"
+import { answerOf, Refused, useFailure } from "@/lib/answers"
+import { send } from "@/lib/send"
+import { useAuth } from "@/providers/Auth"
 import { deepMergeSimple } from "payload/shared"
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
@@ -44,6 +48,21 @@ type Props = {
   skipSubmission?: boolean
 }
 
+/**
+ * The number of the shopper's address with these words, if they have one. A press that got no answer may
+ * have saved it, so the next one saves it again in its place, and not once more beside it.
+ */
+async function savedAlready(words: AddressFormValues) {
+  const { body } = await send<{ docs: Address[] }>("addresses?depth=0&pagination=false", {
+    method: "GET",
+  })
+  const isSame = (address: Address) =>
+    Object.entries(words).every(
+      ([field, word]) => (address[field as keyof Address] || "") === (word || "")
+    )
+  return body?.docs.find(isSame)?.id
+}
+
 export const AddressForm: React.FC<Props> = ({
   addressID,
   initialData,
@@ -53,31 +72,38 @@ export const AddressForm: React.FC<Props> = ({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setValue,
   } = useForm<AddressFormValues>({
     defaultValues: initialData,
   })
 
-  const { createAddress, updateAddress } = useAddresses()
+  // Not the shop plugin's own way to save an address. That one asks nothing of the store unless the plugin
+  // knows who is signed in, which one lost answer keeps from it until the page is loaded again.
+  const { readShopAgain } = useAuth()
+  const { failure, say, fail, isUnanswered } = useFailure()
 
   const onSubmit = useCallback(
     async (data: AddressFormValues) => {
       const newData = deepMergeSimple(initialData || {}, data)
-
-      if (!skipSubmission) {
-        if (addressID) {
-          await updateAddress(addressID, newData)
-        } else {
-          await createAddress(newData)
+      say(null)
+      try {
+        if (!skipSubmission) {
+          const id = addressID ?? (isUnanswered ? await savedAlready(data) : undefined)
+          const [method, path] = id
+            ? (["PATCH", `addresses/${id}`] as const)
+            : (["POST", "addresses"] as const)
+          const { ok } = await send(path, { method, data: newData })
+          if (!ok) throw new Refused()
+          // The list of addresses is the plugin's.
+          await answerOf(readShopAgain())
         }
-      }
-
-      if (callback) {
-        callback(newData)
+        callback?.(newData)
+      } catch (error) {
+        fail(error, "There was a problem saving the address.")
       }
     },
-    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress]
+    [initialData, skipSubmission, callback, addressID, readShopAgain, isUnanswered, say, fail]
   )
 
   return (
@@ -220,7 +246,10 @@ export const AddressForm: React.FC<Props> = ({
         </FormItem>
       </div>
 
-      <Button type="submit">Submit</Button>
+      <Message error={failure} />
+      <SubmitButton className={buttonVariants()} busy={isSubmitting} waiting="Saving">
+        Submit
+      </SubmitButton>
     </form>
   )
 }

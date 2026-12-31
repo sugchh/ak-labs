@@ -3,14 +3,17 @@
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { reasonOf, Refused, useFailure, type Refusal } from "@/lib/answers"
+import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef, useState } from "react"
+import React, { useCallback, useRef, useTransition } from "react"
 import { useForm } from "react-hook-form"
 
 type FormData = {
@@ -24,11 +27,12 @@ export const CreateAccountForm: React.FC = () => {
   const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ""
   const { login } = useAuth()
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<null | string>(null)
+  const [isLeaving, leave] = useTransition()
+  // A press that got no answer may have made the account.
+  const { failure, say, fail, isUnanswered } = useFailure()
 
   const {
-    formState: { errors },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
     watch,
@@ -39,39 +43,25 @@ export const CreateAccountForm: React.FC = () => {
 
   const onSubmit = useCallback(
     async (data: FormData) => {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users`, {
-        body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (!response.ok) {
-        const message = response.statusText || "There was an error creating the account."
-        setError(message)
-        return
-      }
-
-      const redirect = getSafeRedirect({
-        fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
-        redirectTo: searchParams.get("redirect") ?? "",
-      })
-
-      const timer = setTimeout(() => {
-        setLoading(true)
-      }, 1000)
-
+      say(null)
       try {
-        await login(data)
-        clearTimeout(timer)
-        router.push(redirect)
-      } catch (_) {
-        clearTimeout(timer)
-        setError("There was an error with the credentials provided. Please try again.")
+        const made = await send<Refusal>("users", { data })
+        const reason = reasonOf(made.body) ?? "There was an error creating the account."
+        if (!made.ok && !isUnanswered) return say(reason)
+        // An account that the lost press made has this password, so it signs in to it. Any other refuses it.
+        await login(data).catch((error) => {
+          throw !made.ok && error instanceof Refused ? new Refused(reason) : error
+        })
+        const redirect = getSafeRedirect({
+          fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
+          redirectTo: searchParams.get("redirect") ?? "",
+        })
+        leave(() => router.push(redirect))
+      } catch (error) {
+        fail(error, (error as Error).message)
       }
     },
-    [login, router, searchParams]
+    [login, router, searchParams, isUnanswered, say, fail]
   )
 
   return (
@@ -83,7 +73,7 @@ export const CreateAccountForm: React.FC = () => {
         </p>
       </div>
 
-      <Message error={error} />
+      <Message error={failure} />
 
       <div className="flex flex-col gap-8 mb-8">
         <FormItem>
@@ -125,9 +115,13 @@ export const CreateAccountForm: React.FC = () => {
           {errors.passwordConfirm && <FormError message={errors.passwordConfirm.message} />}
         </FormItem>
       </div>
-      <Button disabled={loading} type="submit" variant="default">
-        {loading ? "Processing" : "Create Account"}
-      </Button>
+      <SubmitButton
+        className={buttonVariants()}
+        busy={isSubmitting || isLeaving}
+        waiting="Creating account"
+      >
+        Create Account
+      </SubmitButton>
 
       <div className="prose dark:prose-invert mt-8">
         <p>
