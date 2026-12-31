@@ -1,19 +1,22 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { SubmitButton } from "@/components/ui/submit-button"
 import type { Product, Variant } from "@/payload-types"
 
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
-import clsx from "clsx"
 import { useSearchParams } from "next/navigation"
-import React, { useCallback, useMemo } from "react"
+import React, { useMemo } from "react"
 import { toast } from "sonner"
+
+import { useCartPress } from "./useCartPress"
+
 type Props = {
   product: Product
 }
 
 export function AddToCart({ product }: Props) {
-  const { addItem, cart, isLoading } = useCart()
+  const { addItem, cart } = useCart()
   const searchParams = useSearchParams()
 
   const variants = product.variants?.docs || []
@@ -37,18 +40,9 @@ export function AddToCart({ product }: Props) {
     return undefined
   }, [product.enableVariants, searchParams, variants])
 
-  const addToCart = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.preventDefault()
-
-      addItem({
-        product: product.id,
-        variant: selectedVariant?.id ?? undefined,
-      }).then(() => {
-        toast.success("Item added to cart.")
-      })
-    },
-    [addItem, product, selectedVariant]
+  const { press, isWaiting, isOff } = useCartPress(
+    () => addItem({ product: product.id, variant: selectedVariant?.id ?? undefined }),
+    () => toast.success("Item added to cart.")
   )
 
   const disabled = useMemo<boolean>(() => {
@@ -95,17 +89,14 @@ export function AddToCart({ product }: Props) {
   }, [selectedVariant, cart?.items, product])
 
   return (
-    <Button
-      aria-label="Add to cart"
-      variant={"outline"}
-      className={clsx({
-        "hover:opacity-90": true,
-      })}
-      disabled={disabled || isLoading}
-      onClick={addToCart}
-      type="submit"
+    <SubmitButton
+      busy={isWaiting}
+      className={buttonVariants({ variant: "outline", className: "hover:opacity-90" })}
+      off={disabled || isOff}
+      onClick={() => void press()}
+      waiting="Adding to cart"
     >
       Add To Cart
-    </Button>
+    </SubmitButton>
   )
 }
