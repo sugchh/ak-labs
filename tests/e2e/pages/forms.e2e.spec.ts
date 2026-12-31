@@ -1,5 +1,6 @@
 import type { Route } from "@playwright/test"
 
+import { KEYS } from "../../stack/settings.mjs"
 import { expect, type Page, signIn, test } from "../fixtures"
 
 // A form's press (docs/spec/01-store-frame.md, "When the line drops or the store fails"): how it shows that
@@ -11,8 +12,8 @@ type Shopper = { email: string; password: string }
 
 type Form = {
   name: string
-  /** Opens the page and fills the form in, for a shopper who has just made an account. */
-  open: (page: Page, shopper: Shopper) => Promise<void>
+  /** Opens the page and fills the form in, for a shopper who has just made an account, or for an admin. */
+  open: (page: Page, shopper: Shopper, admin: Shopper) => Promise<void>
   /** What was typed, by the field's label. */
   typed: Record<string, string>
   /** The form's button, and the words that it takes while it works. */
@@ -121,6 +122,20 @@ const FORMS: Form[] = [
     asks: ["POST", /^\/find-order$/],
     done: (page) => expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible(),
   },
+  {
+    name: "a form on a written page",
+    typed: { "Your message": "Is the runner back?" },
+    // In the admin panel's preview: a visitor may not read what such a form asks for, so sees no field.
+    open: async (page, { email }, admin) => {
+      await signIn(page, admin)
+      const preview = { path: "/contact", previewSecret: KEYS.PREVIEW_SECRET }
+      await page.goto(`/next/preview?${new URLSearchParams(preview)}`)
+      await fill(page, { "Your email": email, "Your message": "Is the runner back?" })
+    },
+    button: ["Send", "Sending"],
+    asks: ["POST", /^\/api\/form-submissions$/],
+    done: (page) => expect(page.getByText("Your message is with us.")).toBeVisible(),
+  },
 ]
 const CREATE_ACCOUNT: Form = {
   name: "Create account",
@@ -157,8 +172,8 @@ for (const form of [...FORMS, CREATE_ACCOUNT]) {
   const [label, doing] = form.button
   test.describe(form.name, () => {
     // FRM-16 and FRM-36
-    test("shows that it is working, and takes one press", async ({ page, newShopper }) => {
-      await form.open(page, newShopper)
+    test("shows that it is working, and takes one press", async ({ page, newShopper, admin }) => {
+      await form.open(page, newShopper, admin)
       const { promise: isTime, resolve: answer } = Promise.withResolvers<void>()
       const { times } = await answerForm(page, form, async (route) => {
         await isTime
@@ -207,8 +222,9 @@ for (const form of [...FORMS, CREATE_ACCOUNT]) {
       test(`keeps what was typed when the line is cut ${when}, and works once it is back`, async ({
         page,
         newShopper,
+        admin,
       }) => {
-        await form.open(page, newShopper)
+        await form.open(page, newShopper, admin)
         const mend = await cut(page)
         const button = page.getByRole("button", { name: label, exact: true })
         await button.click()
@@ -295,9 +311,9 @@ test.describe("a form sent again after its answer was lost", () => {
   const expectLost = (page: Page) =>
     expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
 
-  test("saves an address once", async ({ page, newShopper }) => {
+  test("saves an address once", async ({ page, newShopper, admin }) => {
     const { open } = FORMS.find(({ name }) => name === "a new address")!
-    await open(page, newShopper)
+    await open(page, newShopper, admin)
     await loseAnswers(page, /^\/api\/addresses$/)
     for (let time = 1; time <= 2; time += 1) {
       await press(page, "Submit")
@@ -311,13 +327,13 @@ test.describe("a form sent again after its answer was lost", () => {
     expect((await saved.json()).totalDocs).toBe(1)
   })
 
-  test("says that a second email may come", async ({ page, newShopper }) => {
+  test("says that a second email may come", async ({ page, newShopper, admin }) => {
     for (const [name, words] of [
       ["Forgot password", "If two emails come, use the link in the newer one."],
       ["Find my order", "If two emails come, the link in either opens your order."],
     ] as const) {
       const form = FORMS.find((each) => each.name === name)!
-      await form.open(page, newShopper)
+      await form.open(page, newShopper, admin)
       await loseAnswers(page, form.asks[1])
       await press(page, form.button[0])
       await expectLost(page)
@@ -326,7 +342,7 @@ test.describe("a form sent again after its answer was lost", () => {
       await form.done(page)
       await expect(page.getByText(words)).toBeVisible()
 
-      await form.open(page, newShopper)
+      await form.open(page, newShopper, admin)
       await press(page, form.button[0])
       await form.done(page)
       await expect(page.getByText("If two emails come")).toBeHidden()
@@ -370,11 +386,12 @@ test.describe("after a sign-in by the form, with no page loaded since", () => {
     test(`${form.name}: an address is saved, and the cart stays`, async ({
       page,
       newShopper,
+      admin,
       isMobile,
     }) => {
       test.skip(isMobile, "a phone has no link to the addresses on the account's page")
       await addApron(page)
-      await form.open(page, newShopper)
+      await form.open(page, newShopper, admin)
       await page.getByRole("button", { name: form.button[0], exact: true }).click()
       await form.done(page)
       await expect(cart(page)).toHaveText("Cart•1")

@@ -132,6 +132,32 @@ const careNotes = await payload.create({
   },
   context,
 })
+// A page with a form, which only the admin panel's preview shows whole so far: a visitor may not read what a
+// form asks for.
+const messageForm = await payload.create({
+  collection: "forms",
+  data: {
+    title: "Write to the store",
+    submitButtonLabel: "Send",
+    confirmationType: "message",
+    confirmationMessage: richText(heading("h2", "Your message is with us.")),
+    fields: [
+      { blockType: "email", name: "email", label: "Your email", required: true },
+      { blockType: "textarea", name: "message", label: "Your message", required: true },
+    ],
+  },
+})
+await payload.create({
+  collection: "pages",
+  data: {
+    title: "Contact",
+    slug: "contact",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Contact")) },
+    layout: [{ blockType: "formBlock", form: messageForm.id }],
+  },
+  context,
+})
 const interior = await savePhotograph(20, "A loom by a window")
 const about = await payload.create({
   collection: "pages",
