@@ -11,28 +11,37 @@ import { sayOffline } from "@/lib/offline"
 // style to start from.
 
 /**
- * The file of a part that a release took away while the page stood open, or null when the fetch failed for
- * another reason, such as the line. Next.js names the file in its error alone.
+ * Whether a release took a part away while the page stood open: the store answers, and no longer has the
+ * file. Any other failure is the line's. Next.js names the file in its error alone.
  */
-async function replacedFile(error: unknown) {
+async function isReplaced(error: unknown) {
   const file = /\/_next\/static\/[^\s?]+\.js/.exec(String(error))?.[0]
-  const answer =
-    file && (await fetch(file, { method: "HEAD", cache: "no-store" }).catch(() => null))
-  return answer && answer.status === 404 ? file : null
+  if (!file) return false
+  const answer = await fetch(file, { method: "HEAD", cache: "no-store" }).catch(() => null)
+  return answer?.status === 404
 }
 
-const RELOADED_FOR = "reloaded-for"
-/** Loads the page of the new release, unless it was loaded for this file already and still asks for it. */
-function reloadOnce(file: string) {
+// Set by a reload, and taken away once a part has come, so that a page which still finds none after its
+// reload never loads again and again. A part has more than one file, so no file's name would do.
+const RELOADED = "reloaded-for-a-release"
+/** Loads the page of the new release, unless it was loaded for one already and no part has come since. */
+function reloadOnce() {
   try {
-    if (sessionStorage.getItem(RELOADED_FOR) === file) return false
-    sessionStorage.setItem(RELOADED_FOR, file)
+    if (sessionStorage.getItem(RELOADED)) return false
+    sessionStorage.setItem(RELOADED, "yes")
   } catch {
-    // Nothing would remember that the page was reloaded, so it could go on for ever.
+    // Nothing would remember the reload, so it could go on for ever.
     return false
   }
   location.reload()
   return true
+}
+function forgetReload() {
+  try {
+    sessionStorage.removeItem(RELOADED)
+  } catch {
+    // A browser that keeps nothing has nothing to forget.
+  }
 }
 
 export function useOnDemand<Module>(load: () => Promise<Module>) {
@@ -54,11 +63,11 @@ export function useOnDemand<Module>(load: () => Promise<Module>) {
       setIsWaiting(true)
       try {
         const loaded = await load()
+        forgetReload()
         flushSync(() => setModule(loaded))
         return true
       } catch (error) {
-        const file = await replacedFile(error)
-        if (!file || !reloadOnce(file)) sayOffline()
+        if (!(await isReplaced(error)) || !reloadOnce()) sayOffline()
         return false
       } finally {
         setIsWaiting(false)

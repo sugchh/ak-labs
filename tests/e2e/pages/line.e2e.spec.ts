@@ -161,8 +161,9 @@ test.describe("the menu's code", () => {
     const gone = new Set<string>()
     await answerScripts(page, (route) => {
       // The files that the page asks for as it loads are there, and the menu's never is.
-      if (loading) return route.continue()
-      gone.add(route.request().url())
+      const file = route.request().url()
+      if (loading && !gone.has(file)) return route.continue()
+      gone.add(file)
       return route.fulfill({ status: 404, body: "Not Found" })
     })
     let loading = false
