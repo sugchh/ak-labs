@@ -16,13 +16,18 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - Dependabot proposes package updates every Monday at 09:00, in up to three pull requests: Payload's packages, all others, and the Postgres image. A new major version is left to you.
 - Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
 - A page that couldn't load says so in the store's own words, and in the browser's tab, with another try and a way home. One that couldn't load at all has the logo too, where the screen stayed white. Only the checkout and the pages that follow it ask about a payment.
+- About shows as it was drawn: a greeting, the title, a sentence and a button beside six photographs, then "Who runs the stall" on a band of cloth, and "How the stall works" on green with its icons.
+- You edit every word and photograph of About in the admin panel, and the form says under each field where it shows. It has a new opening, "Words beside photographs", and two new parts, "Band of words" and "Statements with icons". Each takes as many or as few things as you give it, with six photographs at most.
 - "Skip to content" is the first link of a page in the store's own design, for someone at a keyboard.
 - A finger can drag the phone menu shut.
 - A browser with JavaScript off reads that the store needs it, and the WhatsApp number to write to. You edit the number in Business details.
 
 ### Changed
 
-- About takes four of the page builder's blocks for now: Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
+- About takes six of the page builder's blocks for now: Band of words, Statements with icons, Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
+- A link to a category shows in the header, the menu and the footer only while something in it can be bought, so Art waits for its first piece. When you change a piece, the link follows at the next visit.
+- The page and its links are called "About the stall". A new store's footer starts with that name.
+- The straight quotation marks and apostrophes that you type in a page, a link, the bar over the header or Business details show as curly ones.
 - A button that sends something says what it does while it works, such as "Signing in", takes one press and keeps the keyboard's place. So do Add to cart, the cart's plus, minus and remove, "Go to payment", and the form on a page that you write.
 - A phone's Back closes the open menu, cart or dialog first. A second Back leaves the page.
 - A name typed with capital letters, for a page, a product or a category, is saved in small letters.
@@ -33,6 +38,8 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Fixed
 
+- The form for a new page opens in the admin panel. It stayed empty.
+- A link leaves the store's pages when you unpublish its page while a newer draft of it stands. It stayed for up to a day.
 - After a link, the keyboard goes on from the top of the new page, and a screen reader hears its heading. The focus stayed on the pressed link or was lost, and the shop's page had no heading. It is called "All pieces" now, as the menu calls it.
 - An address with capital letters opens the page. It was a page not found.
 - An address is saved right after signing in. The form said to check the connection until the page was loaded again.

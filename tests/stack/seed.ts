@@ -28,18 +28,27 @@ const shared = {
   priceInUSDEnabled: true,
 }
 
+// Art has nothing for sale, so its link shows nowhere.
+const categories = new Map<string, number>()
+for (const title of ["Textiles", "Home and living", "Art", "Jewellery", "Fair finds"]) {
+  const slug = title.toLowerCase().replaceAll(" ", "-")
+  const { id } = await payload.create({ collection: "categories", data: { title, slug }, context })
+  categories.set(title, id)
+}
+const of = (title: string) => [categories.get(title)!]
+
 const products: Product[] = []
-for (const [title, inventory, priceInUSD] of [
-  ["Apron", 100, 3000],
-  ["Hoodie", 100, 500],
-  ["Sky Blue Floral Diary", 100, 1000],
-  ["Test Product", 100, 1000],
-  ["No Inventory Product", 0, 1000],
+for (const [title, inventory, priceInUSD, category] of [
+  ["Apron", 100, 3000, "Textiles"],
+  ["Hoodie", 100, 500, "Textiles"],
+  ["Sky Blue Floral Diary", 100, 1000, "Home and living"],
+  ["Test Product", 100, 1000, "Jewellery"],
+  ["No Inventory Product", 0, 1000, "Art"],
   // A test sells it out while a shopper has it in the cart.
-  ["Last One Product", 1, 1000],
+  ["Last One Product", 1, 1000, "Home and living"],
 ] as const) {
   const slug = title.toLowerCase().replaceAll(" ", "-")
-  const data = { ...shared, title, slug, inventory, priceInUSD }
+  const data = { ...shared, title, slug, inventory, priceInUSD, categories: of(category) }
   products.push(await payload.create({ collection: "products", data, context }))
 }
 
@@ -64,15 +73,7 @@ for (let slot = 0; slot < SLOTS; slot += 1) {
   if (id !== order) throw new Error(`The order of ${shopper.email} is ${id}, not ${order}`)
 }
 
-const categories = new Map<string, number>()
-for (const title of ["Textiles", "Home and living", "Art", "Jewellery"]) {
-  const slug = title.toLowerCase().replaceAll(" ", "-")
-  const { id } = await payload.create({ collection: "categories", data: { title, slug }, context })
-  categories.set(title, id)
-}
-
-// Two pages of the kind that the store owner writes in the admin panel: one in the template's design, and
-// About in the store's own, with a part of each kind that its design draws.
+// A page of the kind that the store owner writes in the admin panel, in the template's design.
 const careNotes = await payload.create({
   collection: "pages",
   data: {
@@ -115,8 +116,8 @@ await payload.create({
   },
   context,
 })
-// A page and a category that a case of admin.e2e.spec.ts takes away, with the links to them, and no other
-// case reads.
+// A page, a category (above) and a product (below) that two cases of admin.e2e.spec.ts take away, with the
+// links to them, and no other case reads.
 const fairDates = await payload.create({
   collection: "pages",
   data: {
@@ -128,35 +129,84 @@ const fairDates = await payload.create({
   },
   context,
 })
-const fairFinds = await payload.create({
-  collection: "categories",
-  data: { title: "Fair finds", slug: "fair-finds" },
-  context,
-})
-const interior = await savePhotograph(20, "A loom by a window")
+// About as AboutLaptop and AboutPhone draw it, then a block of words and a notice of the kinds that a page may
+// also hold: older cases read their long words, their addresses and their link.
+const prints: number[] = []
+for (const [hue, alt] of [
+  [10, "A necklace of red beads"],
+  [60, "A brass pendant"],
+  [110, "An embroidered case"],
+  [160, "A brass elephant"],
+  [210, "A cream saree"],
+  [260, "A pen holder"],
+] as const) {
+  prints.push((await savePhotograph(hue, alt)).id)
+}
 const about = await payload.create({
   collection: "pages",
   data: {
-    title: "About",
+    title: "About the stall",
     slug: "about",
     _status: "published",
     hero: {
-      type: "mediumImpact",
+      type: "photographs",
+      greeting: "Namaskar!",
       richText: richText(
-        heading("h1", "About the store"),
-        line(say("A stall of Indian craft, bought from the people who make each piece."))
+        line(
+          say(
+            "We sell pieces from the crafts of India, starting with West Bengal, and send them almost everywhere in the country."
+          )
+        )
       ),
-      links: [{ link: { type: "custom", label: "See all pieces", url: "/shop" } }],
-      media: interior.id,
+      links: [{ link: { type: "custom", label: "See what’s new", url: "/shop" } }],
+      photographs: prints,
     },
     layout: [
+      {
+        blockType: "band",
+        heading: "Who runs the stall",
+        richText: richText(
+          line(
+            say(
+              "ArtisanKatha is a project of Nanritam. It helps artisans from different regions of India earn a decent livelihood by selling their crafts."
+            )
+          ),
+          line(
+            say(
+              "Nanritam is an NGO founded in 2002. It began with weekend eye camps in a remote part of West Bengal, and today it runs an eye hospital and a school there."
+            )
+          ),
+          line(say("SPECTRA, under Nanritam, sells you the pieces and writes your invoice."))
+        ),
+      },
+      {
+        blockType: "statements",
+        heading: "How the stall works",
+        statements: [
+          {
+            icon: "hand",
+            title: "Bought from the makers",
+            text: "We buy every piece from the people who make it, or from those who work with them.",
+          },
+          {
+            icon: "camera",
+            title: "Photographed as it is",
+            text: "We take every photograph ourselves. Each one shows the piece, or the batch it comes from.",
+          },
+          {
+            icon: "box",
+            title: "Wrapped and boxed",
+            text: "Each piece goes out wrapped in paper, packed in a card box.",
+          },
+        ],
+      },
       {
         blockType: "content",
         columns: [
           {
-            size: "full",
+            size: "half",
             richText: richText(
-              heading("h2", "Made by hand"),
+              heading("h2", "Handembroidered tablecloths"),
               line(
                 say("Each piece comes from a workshop that we know by name. We pay when we buy, "),
                 say("never once it has sold", 1),
@@ -164,6 +214,15 @@ const about = await payload.create({
                 linkTo("care notes", "/care-notes"),
                 say(" before you wash a saree.")
               ),
+              line(
+                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+              )
+            ),
+          },
+          {
+            size: "half",
+            richText: richText(
+              heading("h2", "Cast metal"),
               line(
                 say(
                   "Write to asha.of.the.stall@example.com, or call us on +91 98765 43210. You can "
@@ -179,45 +238,9 @@ const about = await payload.create({
         ],
       },
       {
-        blockType: "content",
-        columns: [
-          {
-            size: "half",
-            richText: richText(
-              heading("h2", "Handembroidered tablecloths"),
-              line(say("Kantha is a running stitch over old cloth.")),
-              line(
-                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
-              )
-            ),
-          },
-          {
-            size: "half",
-            richText: richText(
-              heading("h2", "Cast metal"),
-              line(say("Dokra is cast from wax, so no two are alike."))
-            ),
-          },
-        ],
-      },
-      {
         blockType: "banner",
         style: "info",
         content: richText(line(say("We answer every message ourselves, in the order they come."))),
-      },
-      {
-        blockType: "cta",
-        richText: richText(heading("h2", "Looking for something?"), line(say("Ask us."))),
-        links: [
-          {
-            link: {
-              type: "custom",
-              label: "Find my order",
-              url: "/find-order",
-              appearance: "outline",
-            },
-          },
-        ],
       },
     ],
   },
@@ -228,34 +251,56 @@ const brand = await payload.create({
   collection: "variantTypes",
   data: { name: "brand", label: "Brand" },
 })
-const withVariants = await payload.create({
-  collection: "products",
-  data: {
-    ...shared,
-    title: "Test Product With Variants",
-    slug: "test-product-variants",
-    enableVariants: true,
-    variantTypes: [brand.id],
-    priceInUSD: 1000,
-  },
-  context,
-})
+const brands = new Map<string, number>()
 for (const label of ["Payload", "Figma"]) {
-  const option = await payload.create({
+  const { id } = await payload.create({
     collection: "variantOptions",
     data: { label, value: label.toLowerCase(), variantType: brand.id },
   })
-  await payload.create({
-    collection: "variants",
+  brands.set(label, id)
+}
+// Two products that are sold as options, each with stock of its own.
+for (const { options, inventory, ...product } of [
+  {
+    title: "Test Product With Variants",
+    slug: "test-product-variants",
+    categories: of("Jewellery"),
+    options: ["Payload", "Figma"],
+    inventory: 50,
+  },
+  {
+    title: "Fair lamp",
+    slug: "fair-lamp",
+    categories: of("Fair finds"),
+    options: ["Payload"],
+    inventory: 1,
+  },
+]) {
+  const { id } = await payload.create({
+    collection: "products",
     data: {
-      product: withVariants.id,
-      options: [option.id],
-      inventory: 50,
-      priceInUSDEnabled: true,
+      ...shared,
+      ...product,
+      enableVariants: true,
+      variantTypes: [brand.id],
       priceInUSD: 1000,
-      _status: "published",
     },
+    context,
   })
+  for (const option of options) {
+    await payload.create({
+      collection: "variants",
+      data: {
+        product: id,
+        options: [brands.get(option)!],
+        inventory,
+        priceInUSDEnabled: true,
+        priceInUSD: 1000,
+        _status: "published",
+      },
+      context,
+    })
+  }
 }
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
@@ -264,8 +309,10 @@ const chosen = (label: string, relationTo: "pages" | "categories", value: number
 })
 const shopLinks = [
   typed("All pieces", "/shop"),
-  ...[...categories].map(([title, id]) => chosen(title, "categories", id)),
-  chosen("About us", "pages", about.id),
+  ...["Textiles", "Home and living", "Art", "Jewellery"].map((title) =>
+    chosen(title, "categories", categories.get(title)!)
+  ),
+  chosen("About the stall", "pages", about.id),
 ]
 await payload.updateGlobal({
   slug: "header",
@@ -294,7 +341,7 @@ await payload.updateGlobal({
       {
         heading: "The stall",
         links: [
-          chosen("About us", "pages", about.id),
+          chosen("About the stall", "pages", about.id),
           typed("New this week", "/shop?sort=-createdAt"),
         ],
       },
@@ -302,7 +349,7 @@ await payload.updateGlobal({
         heading: "The fair",
         links: [
           chosen("Fair dates", "pages", fairDates.id),
-          chosen("Fair finds", "categories", fairFinds.id),
+          chosen("Fair finds", "categories", categories.get("Fair finds")!),
         ],
       },
     ],

@@ -24,9 +24,21 @@ import { addressOfTextLink } from "@/lib/link-address"
 // roles, so no script for them reaches the browser. Running text is held to the reading width: paragraphs
 // 16 px apart and list items 8 px, an h2 48 px below what comes before it, and an h3 24 px. A page has its
 // one h1 in its opening, so an h1 further down is drawn as an h2.
-const TEXT = "mt-4 max-w-reading first:mt-0"
-/** A paragraph of the page's opening, its one lead, and of the page's body. */
-const PARAGRAPHS = { opening: "text-lead", body: "text-body" } as const
+const READING = "mt-4 max-w-reading first:mt-0"
+/** What the words are on the page: how far apart its blocks stand and how wide, and their type. */
+const ROLES = {
+  /** The page's one lead, in its opening. */
+  opening: { block: READING, paragraph: "text-lead", list: "text-body" },
+  /** The same, in a column beside photographs that holds the line by itself. */
+  beside: { block: "mt-4 first:mt-0", paragraph: "text-lead", list: "text-body" },
+  body: { block: READING, paragraph: "text-body", list: "text-body" },
+  /** The words beside a band's heading, 736 px wide (DESIGN.md, Typography). */
+  band: {
+    block: "mt-4 max-w-184 first:mt-0 lg:mt-5",
+    paragraph: "text-lead leading-7 font-normal",
+    list: "text-lead leading-7 font-normal",
+  },
+} as const
 const HEADINGS = {
   h1: "text-display",
   h2: "mt-12 text-h2 first:mt-0",
@@ -87,12 +99,6 @@ function link({ node, nodesToJSX }: Args<SerializedLinkNode | SerializedAutoLink
   )
 }
 
-function list(args: Args<SerializedListNode>) {
-  const { tag: List } = args.node
-  const marks = List === "ol" ? "list-decimal" : "list-disc"
-  return <List className={`${TEXT} ${marks} pl-6 text-body marker:text-dust`}>{inside(args)}</List>
-}
-
 function listItem(args: Args<SerializedListItemNode>) {
   // A list inside a list stands in an item of its own, which has no mark.
   const holdsList = args.node.children.some(({ type }) => type === "list")
@@ -128,11 +134,13 @@ function tableCell(args: Args<SerializedTableCellNode>) {
 export function Prose({
   words,
   as = "body",
-}: Readonly<{ words: Words | null | undefined; as?: keyof typeof PARAGRAPHS }>) {
+}: Readonly<{ words: Words | null | undefined; as?: keyof typeof ROLES }>) {
   if (!words) return null
+  const role = ROLES[as]
   const heading = (args: Args<SerializedHeadingNode>) => {
     const { tag } = args.node
-    const Heading = tag === "h1" && as !== "opening" ? "h2" : (tag as keyof typeof HEADINGS)
+    const isOpening = as === "opening" || as === "beside"
+    const Heading = tag === "h1" && !isOpening ? "h2" : (tag as keyof typeof HEADINGS)
     return (
       <Heading className={HEADINGS[Heading]}>
         <WholeWords text={textOf(args.node)}>{inside(args)}</WholeWords>
@@ -141,7 +149,16 @@ export function Prose({
   }
   const paragraph = (args: Args<SerializedParagraphNode>) =>
     // An empty line in the editor is no paragraph: the space between two is the store's own.
-    textOf(args.node).trim() && <p className={`${TEXT} ${PARAGRAPHS[as]}`}>{inside(args)}</p>
+    textOf(args.node).trim() && <p className={`${role.block} ${role.paragraph}`}>{inside(args)}</p>
+  const list = (args: Args<SerializedListNode>) => {
+    const { tag: List } = args.node
+    const marks = List === "ol" ? "list-decimal" : "list-disc"
+    return (
+      <List className={`${role.block} ${marks} pl-6 ${role.list} marker:text-dust`}>
+        {inside(args)}
+      </List>
+    )
+  }
   return (
     <RichText
       data={words}

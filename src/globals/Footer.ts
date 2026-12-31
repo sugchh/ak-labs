@@ -5,11 +5,11 @@ import { frameLink } from "@/fields/frameLink"
 import { link } from "@/fields/link"
 import { redrawFrame } from "@/hooks/redrawFrame"
 
-const ABOUT_US = { link: { type: "custom", label: "About us", url: "/about" } } as const
+const ABOUT = { link: { type: "custom", label: "About the stall", url: "/about" } } as const
 
 /** What a new store's footer starts with. The step that builds a page adds the links to it. */
 export const FOOTER_START = {
-  columns: [{ heading: "The stall", links: [ABOUT_US] }],
+  columns: [{ heading: "The stall", links: [ABOUT] }],
 }
 
 export const Footer: GlobalConfig = {

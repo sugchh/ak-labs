@@ -41,14 +41,14 @@ const cutLastLink = (page: Page) =>
 
 const box = async (part: Locator) => (await part.boundingBox())!
 
-// The settings' links, as the seed writes them: the shop, the four categories and About.
+// The settings' links, as the seed writes them: the shop, the four categories but for Art, which has
+// nothing for sale, and About.
 const SHOP_LINKS = [
   ["All pieces", "/shop"],
   ["Textiles", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Home and living", expect.stringMatching(/^\/shop\?category=\d+$/)],
-  ["Art", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Jewellery", expect.stringMatching(/^\/shop\?category=\d+$/)],
-  ["About us", "/about"],
+  ["About the stall", "/about"],
 ]
 
 test.describe("the frame's links", () => {
@@ -61,7 +61,7 @@ test.describe("the frame's links", () => {
       const menu = await openMenu(page)
       expect(await linksIn(menu.getByRole("navigation", { name: "Menu" }))).toEqual(SHOP_LINKS)
       const help = menu.getByRole("region", { name: "Help" })
-      expect(await linksIn(help)).toEqual([["Where's my order?", "/find-order"]])
+      expect(await linksIn(help)).toEqual([["Where’s my order?", "/find-order"]])
       await expect(help).toContainText("We answer from 8 am to 8 pm IST, every day.")
       await menu.getByRole("button", { name: "Close menu" }).click()
     } else {
@@ -70,7 +70,7 @@ test.describe("the frame's links", () => {
 
     const footer = page.getByRole("contentinfo")
     expect(await linksIn(footer.getByRole("navigation", { name: "Help" }))).toEqual([
-      ["Where's my order?", "/find-order"],
+      ["Where’s my order?", "/find-order"],
     ])
     expect(await linksIn(footer.getByRole("navigation", { name: "Legal" }))).toEqual([
       ["Care notes", "/care-notes"],
@@ -93,7 +93,7 @@ test.describe("the frame's links", () => {
     // A link is fetched ahead once it is on the screen, and Next.js asks again as the pointer reaches it.
     const footer = page.getByRole("contentinfo")
     await footer.scrollIntoViewIfNeeded()
-    for (const name of ["About us", "Where's my order?"]) {
+    for (const name of ["About the stall", "Where’s my order?"]) {
       await footer.getByRole("link", { name }).hover()
     }
     await expect.poll(() => asked.length).toBeGreaterThan(0)
@@ -111,14 +111,14 @@ test.describe("the page shown", () => {
     test.skip(isMobile, "below 768 px the links are in the menu")
     await openAbout(page)
     const marked = nav(page).locator('[aria-current="page"]')
-    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveText("About the stall")
     await expect(marked).toHaveCSS("font-weight", "700")
     await expect(marked).toHaveCSS("text-decoration-line", "underline")
     await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
     // The width of the words at the weight that they aren't drawn in is kept under them.
     const width = (await box(marked)).width
     await marked.evaluate((link) => link.removeAttribute("aria-current"))
-    expect((await box(nav(page).getByRole("link", { name: "About us" }))).width).toBeCloseTo(
+    expect((await box(nav(page).getByRole("link", { name: "About the stall" }))).width).toBeCloseTo(
       width,
       1
     )
@@ -130,7 +130,7 @@ test.describe("the page shown", () => {
     await openAbout(page)
     const rows = (await openMenu(page)).getByRole("navigation", { name: "Menu" })
     const marked = rows.locator('[aria-current="page"]')
-    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveText("About the stall")
     await expect(marked).toHaveCSS("font-weight", "700")
     await expect(marked).toHaveCSS("text-decoration-line", "underline")
     await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
@@ -326,7 +326,7 @@ test.describe("the navigation's row", () => {
     // The mark stands over the strip's end, on the screen's edge.
     const mark = await box(edges())
     expect(mark.x + mark.width).toBeCloseTo(await page.evaluate(() => document.body.clientWidth), 0)
-    await nav(page).getByRole("link", { name: "Art" }).focus()
+    await nav(page).getByRole("link", { name: "Home and living" }).focus()
     await nav(page)
       .locator("ul")
       .evaluate((list) => (list.parentElement!.parentElement!.scrollLeft = 200))

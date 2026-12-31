@@ -64,6 +64,17 @@ const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Fields, shows: RegEx
     { media: PHOTOGRAPH },
     /<img[^>]*alt="A loom".*<figcaption[^>]*>The loom at Birbhum</,
   ],
+  band: [
+    { heading: "Who runs the stall", richText: words(line(say("A project of Nanritam."))) },
+    /<h2[^>]*>.*Who runs the stall.*<\/h2>.*<p[^>]*>A project of Nanritam\.<\/p>/,
+  ],
+  statements: [
+    {
+      heading: "How the stall works",
+      statements: [{ id: "1", icon: "camera", title: "Photographed as it is", text: "By us." }],
+    },
+    /<h2[^>]*>.*How the stall works.*<svg[^>]*lucide-camera.*<h3[^>]*>.*Photographed as it is.*<p[^>]*>By us\.</,
+  ],
 }
 
 const draw = (page: Fields) =>
@@ -109,6 +120,39 @@ describe("a written page", () => {
     expect(titles(body(heading("h1", "Another")))).toEqual(["About"])
   })
 
+  it("leaves out a band and a row of statements that hold nothing yet, and their room", () => {
+    const row = { id: "1", icon: "hand", title: "Bought from the makers", text: "" }
+    for (const empty of [
+      { blockType: "band", heading: "", richText: words(line()) },
+      { blockType: "band", heading: null, richText: null },
+      { blockType: "statements", heading: "How the stall works", statements: [] },
+      { blockType: "statements", heading: "How the stall works", statements: null },
+      { blockType: "statements", heading: "", statements: [{ ...row, title: null }] },
+    ]) {
+      expect(draw({ layout: [{ id: "1", ...empty }] }), JSON.stringify(empty)).toBe(draw({}))
+    }
+    // A statement may be its title alone.
+    const titleAlone = draw({ layout: [{ id: "1", blockType: "statements", statements: [row] }] })
+    expect(titleAlone).toMatch(/<h3[^>]*>.*Bought from the makers.*<\/h3><\/li>/)
+    expect(titleAlone).not.toContain("<h2")
+  })
+
+  it.each([1, 3, 9])("holds a row of %i statements", (count) => {
+    const statements = Array.from({ length: count }, (_, at) => ({
+      id: String(at),
+      icon: "box",
+      title: `Statement ${at}`,
+      text: "Wrapped in paper.",
+    }))
+    const markup = draw({
+      layout: [{ id: "1", blockType: "statements", heading: "H", statements }],
+    })
+    expect([...markup.matchAll(/<h3[^>]*>.*?(Statement \d)/g)].map(([, title]) => title)).toEqual(
+      statements.map(({ title }) => title)
+    )
+    expect(markup.match(/lucide-package/g)).toHaveLength(count)
+  })
+
   it("draws its words in the store's looks, and drops an empty line", () => {
     const markup = body(
       line(say("bold", 1), say("leaning", 2), say("crossed", 4)),
@@ -138,6 +182,31 @@ describe("a written page", () => {
     expect(body(line(link({ linkType: "custom", url: "javascript:alert(1)" })))).toMatch(
       /<p[^>]*>a link<\/p>/
     )
+  })
+
+  // FRM-60
+  it("reads the owner's straight quotes as curly ones, in the trail, a heading, a statement and a photograph", () => {
+    const row = { id: "1", icon: "hand", title: "The makers' own", text: 'We call it "fair"' }
+    const markup = draw({
+      title: "What's fair",
+      hero: { type: "photographs", photographs: [{ ...PHOTOGRAPH, alt: "Asha's loom" }] },
+      layout: [
+        { id: "1", blockType: "statements", heading: "How we're paid", statements: [row] },
+        {
+          id: "2",
+          blockType: "band",
+          heading: "Who's here",
+          richText: words(line(say("It's us"))),
+        },
+      ],
+    })
+    // What a search engine reads of the trail keeps the quotes of its own language.
+    const shown = markup.replace(/<script.*?<\/script>/g, "")
+    expect(shown).not.toMatch(/&#x27;|(?<!\w=)&quot;/)
+    for (const read of ["What’s fair", "Asha’s loom", "How we’re paid", "The makers’ own"]) {
+      expect(shown).toContain(read)
+    }
+    expect(shown).toContain("We call it “fair”")
   })
 
   // FRM-38
@@ -218,5 +287,99 @@ describe("a written page", () => {
       /<div role="region" aria-label="Table" tabindex="0" class="[^"]*overflow-x-auto/
     )
     expect(markup).toMatch(/<tr><th[^>]*>.*Size.*<\/th><td[^>]*>.*6 yards.*<\/td><\/tr>/)
+  })
+})
+
+// The opening that AboutLaptop and AboutPhone draw.
+describe("an opening of words beside photographs", () => {
+  const photographs = (count: number) =>
+    Array.from({ length: count }, (_, at) => ({ ...PHOTOGRAPH, id: at, alt: `Photograph ${at}` }))
+  const open = (hero: Fields, title = "About the stall") =>
+    draw({ title, hero: { type: "photographs", ...hero } })
+  /** Where each photograph stands in the field, in per cent: a phone's place, then a laptop's. */
+  const placesIn = (markup: string) =>
+    [...markup.matchAll(/style="([^"]*--phone-left[^"]*)"/g)].map(([, style]) =>
+      ["phone-left", "phone-top", "left", "top"].map((name) =>
+        parseFloat(new RegExp(`--${name}:([\\d.]+)%`).exec(style!)![1]!)
+      )
+    )
+  const shapeOf = (markup: string) =>
+    ["phone-shape", "shape"].map((name) =>
+      new RegExp(`--${name}:([\\d./ ]+)`).exec(markup)?.[1]?.split("/").map(Number)
+    )
+
+  it("says the greeting, the page's title, the words and the button, in that order", () => {
+    const markup = open({
+      greeting: "Namaskar!",
+      richText: words(line(say("We sell pieces."))),
+      links: [{ id: "1", link: { type: "custom", label: "See what’s new", url: "/shop" } }],
+      photographs: photographs(1),
+    })
+    expect(markup).toMatch(
+      /<p lang="hi-Latn"[^>]*>Namaskar!<\/p>.*<h1[^>]*>.*About the stall.*<\/h1>.*<p[^>]*>We sell pieces\.<\/p>.*<a href="\/shop"[^>]*>.*See what’s new.*<img/
+    )
+    // An emptied greeting leaves no line, and an h1 among the words takes the title's place.
+    const without = open({ greeting: " ", richText: words(heading("h1", "Our stall")) })
+    expect(without).not.toContain("hi-Latn")
+    expect([...without.matchAll(/<h1/g)]).toHaveLength(1)
+    expect(without).toMatch(/<h1[^>]*>.*Our stall/)
+  })
+
+  // The numbers are the drawings' own (their left and top).
+  it("puts six photographs where the drawings have them, down one column and then the next", () => {
+    const markup = open({ photographs: photographs(6) })
+    expect([...markup.matchAll(/<img[^>]*alt="([^"]*)"/g)].map(([, alt]) => alt)).toEqual(
+      photographs(6).map(({ alt }) => alt)
+    )
+    expect(shapeOf(markup)).toEqual([
+      [286, 574.25],
+      [588, 528],
+    ])
+    const drawn = [
+      [0, 0, 0, 0],
+      [0, 32.1724, 0, 47.1591],
+      [0, 64.3448, 34.6939, 10.2273],
+      [52.7972, 6.26905, 34.6939, 57.3864],
+      [52.7972, 38.4415, 69.3878, 0],
+      [52.7972, 70.6138, 69.3878, 47.1591],
+    ]
+    for (const [at, place] of placesIn(markup).entries()) {
+      for (const [side, value] of place.entries()) {
+        expect(value, `photograph ${at}`).toBeCloseTo(drawn[at]![side]!, 3)
+      }
+    }
+  })
+
+  it.each([
+    // How many, then a phone's field and a laptop's, in the drawings' own px: no empty column or row.
+    [1, [135, 168.75], [180, 225]],
+    [2, [286, 204.75], [384, 279]],
+    [3, [286, 353.5], [588, 279]],
+    [4, [286, 389.5], [384, 528]],
+    [5, [286, 538.25], [588, 528]],
+  ])("closes up round %i photographs", (count, phone, laptop) => {
+    const markup = open({ photographs: photographs(count) })
+    expect(placesIn(markup)).toHaveLength(count)
+    expect(shapeOf(markup)).toEqual([phone, laptop])
+  })
+
+  it("draws no field without a photograph, and leaves out one that is gone", () => {
+    expect(open({ photographs: [] })).not.toContain("--shape")
+    expect(open({ photographs: null })).not.toContain("--shape")
+    const [first, second] = photographs(2)
+    expect(open({ photographs: [first, 7, second] })).toBe(open({ photographs: [first, second] }))
+  })
+
+  // A phone shows no more than the two highest of each column as the page opens.
+  it("fetches the first photograph at once, and lets the lowest wait", () => {
+    const fetched = [...open({ photographs: photographs(6) }).matchAll(/<img[^>]*>/g)].map(
+      ([img]) => [/loading="(\w+)"/.exec(img)?.[1], /fetchPriority="(\w+)"/i.exec(img)?.[1]]
+    )
+    const [first, eager, lazy] = [
+      ["eager", "high"],
+      ["eager", undefined],
+      ["lazy", undefined],
+    ]
+    expect(fetched).toEqual([first, eager, lazy, eager, eager, lazy])
   })
 })

@@ -42,6 +42,10 @@ _Avoid_: Collection, drop, release
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry
 
+**For sale**:
+Of a product, that it is published and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
+_Avoid_: Available, active, live
+
 ### Buying
 
 **Payment attempt**:

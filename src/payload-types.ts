@@ -439,10 +439,23 @@ export interface CallToActionBlock {
  */
 export interface Page {
   id: number;
+  /**
+   * The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none.
+   */
   title: string;
   publishedOn?: string | null;
   hero: {
-    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    /**
+     * How the page opens, over its other parts.
+     */
+    type: 'photographs' | 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    /**
+     * A warm word in Hinglish over the page's heading, in green handwriting, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.
+     */
+    greeting?: string | null;
+    /**
+     * Shown at the top of the page, under its heading: one or two sentences. The page's title is the heading, unless you write one here with the style Heading 1.
+     */
     richText?: {
       root: {
         type: string;
@@ -458,6 +471,9 @@ export interface Page {
       };
       [k: string]: unknown;
     } | null;
+    /**
+     * The buttons under those words, two at most. The first one is yellow.
+     */
     links?:
       | {
           link: {
@@ -477,9 +493,21 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Shown beside the words on a laptop, and under them on a phone: up to six, each cropped to an upright 4 by 5. They go down one column and then the next, in this order. What each one shows is said to a screen reader in the words that you give the photograph itself.
+     */
+    photographs?: (number | Media)[] | null;
+    /**
+     * Shown beside the words on a laptop, and under them on a phone.
+     */
     media?: (number | null) | Media;
   };
+  /**
+   * The parts of the page under its opening, in this order.
+   */
   layout: (
+    | BandBlock
+    | StatementsBlock
     | CallToActionBlock
     | ContentBlock
     | MediaBlock
@@ -505,6 +533,70 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BandBlock".
+ */
+export interface BandBlock {
+  /**
+   * The heading on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall". Up to 60 letters.
+   */
+  heading: string;
+  /**
+   * Shown beside the heading on a laptop, and under it on a phone. Two to four short paragraphs read best.
+   */
+  richText: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'band';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementsBlock".
+ */
+export interface StatementsBlock {
+  /**
+   * The heading on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works". Up to 60 letters.
+   */
+  heading: string;
+  /**
+   * The statements on the band, each under its icon: three side by side on a tablet and a laptop, and one under another on a phone. A fourth starts a new row.
+   */
+  statements?:
+    | {
+        /**
+         * The drawing in the yellow disc over the statement.
+         */
+        icon: 'hand' | 'camera' | 'box' | 'truck' | 'heart' | 'place';
+        /**
+         * The statement's name, in bold under the icon, such as "Wrapped and boxed". Up to 40 letters.
+         */
+        title: string;
+        /**
+         * A sentence or two under the name. Up to 200 letters.
+         */
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'statements';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1192,6 +1284,7 @@ export interface PagesSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        greeting?: T;
         richText?: T;
         links?:
           | T
@@ -1208,11 +1301,14 @@ export interface PagesSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        photographs?: T;
         media?: T;
       };
   layout?:
     | T
     | {
+        band?: T | BandBlockSelect<T>;
+        statements?: T | StatementsBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
@@ -1234,6 +1330,33 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BandBlock_select".
+ */
+export interface BandBlockSelect<T extends boolean = true> {
+  heading?: T;
+  richText?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementsBlock_select".
+ */
+export interface StatementsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  statements?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
