@@ -81,6 +81,15 @@ test("Next.js finds the words of a page's card by their name too, and of no othe
   }
 })
 
+// Next.js runs it before a page (its docs, "proxy.js"), and looks for it beside src/app alone.
+test("Next.js finds the proxy by its name, beside src/app/ and nowhere else", (t) => {
+  assert.equal(check(t, { [PAGE]: "", "src/proxy.ts": "" }).status, 0)
+  for (const file of ["src/app/proxy.ts", "src/parts/proxy.ts", "src/proxy.css"]) {
+    const { status, said } = check(t, { [PAGE]: "", [file]: "" })
+    assert.deepEqual([status, said], [1, [fileFault(file)]])
+  }
+})
+
 test("a file that nothing reaches fails, and so does one that only such a file uses", (t) => {
   const { status, said } = check(t, {
     [PAGE]: `// import "@/parts/Old"

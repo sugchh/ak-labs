@@ -73,10 +73,19 @@ export default async function ShopPage({ searchParams }: Props) {
       : {}),
   })
 
+  // A screen reader hears the heading as the page changes. The list has no room for one, so it isn't drawn.
+  const { docs: categories } = await payload.find({
+    collection: "categories",
+    pagination: false,
+    select: { title: true },
+  })
+  const heading = categories.find(({ id }) => String(id) === category)?.title ?? "Shop"
+
   const resultsText = products.docs.length > 1 ? "results" : "result"
 
   return (
     <div>
+      <h1 className="sr-only">{heading}</h1>
       {searchValue ? (
         <p className="mb-4">
           {products.docs?.length === 0

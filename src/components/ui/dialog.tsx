@@ -4,9 +4,11 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
+import { useCloseOnBack } from "@/lib/close-on-back"
 import { cn } from "@/utilities/cn"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  useCloseOnBack(props.open ?? false, () => props.onOpenChange?.(false))
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 

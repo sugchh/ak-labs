@@ -1,9 +1,12 @@
 "use client"
-// A drawer that opens over the page, keeps the focus inside it and closes on Escape: Base UI's
-// Dialog does all three, so this module runs in the browser.
+// A drawer that opens over the page, keeps the focus inside it, closes on Escape and follows a finger:
+// Base UI's Drawer does all four, so this module runs in the browser.
 
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
+import { Drawer as SheetPrimitive } from "@base-ui/react/drawer"
+import { createContext, use, useRef, type RefObject } from "react"
 
+import { useCloseOnBack } from "@/lib/close-on-back"
+import { isFocusOnPage } from "@/lib/page-focus"
 import { cn } from "@/lib/utils"
 
 // shadcn's Sheet as `npx shadcn add sheet` writes it, rewired by DESIGN.md's "Sheets and drawers":
@@ -15,6 +18,9 @@ import { cn } from "@/lib/utils"
 //   the screen's width and at most 85 % of its height, its two top corners at 24 px, with a 40 by
 //   5 px jute grabber 8 px from the top. The grabber is a cue, not a control, so a screen reader
 //   skips it. Tests find it by its data-slot.
+// - A finger drags it shut towards its edge, from anywhere on it: past half its size, or with a flick.
+//   Let go before that, it comes back. What it holds scrolls first. A mouse drags nothing.
+// - Back closes it before the page is left (lib/close-on-back.ts).
 // - It slides in from its edge, easing out: the menu over 280 ms on a phone and 240 ms from 768 px,
 //   the bag drawer and the bottom sheet over 240 ms. It leaves over 200 ms, easing in. The scrim
 //   fades over 200 ms.
@@ -23,9 +29,29 @@ import { cn } from "@/lib/utils"
 //   what it holds clear of them. A bottom sheet's own last row does so.
 // - The kit's trigger, header, footer, description and floating Close are left out. The menu's
 //   button is a plain button in every page's first load, and the menu draws its own top row.
-/** A drawer from the right or the left, or a sheet from the bottom, over a kajal scrim. */
-function Sheet(props: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+
+type Side = "right" | "left" | "bottom"
+const SideContext = createContext<Side>("left")
+
+/** A drawer from the right or the left edge, or a sheet from the bottom one, over a kajal scrim. */
+function Sheet({
+  side = "left",
+  open = false,
+  ...props
+}: Omit<SheetPrimitive.Root.Props, "swipeDirection" | "actionsRef"> & { side?: Side }) {
+  const actions = useRef<SheetPrimitive.Root.Actions>(null)
+  useCloseOnBack(open, () => actions.current?.close(), { hasWatcher: true })
+  return (
+    <SideContext value={side}>
+      <SheetPrimitive.Root
+        data-slot="sheet"
+        open={open}
+        actionsRef={actions}
+        swipeDirection={side === "bottom" ? "down" : side}
+        {...props}
+      />
+    </SideContext>
+  )
 }
 
 function SheetClose(props: SheetPrimitive.Close.Props) {
@@ -46,43 +72,53 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 }
 
 // Each side's place, size, corners and slide. The classes they share are in SheetContent.
-const SIDES = {
+const SIDES: Record<Side, string> = {
   right:
     "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-md data-open:duration-240 data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
   left: "inset-y-0 left-0 h-full pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-open:duration-280 data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu md:rounded-r-md md:data-open:duration-240 motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
   bottom:
     "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg data-open:duration-240 data-starting-style:translate-y-full data-ending-style:translate-y-full motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-ending-style:translate-y-0",
-} as const
+}
 
-/** The drawer from the right or the left edge, or the sheet from the bottom, over its scrim. */
+/** What a sheet shows, over its scrim. `finalFocus` is what opened it, which takes the focus back. */
 function SheetContent({
-  side = "left",
   className,
   children,
+  finalFocus,
   ...props
-}: SheetPrimitive.Popup.Props & { side?: keyof typeof SIDES }) {
+}: Omit<SheetPrimitive.Popup.Props, "finalFocus"> & {
+  finalFocus?: RefObject<HTMLElement | null>
+}) {
+  const side = use(SideContext)
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetOverlay />
-      <SheetPrimitive.Popup
-        data-slot="sheet-content"
-        data-side={side}
-        className={cn(
-          "fixed z-50 flex flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,opacity] duration-200 ease-in data-open:ease-out motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
-          SIDES[side],
-          className
-        )}
-        {...props}
-      >
-        {side === "bottom" ? (
-          <div
-            data-slot="sheet-grabber"
-            aria-hidden="true"
-            className="mx-auto mt-2 h-1.25 w-10 shrink-0 rounded-pill bg-jute"
-          />
-        ) : null}
-        {children}
-      </SheetPrimitive.Popup>
+      <SheetPrimitive.Viewport className="contents">
+        <SheetPrimitive.Popup
+          data-slot="sheet-content"
+          data-side={side}
+          // A page that a link led to has the focus by now.
+          finalFocus={() => (isFocusOnPage() ? false : (finalFocus?.current ?? true))}
+          className={cn(
+            // Where the finger has it is a transform of Base UI's, apart from the slide's translate, so
+            // that the slide starts from there.
+            "fixed z-50 flex transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,transform,opacity] duration-200 ease-in data-open:ease-out motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+            SIDES[side],
+            className
+          )}
+          {...props}
+        >
+          {side === "bottom" ? (
+            <div
+              data-slot="sheet-grabber"
+              aria-hidden="true"
+              className="mx-auto mt-2 h-1.25 w-10 shrink-0 rounded-pill bg-jute"
+            />
+          ) : null}
+          {/* Base UI leaves a mouse alone in here, so that it can select the words. */}
+          <SheetPrimitive.Content className="contents">{children}</SheetPrimitive.Content>
+        </SheetPrimitive.Popup>
+      </SheetPrimitive.Viewport>
     </SheetPrimitive.Portal>
   )
 }

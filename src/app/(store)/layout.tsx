@@ -6,6 +6,7 @@ import { chalk, ui } from "./fonts"
 import "./theme.css"
 
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
+import { PageChange } from "@/components/layout/page-change"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
@@ -42,11 +43,12 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {isDraft && <LivePreviewListener />}
         <AnnouncementBar sentences={frame.announcement} />
         <SiteHeader frame={frame} />
-        {/* The skip link's target. A screen magnifier follows focus, so the landmark takes it. */}
+        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. */}
         <main id="content" tabIndex={-1} className="min-h-svh">
           {children}
         </main>
         <SiteFooter frame={frame} />
+        <PageChange />
       </body>
     </html>
   )

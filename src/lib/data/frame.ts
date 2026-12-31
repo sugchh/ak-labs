@@ -5,6 +5,7 @@ import { cache } from "react"
 import type { NavItem } from "@/components/layout/navigation"
 import { addressOfLink } from "@/lib/link-address"
 import { OWN_PAGES } from "@/lib/own-pages"
+import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
@@ -22,8 +23,9 @@ function hrefOf(address: string): NavItem["href"] {
     return [key, values.length > 1 ? values : values[0]] as const
   })
   return {
-    // The store answers a path with a slash at its end at the one without.
-    pathname: pathname.replace(/(?<=.)\/$/, ""),
+    // The store answers a path with a slash at its end at the one without, and one with capital letters
+    // in small letters.
+    pathname: inSmallLetters(pathname.replace(/(?<=.)\/$/, "")),
     ...(query.length > 0 && { query: Object.fromEntries(query) }),
     ...(hash && { hash: hash.slice(1) }),
   }
