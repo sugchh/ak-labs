@@ -18,10 +18,12 @@ import {
 // enlarged the link columns go under the brand column once they can't have 420 px beside it. Then
 // the legal line under a jute rule, with the links India's E-Commerce Rules and Razorpay ask for.
 // The checkout shows no footer.
+//
+// A link of two lines, as with the text enlarged, keeps clear of the next one by its padding.
 const LINK =
-  "inline-flex min-h-11 min-w-11 items-center text-body text-kajal no-underline hover:underline"
+  "inline-flex min-h-11 min-w-11 items-center py-2 text-body text-kajal no-underline answer:underline pressed:decoration-2"
 const LEGAL_LINK =
-  "inline-flex min-h-11 min-w-11 items-center text-small text-dust no-underline hover:underline"
+  "inline-flex min-h-11 min-w-11 items-center py-2 text-small text-dust no-underline answer:underline pressed:decoration-2"
 
 /** The footer of every page. */
 export function SiteFooter({ frame }: { frame: Frame }) {

@@ -1,4 +1,4 @@
-import { CircleHelpIcon, MenuIcon } from "lucide-react"
+import { CheckIcon, CircleHelpIcon, MenuIcon, UserRoundIcon } from "lucide-react"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { AccountLink } from "@/components/layout/account-link"
@@ -13,15 +13,24 @@ import { HELP } from "@/components/layout/navigation"
 import { HeaderSearch, SearchLink } from "@/components/layout/search-form"
 import { PinnedRow } from "@/components/layout/shell-islands"
 import type { Frame } from "@/lib/data/frame"
-import { OFF_CHECKOUT, UNDER_SEARCH_START, headerIcon, pageContainer } from "@/lib/layout"
+import {
+  OFF_CHECKOUT,
+  UNDER_SEARCH_START,
+  headerGlyph,
+  headerIcon,
+  headerWord,
+  pageContainer,
+} from "@/lib/layout"
 
 // The header of every page (DESIGN.md, Header): one row over a jute rule, then from 768 px the
 // navigation over a rule of its own.
 // - Below 768 px a 56 px row, 8 px and 12 px in from the screen's edges: the menu's button and the
-//   lockup at the left, the search, the account and the bag 4 px apart at the right. The navigation
-//   and Help are in the menu.
-// - From 768 px the page's margins, 12 px above and below, and 8 px between the icons. Under the
-//   row's rule the navigation is a strip, 12 px from each rule, and the menu's button stays.
+//   lockup at the left, the search, the account and the bag at the right. The navigation and Help are in
+//   the menu.
+// - From 768 px the page's margins, and 12 px above and below its 52 px. Under the row's rule the
+//   navigation is a strip, 12 px from each rule, and the menu's button stays.
+// - Each icon has its word under it while every word fits (lib/layout.ts). The first and the last icon
+//   stand on the page's edges, and their buttons reach past them.
 // - From 1,024 px the search is a field across the middle, 40 px from the lockup and the icons, the
 //   navigation is a centred row, 8 px from each rule, and the menu's button is gone. The field asks
 //   for 240 px, room for "Search pieces", so with the text enlarged the row wraps: the icons
@@ -33,7 +42,9 @@ import { OFF_CHECKOUT, UNDER_SEARCH_START, headerIcon, pageContainer } from "@/l
 // while the announcement bar and the navigation scroll with the page. A box that sticks stops at
 // its parent's end, so the header takes no box of its own, and the row sticks for the whole page.
 const ROW =
-  "mx-auto box-content flex min-h-14 max-w-page flex-wrap items-center gap-x-1 pr-3 pl-2 md:min-h-0 md:gap-x-2 md:gap-y-3 md:px-8 md:py-3 lg:gap-x-10 lg:px-10 xl:px-16"
+  "mx-auto box-content flex min-h-14 max-w-page flex-wrap items-center gap-x-1 pr-[12px] pl-[8px] md:min-h-13 md:gap-x-2 md:gap-y-3 md:px-8 md:py-3 lg:gap-x-10 lg:px-10 xl:px-16 md:group-has-[[data-checkout]]/page:min-h-11"
+// The icons' buttons reach past the page's edge, so that the last icon stands on it.
+const ICONS = "-mr-[5px] ml-auto flex items-center md:-mr-2.5 worded:-mr-2.5 md:worded:-mr-5"
 
 /** The header of every page: the menu, the lockup, search, Help, the account, the bag and the navigation. */
 export function SiteHeader({ frame }: { frame: Frame }) {
@@ -43,7 +54,7 @@ export function SiteHeader({ frame }: { frame: Frame }) {
     <header className={`contents ${UNDER_SEARCH_START}`}>
       <PinnedRow>
         <div className={ROW}>
-          <div className={`flex lg:hidden ${OFF_CHECKOUT}`}>
+          <div className={`flex md:-ml-3 lg:hidden ${OFF_CHECKOUT}`}>
             <MobileNav
               items={menu}
               ownLinks={ownLinks}
@@ -60,7 +71,7 @@ export function SiteHeader({ frame }: { frame: Frame }) {
               <HeaderSearch />
             </div>
           )}
-          <div className={`ml-auto flex items-center gap-1 md:gap-2 ${OFF_CHECKOUT}`}>
+          <div className={`${ICONS} ${OFF_CHECKOUT}`}>
             {hasSearch && <SearchLink />}
             {ownLinks.includes(HELP.href) && (
               <Link
@@ -68,10 +79,19 @@ export function SiteHeader({ frame }: { frame: Frame }) {
                 aria-label={HELP.label}
                 className={`${headerIcon} max-md:hidden`}
               >
-                <CircleHelpIcon size={24} className="size-6" focusable="false" />
+                <CircleHelpIcon size={24} className={headerGlyph} focusable="false" />
+                <span aria-hidden="true" className={headerWord}>
+                  {HELP.label}
+                </span>
               </Link>
             )}
-            <AccountLink ownLinks={ownLinks} />
+            <AccountLink
+              ownLinks={ownLinks}
+              icons={{
+                person: <UserRoundIcon size={24} className={headerGlyph} focusable="false" />,
+                tick: <CheckIcon size={10} className="size-2.5" focusable="false" />,
+              }}
+            />
             {/* The count comes with the bag, at step 10. */}
             {ownLinks.includes("/bag") && <BagLink count={0} />}
           </div>

@@ -6,7 +6,7 @@
 import { linkPressed } from "@/lib/link-press"
 
 /** What a press says when the line is cut. */
-export const OFFLINE = "You're offline. Try again."
+export const OFFLINE = "You’re offline. Try again."
 /** What a press says when nothing came back, though the browser takes itself to be online. */
 export const NO_ANSWER = "Check your connection, then try again."
 

@@ -5,7 +5,7 @@
 export const WERE_YOU_PAYING = {
   question: "Were you paying?",
   answer:
-    "Check your email before you pay again. If your payment reached us, we'll email you about it.",
+    "Check your email before you pay again. If your payment reached us, we’ll email you about it.",
 }
 
 // The payment's confirmation, and the order that it made. The template's order is at /orders/<number>, and

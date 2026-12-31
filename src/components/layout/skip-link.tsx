@@ -18,7 +18,7 @@ export function SkipLink() {
         main.scrollIntoView()
         main.focus({ preventScroll: true })
       }}
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-pill focus:bg-kajal focus:px-5 focus:py-2 focus:text-small focus:font-bold focus:text-cotton focus:no-underline focus:outline-cotton"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-pill focus:bg-kajal focus:px-5 focus:py-2 focus:text-small focus:font-bold focus:text-cotton focus:no-underline focus:outline-cotton focus:[--halo:var(--shadow-skip)]"
     >
       Skip to content
     </a>

@@ -11,13 +11,12 @@ import { useIgnoreSecondPress } from "@/lib/second-press"
 import { cn } from "@/lib/utils"
 
 // shadcn's Sheet as `npx shadcn add sheet` writes it, rewired by DESIGN.md's "Sheets and drawers":
-// - Cotton over a kajal scrim at 42 percent, with no shadow and no blur. The scrim does the lifting.
-// - Three sides, each rounding only its open side. The right, for the bag drawer from 768 px: the
-//   screen's height and at most 27.5rem wide, its open corners at 16 px. The left, for the menu:
-//   five sixths of a phone's screen with its open corners at 24 px, then at most 25rem from 768 px
-//   with 16 px corners. The bottom, for Sort's and the filters' sheets and the bag below 768 px:
-//   the screen's width and at most 85 % of its height, its two top corners at 24 px, with a 40 by
-//   5 px jute grabber 8 px from the top. The grabber is a cue, not a control, so a screen reader
+// - Cotton that floats over a kajal scrim at 42 percent, with no blur.
+// - Three sides, each rounding only its open side, at 24 px. The right, for the bag drawer from 768 px:
+//   the screen's height and at most 27.5rem wide. The left, for the menu: five sixths of a phone's
+//   screen, then at most 25rem from 768 px. The bottom, for Sort's and the filters' sheets and the bag
+//   below 768 px: the screen's width and at most 85 % of its height, with a 40 by 5 px jute grabber 8 px
+//   from the top. The grabber is a cue, not a control, so a screen reader
 //   skips it. Tests find it by its data-slot.
 // - A finger drags it shut towards its edge, from anywhere on it: past half its size, or with a flick.
 //   Let go before that, it comes back. What it holds scrolls first. A mouse drags nothing.
@@ -30,7 +29,8 @@ import { cn } from "@/lib/utils"
 // - One that is taller than the screen scrolls, so that its last button can always be reached. What stays in
 //   place, such as the menu's top row, is the part's own to keep, over a middle that scrolls.
 // - The page reaches under a phone's camera and its home indicator, so a sheet at the screen's edge keeps
-//   what it holds clear of them. A bottom sheet's own last row does so.
+//   what it holds clear of them. What stands last in a bottom sheet and in the menu does so itself, since
+//   its ground reaches the foot.
 // - The kit's trigger, header, footer, description and floating Close are left out. The menu's
 //   button is a plain button in every page's first load, and the menu draws its own top row.
 
@@ -79,8 +79,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 // Each side's place, size, corners and slide. The classes they share are in SheetContent.
 const SIDES: Record<Side, string> = {
   right:
-    "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-md data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
-  left: "inset-y-0 left-0 h-full pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu md:rounded-r-md motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+    "inset-y-0 right-0 h-full pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] w-full max-w-drawer rounded-l-lg data-starting-style:translate-x-full data-ending-style:translate-x-full motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+  left: "inset-y-0 left-0 h-full pl-[env(safe-area-inset-left)] w-5/6 rounded-r-lg data-starting-style:-translate-x-full data-ending-style:-translate-x-full md:w-full md:max-w-menu motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
   bottom:
     "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg data-starting-style:translate-y-full data-ending-style:translate-y-full motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-ending-style:translate-y-0",
 }
@@ -108,7 +108,7 @@ function SheetContent({
           className={cn(
             // Where the finger has it is a transform of Base UI's, apart from the slide's translate, so
             // that the slide starts from there.
-            "fixed z-50 flex overflow-y-auto overscroll-contain transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col border border-transparent bg-cotton text-body text-kajal transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in data-ending-style:pointer-events-none motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+            "fixed z-50 flex overflow-y-auto overscroll-contain transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col bg-cotton text-body text-kajal shadow-float forced-colors:border transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in data-ending-style:pointer-events-none motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
             SIDES[side],
             className
           )}

@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
 import { Spinner } from "@/components/ui/spinner"
-import { headerIcon } from "@/lib/layout"
+import { menuButton } from "@/lib/layout"
 import { useOnDemand } from "@/lib/on-demand"
 import type { OwnLink } from "@/lib/own-pages"
 
@@ -49,7 +49,7 @@ export function MobileNav({
         onPointerEnter={drawer.warm}
         onFocus={drawer.warm}
         onClick={async () => setOpen(await drawer.fetch())}
-        className={headerIcon}
+        className={menuButton}
       >
         {drawer.isWaiting ? <Spinner className="size-6" /> : children}
       </button>

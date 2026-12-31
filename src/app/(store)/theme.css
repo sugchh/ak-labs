@@ -101,7 +101,7 @@
   --radius-pill: 999px;
   --default-border-width: 1.5px;
   /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and
-     a field, About's prints and its neem panel, and the sticker's hard offset. Nothing blurs or tilts in
+     a field, About's prints and its neem panel, the skip link, and the sticker's hard offset. Nothing blurs or tilts in
      depth. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
@@ -137,6 +137,7 @@
   --shadow-panel:
     inset 0 1px 0 rgb(255 251 244 / 0.14), 0 1px 2px rgb(34 28 22 / 0.16),
     0 12px 24px -16px rgb(34 28 22 / 0.4);
+  --shadow-skip: 0 8px 20px rgb(34 28 22 / 0.35);
   --shadow-sticker: 3px 4px 0 var(--color-kajal);
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -277,22 +278,21 @@
    to the page. */
 @custom-variant short (@media (height < 400px));
 
-/* The header's top row out of view: the page last scrolled down, the header's end has left the
-   screen, and no control in the row has the keyboard's focus (shell-islands.tsx). Chrome and Edge
-   answer the first two themselves, the root the page's way and the row's pin whether it sticks. At
-   the page's top the pin doesn't, so a jump there shows the row again. The root isn't asked whether
-   it can scroll: a sheet locks the page, and Chrome from 160 then answers no. Safari and Firefox
-   can't answer yet, so there the row's island marks the pin. The checkout's row stays. The row stays
-   over a search's loader too, so a shopper can go elsewhere. */
+/* The header's top row out of view: its island marks the pin while the page goes down past the header's end
+   (shell-islands.tsx), and no control in the row has the keyboard's focus. The checkout's row stays. The
+   row stays over a search's loader too, so a shopper can go elsewhere. */
 @custom-variant header-away {
-  @container page scroll-state(scrolled: bottom) {
-    @container header scroll-state(stuck: top) {
-      &:not(:has(:focus-visible), body:has([data-checkout], [data-searching]) *) {
-        @slot;
-      }
-    }
+  [data-row="away"] > &:not(:has(:focus-visible), body:has([data-checkout], [data-searching]) *) {
+    @slot;
   }
-  [data-away] > &:not(:has(:focus-visible), body:has([data-checkout], [data-searching]) *) {
+}
+
+/* The header's row has room for the words under its icons, all of them at once. Each need is what every
+   icon of the finished store takes with the row's other parts, with about an em to spare: on a phone, from
+   768 px, from 1,024 px with the search field, and from 1,440 px. It is in the row's own em, which
+   enlarged text raises, where a media query's stays the browser's. */
+@custom-variant worded {
+  @container header-row ((width < 768px) and (width >= 20.5em)) or ((width < 1024px) and (width >= 37em)) or ((width < 1440px) and (width >= 51.5em)) or (width >= 54.5em) {
     @slot;
   }
 }
@@ -368,15 +368,14 @@
        back on the way up. */
     scroll-padding-block: calc(var(--hold-bar-height) + var(--header-row-height) + 1em)
       calc(var(--buy-bar-height) + var(--toast-height) + 1em);
-    /* The header's row asks the page which way it last scrolled (header-away). */
-    container: page / scroll-state;
     /* The header's row is pinned while it keeps the lines it is drawn with and the screen is at least
        30em tall. Its height is then the one it is drawn at, and otherwise 0: the screen's width or
-       height less what the row needs, times 99999, takes a shortfall to 0. The needs are the old
-       store's, measured with about an em to spare, and in em, so enlarged text raises them. The
-       checkout's from 768 px is measured on Linux, where each letter takes whole pixels and its row
-       needs 37.6em. The hold bar and the row under it need 20.75em together below 768 px. */
-    --header-row-needs: 17em;
+       height less what the row needs, times 99999, takes a shortfall to 0. The needs are those of the
+       finished store's icons without their words, measured with about an em to spare, and in em, so
+       enlarged text raises them. The checkout's from 768 px is measured on Linux, where each letter
+       takes whole pixels and its row needs 37.6em. The hold bar and the row under it need 20.75em
+       together below 768 px. */
+    --header-row-needs: 18.5em;
     --header-row-drawn: calc(3.5em + 1px);
     --header-row-height: clamp(
       0px,
@@ -391,16 +390,18 @@
   }
   @media (width >= 48rem) {
     html {
-      --header-row-needs: 31.5em;
-      --header-row-drawn: calc(4.25em + 1px);
+      --header-row-needs: 32.5em;
+      --header-row-drawn: calc(4.75em + 1px);
     }
+    /* The checkout's row has no words under icons. */
     html:has([data-checkout]) {
       --header-row-needs: 39em;
+      --header-row-drawn: calc(4.25em + 1px);
     }
   }
   @media (width >= 64rem) {
     html {
-      --header-row-needs: 46em;
+      --header-row-needs: 47.5em;
     }
     html:has([data-checkout]) {
       --header-row-needs: 41em;
@@ -408,7 +409,7 @@
   }
   @media (width >= 90rem) {
     html {
-      --header-row-needs: 49em;
+      --header-row-needs: 50.5em;
     }
     html:has([data-checkout]) {
       --header-row-needs: 44em;
@@ -616,6 +617,63 @@
 }
 @utility press-icon {
   --press: 0.92;
+}
+
+/* The line under a word of the header's navigation: it is drawn from the left, 1.5 px high and 10 px over
+   the link's foot, and goes back the same way. An edge, since forced colours take a fill away. The page
+   shown has a thicker one of its own. */
+@utility nav-line {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0.5rem;
+    bottom: 0.625rem;
+    border-top: 1.5px solid currentcolor;
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 220ms var(--ease-answer);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  &[aria-current="page"]::before {
+    content: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before {
+      scale: 1;
+    }
+  }
+  &:active::before {
+    scale: 1;
+  }
+}
+
+/* Words that change in place, as a button's do while it waits: the old ones lift away as the new ones come
+   up from below them, with a little blur that hides the seam. */
+@utility label-in {
+  transition:
+    opacity 160ms var(--ease-answer) 40ms,
+    translate 160ms var(--ease-answer) 40ms,
+    filter 160ms ease 40ms;
+}
+@utility label-out {
+  opacity: 0;
+  translate: 0 var(--label-goes, -6px);
+  filter: blur(2px);
+  transition:
+    opacity 110ms var(--ease-answer),
+    translate 110ms var(--ease-answer),
+    filter 110ms ease,
+    visibility 0s linear 110ms;
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+    filter: none;
+  }
+}
+@utility label-below {
+  --label-goes: 6px;
 }
 
 /* An arrow leans 4 px the way it goes under a mouse pointer. The words beside it stay still. */

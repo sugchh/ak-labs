@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import { BagLink } from "./bag-link"
 
-// The header's bag (DESIGN.md, Header icons): a 24px outline with no fill and no edge; while it holds
+// The header's bag (DESIGN.md, Header icons): an outline over its word, with no fill and no edge; while it holds
 // pieces a haldi badge counts them, and the link's name says the count ("Bag, 2 pieces"), never a live
 // region.
 vi.mock("lucide-react", () => ({
@@ -23,15 +23,18 @@ vi.mock("next/link", () => ({
 }))
 
 const bagLink = (count: number) => renderToStaticMarkup(<BagLink count={count} />)
+/** What the eye reads: a badge's number, and the word. */
+const seen = (markup: string) => markup.split(/<[^>]+>/).filter(Boolean)
 const classOf = (markup: string) => markup.match(/^<\w+ [^>]*class="([^"]*)"/)?.[1]
 
 describe("the header's bag link", () => {
-  it("is the bag outline alone, named Bag, for an empty one", () => {
+  it("is the bag outline over its word, named Bag, for an empty one", () => {
     const link = bagLink(0)
     expect(link).toMatch(/^<a href="\/bag"[^>]* aria-label="Bag"/)
     expect(link).toContain('data-icon="bag"')
     expect(link).not.toMatch(/bg-haldi|border-sutli/)
-    expect(link.replace(/<[^>]+>/g, "")).toBe("")
+    expect(seen(link)).toEqual(["Bag"])
+    expect(link).toMatch(/<span aria-hidden="true" class="[^"]+">Bag<\/span><\/a>$/)
   })
 
   // The number and its word stay on one line wherever they show, so the space between them is a
@@ -43,7 +46,7 @@ describe("the header's bag link", () => {
     expect(link).toMatch(
       /<span aria-hidden="true" class="[^"]*\bbg-haldi\b[^"]*\btext-kajal\b[^"]*">2<\/span>/
     )
-    expect(link.replace(/<[^>]+>/g, "")).toBe("2")
+    expect(seen(link)).toEqual(["2", "Bag"])
   })
 
   it("names one piece in the singular", () => {

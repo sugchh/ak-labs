@@ -515,7 +515,7 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
 
       await pass(page, 200)
       await press(page, isMobile, link)
-      await expect(page.getByRole("status")).toHaveText("You're offline. Try again.")
+      await expect(page.getByRole("status")).toHaveText("You’re offline. Try again.")
     })
 
     test("a press beside the menu does nothing, and after 0.4 s it closes the menu", async ({

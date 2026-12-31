@@ -10,6 +10,27 @@ describe("followScroll", () => {
     expect(follow(90, 1000)).toBe("up")
   })
 
+  // FRM-73: a thumb that rests on the page shakes it a little.
+  it("takes no turn of less than 6 px for one, however often the page shakes", () => {
+    const follow = followScroll(300)
+    expect(follow(305, 1000)).toBeNull()
+    expect(follow(296, 1000)).toBeNull()
+    expect(follow(500, 1000)).toBe("down")
+    expect(follow(495, 1000)).toBeNull()
+    expect(follow(499, 1000)).toBeNull()
+    expect(follow(494, 1000)).toBe("up")
+    expect(follow(499, 1000)).toBeNull()
+  })
+
+  it("adds up a slow scroll until it is one, from the furthest that the page went the other way", () => {
+    const follow = followScroll(0)
+    expect(follow(3, 1000)).toBeNull()
+    expect(follow(6, 1000)).toBe("down")
+    expect(follow(7, 1000)).toBe("down")
+    expect(follow(4, 1000)).toBeNull()
+    expect(follow(1, 1000)).toBe("up")
+  })
+
   it("says nothing while the page stands still", () => {
     const follow = followScroll(300)
     expect(follow(300, 1000)).toBeNull()
