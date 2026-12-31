@@ -1,4 +1,3 @@
-import { TriangleAlertIcon } from "lucide-react"
 import type { Metadata, Viewport } from "next"
 import { draftMode } from "next/headers"
 import type { ReactNode } from "react"
@@ -6,18 +5,18 @@ import type { ReactNode } from "react"
 import { chalk, ui } from "./fonts"
 import "./theme.css"
 
-import { ErrorHelp } from "@/components/feedback/error-help"
+import { ErrorSheet } from "@/components/feedback/error-sheet"
+import { ErrorPlace } from "@/components/feedback/error-state"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
-import { NeedsScript, NoScript } from "@/components/layout/no-script"
+import { NoScript, NoScriptSheet } from "@/components/layout/no-script"
 import { OfflineMessage } from "@/components/layout/offline-message"
 import { PageChange } from "@/components/layout/page-change"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
-import { Notice } from "@/components/ui/notice"
 import { readFrame } from "@/lib/data/frame"
-import { pageContainer, textLink } from "@/lib/layout"
+import { CLOTH_ON_ERROR_PAGE, mainRoom } from "@/lib/layout"
 import { WHO_IS_SIGNED_IN } from "@/lib/who-is-signed-in"
 import { getServerSideURL } from "@/utilities/getURL"
 
@@ -40,6 +39,7 @@ export const viewport: Viewport = { viewportFit: "cover" }
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   const [frame, { isEnabled: isDraft }] = await Promise.all([readFrame(), draftMode()])
+  const { whatsApp, supportHours: hours } = frame.business
   return (
     <html lang="en-IN" className={`${ui.variable} ${chalk.variable}`}>
       {/* The bar, the header and the footer read from here which page is shown: the checkout, an
@@ -53,23 +53,14 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {isDraft && <LivePreviewListener />}
         <AnnouncementBar sentences={frame.announcement} />
         <SiteHeader frame={frame} />
-        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. On a
-            page shorter than the screen it leaves the header its room, and 4rem in which the footer shows. */}
-        <main
-          id="content"
-          tabIndex={-1}
-          className="min-h-[calc(100svh-11rem)] md:min-h-[calc(100svh-15.5rem)] lg:min-h-[calc(100svh-15rem)]"
-        >
+        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. */}
+        <main id="content" tabIndex={-1} className={`${mainRoom} ${CLOTH_ON_ERROR_PAGE}`}>
           <NoScript>
-            <div className={`${pageContainer} pt-6`}>
-              <Notice kind="warning" role="note">
-                <TriangleAlertIcon size={20} aria-hidden="true" focusable="false" />
-                <NeedsScript whatsApp={frame.business.whatsApp} link={textLink} />
-              </Notice>
-            </div>
+            <NoScriptSheet whatsApp={whatsApp} hours={hours} />
           </NoScript>
-          {children}
-          <ErrorHelp hours={frame.business.supportHours} ownLinks={frame.ownLinks} />
+          <ErrorPlace sheet={<ErrorSheet hours={hours} ownLinks={frame.ownLinks} />}>
+            {children}
+          </ErrorPlace>
         </main>
         <SiteFooter frame={frame} />
         <PageChange />

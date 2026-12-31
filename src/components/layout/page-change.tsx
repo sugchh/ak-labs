@@ -35,16 +35,21 @@ function Announcement() {
     shown.current = page
     const main = document.querySelector("main")
     if (!main) return
+    // What a shopper must read next has taken the focus by itself, such as the heading of a page that
+    // stopped. A pressed link that stays as the page changes is no such thing, and the keyboard reaches it.
+    const { activeElement: focused } = document
+    const isRead = focused instanceof HTMLElement && focused.tabIndex < 0 && main.contains(focused)
     // The router has put the page where it starts already, or Back where it was left.
-    main.focus({ preventScroll: true })
+    if (!isRead) main.focus({ preventScroll: true })
 
     const announcement = words.current!
     announcement.textContent = ""
     // The loader can stand in the page's place until the heading comes.
     const announce = () => {
-      const heading = main.querySelector("h1")?.textContent.trim()
-      if (!heading) return
-      announcement.textContent = heading
+      const heading = main.querySelector("h1")
+      if (!heading?.textContent.trim()) return
+      // One with the focus is read already.
+      if (heading !== document.activeElement) announcement.textContent = heading.textContent.trim()
       waiting.disconnect()
     }
     const waiting = new MutationObserver(announce)

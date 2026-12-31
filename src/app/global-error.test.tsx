@@ -4,6 +4,8 @@ import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.share
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
+import { Mark } from "@/components/layout/mark"
+
 import GlobalError from "./global-error"
 
 // The page for one that couldn't load at all. errors.e2e.spec.ts opens it in a browser.
@@ -21,33 +23,37 @@ describe("the page for one that couldn't load at all", () => {
     expect(imported.map(([, from, bare]) => from ?? bare)).toEqual([
       "next/navigation",
       "@/components/layout/mark",
+      "@/components/ui/waiting-button",
       "@/lib/error-page",
       "@/lib/error-words",
       "@/lib/paying",
+      "@/lib/try-again",
     ])
   })
 
-  it("has the design's own colours, and the mark of the browser's tab", () => {
+  it("has the design's own colours, and the store's mark with its ring drawn as one line", () => {
     const theme = read("(store)/theme.css")
     const colours = new Set(drawnAt("/").match(/#[\da-f]{6}\b/g))
     expect(colours.size).toBeGreaterThan(2)
     for (const colour of colours) expect(theme).toContain(`: ${colour};`)
-    const icon = read("(store)/icon.svg")
-    for (const [, d, place] of drawnAt("/").matchAll(/<path d="(.+?)" transform="(.+?)"/g)) {
-      expect(icon).toContain(`d="${d}"`)
-      expect(icon).toContain(`transform="${place}"`)
-    }
+    const letter = (markup: string) => /<path d="(M37[^"]+)" transform="([^"]+)"/.exec(markup)!
+    const [, d, place] = letter(drawnAt("/"))
+    const [, ownD, ownPlace] = letter(renderToStaticMarkup(<Mark className="" />))
+    expect([d, place]).toEqual([ownD, ownPlace])
   })
 
-  // DESIGN.md: "the error page's heading, words and two buttons", and the ring that every control has.
-  it("has the design's sizes for the heading and the words, and its focus ring", () => {
+  // The heading is 28 on 33 px on a phone, as it is drawn, and the store's h1 from 768 px.
+  it("has the design's sizes for the heading, its sheet's shadow and its focus ring", () => {
     const theme = read("(store)/theme.css")
-    const token = (name: string) => new RegExp(`--${name}: (.+);`).exec(theme)![1]!
-    const rule = (selector: string) =>
-      new RegExp(`^${selector} \\{ (.+) \\}$`, "m").exec(drawnAt("/"))?.[1]
-    expect(rule("h1")).toContain(token("text-h1"))
-    expect(rule("h1")).toContain(`line-height: ${token("text-h1--line-height")}`)
-    expect(rule("p")).toContain(`font-size: ${token("text-lead")}`)
+    const token = (name: string) =>
+      new RegExp(`--${name}:\\s+([^;]+);`).exec(theme)![1]!.replace(/\s+/g, " ")
+    const rule = (selector: string, of = drawnAt("/")) =>
+      new RegExp(`^${selector} \\{ (.+) \\}$`, "m").exec(of)?.[1]
+    const [, laptop = ""] = /^@media \(width >= 48rem\) \{\n([^]+?)\n\}$/m.exec(drawnAt("/"))!
+    expect(rule("h1")).toContain("font-size: min(1.75rem, 14vw); line-height: 1.1786")
+    expect(rule("h1", laptop)).toContain(token("text-h1"))
+    expect(rule("h1", laptop)).toContain(`line-height: ${token("text-h1--line-height")}`)
+    expect(rule("main")).toContain(`box-shadow: ${token("shadow-rest")}`)
     expect(rule("a:focus-visible, button:focus-visible")).toBe(
       "outline: 2px solid #221c16; outline-offset: 0; box-shadow: 0 0 0 5px #fce7b8"
     )

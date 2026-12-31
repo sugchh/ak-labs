@@ -530,9 +530,10 @@
     outline: var(--focus-line);
     outline-offset: 0;
   }
-  /* The main landmark takes focus from the skip link and after a page change, but it is no control, so
-     it draws no ring. */
-  main:focus-visible {
+  /* The main landmark takes focus from the skip link and after a page change, and the heading of a page that
+     stopped takes it as it shows, but neither is a control, so neither draws a ring. */
+  main:focus-visible,
+  h1:focus-visible {
     --halo: none;
     outline: none;
   }
