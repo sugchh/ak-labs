@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { wordsFor } from "@/lib/answers"
+import { useFailure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -31,7 +31,7 @@ export const LoginForm: React.FC = () => {
   )
   const { login } = useAuth()
   const router = useRouter()
-  const [error, setError] = React.useState<null | string>(null)
+  const { failure, say, fail } = useFailure()
 
   const [isLeaving, leave] = useTransition()
 
@@ -43,20 +43,20 @@ export const LoginForm: React.FC = () => {
 
   const onSubmit = useCallback(
     async (data: FormData) => {
-      setError(null)
+      say(null)
       try {
         await login(data)
         leave(() => router.push(redirect.current))
       } catch (error) {
-        setError(wordsFor(error, "There was an error with the credentials provided. Try again."))
+        fail(error, "There was an error with the credentials provided. Try again.")
       }
     },
-    [login, router]
+    [login, router, say, fail]
   )
 
   return (
     <form className="" onSubmit={handleSubmit(onSubmit)}>
-      <Message className="classes.message" error={error} />
+      <Message className="classes.message" error={failure} />
       <div className="flex flex-col gap-8">
         <FormItem>
           <Label htmlFor="email">Email</Label>

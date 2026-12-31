@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { readFrame } from "@/lib/data/frame"
 import type { Page } from "@/payload-types"
 
+import { line, linkTo, richText } from "../stack/rich-text"
+
 // The links and the words of the store's frame, as the store owner edits them in the Header, Footer and
 // Business details settings, and as a page reads them.
 const context = { disableRevalidate: true }
@@ -123,9 +125,9 @@ describe("the settings of the store's frame", () => {
   })
 
   it("tell the frame which of its own links have a page", async () => {
-    expect((await readFrame()).pages).toEqual(["/login", "/account"])
+    expect((await readFrame()).ownLinks).toEqual(["/login", "/account"])
     const help = await page("Help", "published")
-    expect((await readFrame()).pages).toEqual(["/login", "/account", "/help"])
+    expect((await readFrame()).ownLinks).toEqual(["/login", "/account", "/help"])
     await payload.delete({ collection: "pages", id: help.id, context })
   })
 
@@ -186,22 +188,7 @@ it("the WhatsApp number is one that a chat opens with, or none", async () => {
 
 // Where the store owner types a link: a setting, a page's own links, and the words of a page.
 describe("an address typed by hand", () => {
-  const inWords = (url: string) => {
-    const words = [{ type: "text", text: "a link", version: 1 }]
-    const fields = { linkType: "custom", newTab: false, url }
-    const line = { type: "link", version: 3, format: "", indent: 0, direction: null }
-    const children = [{ ...line, fields, children: words }]
-    return {
-      root: {
-        type: "root",
-        children: [{ type: "paragraph", version: 1, children }],
-        direction: null,
-        format: "" as const,
-        indent: 0,
-        version: 1,
-      },
-    }
-  }
+  const inWords = (url: string) => richText(line(linkTo("a link", url)))
   const pageWith = (hero: { links?: ReturnType<typeof typed>[]; richText?: object }) =>
     payload.create({
       collection: "pages",

@@ -1,7 +1,10 @@
 /** The schemes that a typed link may have, each with what has to follow it. */
 const SCHEMES = /^(?:https?:\/\/[^/]|(?:mailto|tel):.)/i
-// Where a path of this store leads when a browser reads it. The name is reserved, so no site has it.
-const HERE = "https://store.invalid"
+/** Where a path of this store leads when a browser reads it. The name is reserved, so no site has it. */
+export const HERE = "https://store.invalid"
+
+/** What a link that opens a tab of its own takes: the page in it can't reach back to this one. */
+export const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" } as const
 
 /**
  * The address of a link that someone typed, in a setting, a page or a story: a path of this store, or an

@@ -1,3 +1,4 @@
+import { WrittenWords } from "@/components/editorial/written-words"
 import { OFF_CHECKOUT, OFF_ERROR_PAGE, UNDER_SEARCH_START, pageContainer } from "@/lib/layout"
 
 /**
@@ -19,7 +20,7 @@ export function AnnouncementBar({ sentences }: { sentences: readonly string[] })
       >
         {sentences.map((sentence, at) => (
           <p key={at} className="text-center text-small font-medium text-cotton">
-            {sentence}
+            <WrittenWords text={sentence} />
           </p>
         ))}
       </div>

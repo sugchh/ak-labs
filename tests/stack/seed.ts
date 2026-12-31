@@ -6,6 +6,7 @@ import { getPayload } from "payload"
 
 import type { Product } from "@/payload-types"
 
+import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { photograph } from "./photograph.mjs"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
@@ -18,50 +19,6 @@ async function savePhotograph(hue: number, alt: string) {
   const file = { name: `${hue}.webp`, data, mimetype: "image/webp", size: data.length }
   return payload.create({ collection: "media", data: { alt }, file, context })
 }
-
-/** A part of rich text, as the editor saves it. */
-type Part = { type: string; version: number; [name: string]: unknown }
-
-/** Words in a line, in bold when they ask for it. */
-const say = (text: string, format: 0 | 1 = 0): Part => ({ type: "text", text, format, version: 1 })
-const line = (...children: Part[]): Part => ({ type: "paragraph", children, version: 1 })
-const heading = (tag: "h1" | "h2", text: string): Part => ({
-  type: "heading",
-  tag,
-  children: [say(text)],
-  version: 1,
-})
-const linkTo = (text: string, url: string): Part => ({
-  type: "link",
-  fields: { linkType: "custom", newTab: false, url },
-  children: [say(text)],
-  version: 3,
-})
-const list = (...rows: string[]): Part => ({
-  type: "list",
-  tag: "ul",
-  listType: "bullet",
-  start: 1,
-  version: 1,
-  children: rows.map((row, at) => ({
-    type: "listitem",
-    value: at + 1,
-    children: [say(row)],
-    version: 1,
-  })),
-})
-
-/** Rich text, as the editor saves it. */
-const richText = (...children: Part[]) => ({
-  root: {
-    type: "root",
-    children,
-    direction: "ltr" as const,
-    format: "" as const,
-    indent: 0,
-    version: 1,
-  },
-})
 
 const image = await savePhotograph(28, "Test Image")
 const shared = {
@@ -132,6 +89,50 @@ const careNotes = await payload.create({
   },
   context,
 })
+// A page with a form, which only the admin panel's preview shows whole so far: a visitor may not read what a
+// form asks for.
+const messageForm = await payload.create({
+  collection: "forms",
+  data: {
+    title: "Write to the store",
+    submitButtonLabel: "Send",
+    confirmationType: "message",
+    confirmationMessage: richText(heading("h2", "Your message is with us.")),
+    fields: [
+      { blockType: "email", name: "email", label: "Your email", required: true },
+      { blockType: "textarea", name: "message", label: "Your message", required: true },
+    ],
+  },
+})
+await payload.create({
+  collection: "pages",
+  data: {
+    title: "Contact",
+    slug: "contact",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Contact")) },
+    layout: [{ blockType: "formBlock", form: messageForm.id }],
+  },
+  context,
+})
+// A page and a category that a case of admin.e2e.spec.ts takes away, with the links to them, and no other
+// case reads.
+const fairDates = await payload.create({
+  collection: "pages",
+  data: {
+    title: "Fair dates",
+    slug: "fair-dates",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Fair dates")) },
+    layout: [{ blockType: "content" }],
+  },
+  context,
+})
+const fairFinds = await payload.create({
+  collection: "categories",
+  data: { title: "Fair finds", slug: "fair-finds" },
+  context,
+})
 const interior = await savePhotograph(20, "A loom by a window")
 const about = await payload.create({
   collection: "pages",
@@ -184,7 +185,10 @@ const about = await payload.create({
             size: "half",
             richText: richText(
               heading("h2", "Handembroidered tablecloths"),
-              line(say("Kantha is a running stitch over old cloth."))
+              line(say("Kantha is a running stitch over old cloth.")),
+              line(
+                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+              )
             ),
           },
           {
@@ -292,6 +296,13 @@ await payload.updateGlobal({
         links: [
           chosen("About us", "pages", about.id),
           typed("New this week", "/shop?sort=-createdAt"),
+        ],
+      },
+      {
+        heading: "The fair",
+        links: [
+          chosen("Fair dates", "pages", fairDates.id),
+          chosen("Fair finds", "categories", fairFinds.id),
         ],
       },
     ],

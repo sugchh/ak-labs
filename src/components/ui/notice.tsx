@@ -24,22 +24,9 @@ const KINDS = {
 
 export type NoticeKind = keyof typeof KINDS
 
-// A notice in Small inside a khadi panel, a box of its own that is no Notice: the delivery check's
-// answers, a paragraph its status region holds, its field's error and its waiting box. Small words
-// 8 px from the icon, padded 12 by 16 px. Its words may wrap under the icon, which sizes itself.
-// The edge's colour is the box's own, and its height the place's that holds it.
-export const SMALL_NOTICE_BOX =
-  "flex flex-wrap items-start gap-2 rounded-sm border px-4 py-3 text-small"
-
-/** A small notice's classes by its kind. On the khadi panel, information takes cotton. */
-export function smallNoticeClasses(kind: NoticeKind): string {
-  const wash = kind === "info" ? "bg-cotton text-kajal" : KINDS[kind].classes
-  return `${SMALL_NOTICE_BOX} border-transparent ${wash}`
-}
-
-// A Notice at Small inside a small card, such as the Invoice card's failed download: the small
-// box's room, the kind's wash and role, and a 16 px icon on the first line.
-const SMALL = `${SMALL_NOTICE_BOX} border-transparent [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0`
+// A Notice at Small inside a small card, such as the Invoice card's failed download: small words 8 px from a
+// 16 px icon on the first line, padded 12 by 16 px, which may wrap under it, and the kind's wash and role.
+const SMALL = `flex flex-wrap items-start gap-2 rounded-sm border px-4 py-3 text-small border-transparent [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0`
 
 /**
  * A notice in the page's flow: an icon, then its words, on the wash of its kind. An error is read out

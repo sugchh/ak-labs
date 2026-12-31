@@ -58,21 +58,6 @@ export function buttonVariants({
 }
 
 /**
- * The offset that starts a link's words where the text above starts: it undoes the link's 8 px of
- * padding and its edge of 1.5 px.
- */
-export const FLUSH = "-ml-[calc(0.5rem+1.5px)]"
-
-/** A link's look on a line of its own, flush with the text above: "Show 8 more" under a filter. */
-export const flushLink = `${buttonVariants({ variant: "link" })} ${FLUSH}`
-
-/**
- * The one link of a card or a tile: its name, in kajal, underlined under the pointer. theme.css's
- * card-link stretches it over the whole card, so a card is one tab stop and one target.
- */
-export const cardLink = "card-link text-kajal no-underline hover:underline"
-
-/**
  * A filter pill that is a link (DESIGN.md, Filter pill): 44 px tall, 16 px in, a sutli edge on
  * cotton, its words in Body 500 kajal, khadi under the pointer. Never wider than its row: at enlarged
  * text its words wrap inside it. The not-found page's kinds on a phone, and under an applied
@@ -98,14 +83,6 @@ export function formButton(
 export function rowButton(variant: "primary" | "outline" = "primary"): string {
   return `${buttonVariants({ variant, size: "lg" })} w-full`
 }
-
-/**
- * A bag line's Remove, the quiet link (DESIGN.md, Link): Small 500 in dust, underlined, with its
- * 16 px trash, 44 px tall; kajal with a 2 px underline under the pointer and while pressed. Turned
- * off while a press runs, it keeps its dust and loses its underline, as the link button does.
- */
-export const quietLink =
-  "inline-flex min-h-11 items-center gap-2 px-2 text-small font-medium text-dust underline decoration-1 underline-offset-4 transition-[color,text-decoration-color] not-aria-disabled:hover:text-kajal not-aria-disabled:hover:decoration-2 not-aria-disabled:active:text-kajal not-aria-disabled:active:decoration-2 aria-disabled:no-underline [&_svg]:size-4 [&_svg]:shrink-0"
 
 /**
  * The toast's Undo (DESIGN.md, Toast): a link's look on the kajal slip, Body 700 in haldi-soft,
@@ -142,10 +119,3 @@ export const lightboxClose = `${BASE} ${ON_KAJAL} border-jute bg-kajal text-cott
  * chevron, so it never reads as a live arrow. The lightbox places them and shows them.
  */
 export const lightboxStep = `${ON_KAJAL} size-14 items-center justify-center rounded-pill border border-transparent bg-cotton text-kajal transition-[color,background-color,border-color] not-aria-disabled:hover:bg-khadi aria-disabled:border-sutli aria-disabled:bg-kajal aria-disabled:text-sutli [&_svg]:size-6`
-
-/**
- * Zoom out and Zoom in, in the lightbox: 44 px circles with no edge round a cotton icon, khadi
- * under the pointer with a kajal icon. At either end the icon turns sutli, which still reads on the
- * dark ground. The lightbox places them and shows them.
- */
-export const lightboxZoom = `${ON_KAJAL} size-11 items-center justify-center rounded-pill border border-transparent bg-kajal text-cotton transition-[color,background-color,border-color] not-aria-disabled:hover:bg-khadi not-aria-disabled:hover:text-kajal aria-disabled:text-sutli [&_svg]:size-5`

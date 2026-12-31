@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react"
 
+import { untilAnswered } from "@/lib/until-answered"
+import { WHO_IS_SIGNED_IN } from "@/lib/who-is-signed-in"
+
 // Who is signed in, for the header and the menu of every page. A page is drawn once for everybody and
-// kept, so it can't hold a shopper's name: the browser asks for it once the page is there. Step 8 builds
-// the accounts, and gives them a first name of its own.
+// kept, so it can't hold a shopper's name: the browser asks for it as the page starts to load, and this
+// takes the answer once its scripts run. Step 8 builds the accounts, and gives them a first name of its own.
 
 /** What the frame shows of the signed-in shopper: the first name and its initial, or neither. */
 export type HeaderAccount = Readonly<{ initial: string | null; firstName: string | null }>
@@ -22,23 +25,21 @@ export function accountOf(user: { name?: string | null } | null | undefined): He
 
 let asked: Promise<HeaderAccount | null> | undefined
 
-/** Asks once a page, whichever part asks first. A read that fails shows Sign in, as signed out does. */
+/** Asks once a page, whichever part asks first, and once more after a question that got no answer. */
 const readAccount = () =>
-  (asked ??= fetch("/api/users/me?depth=0", { credentials: "same-origin" })
-    .then(async (answer) => accountOf(answer.ok ? (await answer.json()).user : null))
-    .catch(() => null))
+  (asked ??= fetch(WHO_IS_SIGNED_IN, { credentials: "same-origin" })
+    .then(async (answer) => {
+      if (!answer.ok) throw new Error("The store couldn't say who is signed in")
+      return accountOf((await answer.json()).user)
+    })
+    .catch((error: unknown) => {
+      asked = undefined
+      throw error
+    }))
 
 /** The signed-in shopper, null when nobody is, and undefined until the store has answered. */
 export function useHeaderAccount(): HeaderAccount | null | undefined {
   const [account, setAccount] = useState<HeaderAccount | null>()
-  useEffect(() => {
-    let isShown = true
-    void readAccount().then((read) => {
-      if (isShown) setAccount(read)
-    })
-    return () => {
-      isShown = false
-    }
-  }, [])
+  useEffect(() => untilAnswered(readAccount, setAccount), [])
   return account
 }

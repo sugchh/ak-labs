@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { wordsFor } from "@/lib/answers"
+import { useFailure } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { User } from "@/payload-types"
 import { useAuth } from "@/providers/Auth"
@@ -26,7 +26,7 @@ type FormData = {
 export const AccountForm: React.FC = () => {
   const { setUser, user } = useAuth()
   const [changePassword, setChangePassword] = useState(false)
-  const [error, setError] = useState<null | string>(null)
+  const { failure, say, fail } = useFailure()
 
   const {
     formState: { errors, isSubmitting, isDirty },
@@ -44,24 +44,24 @@ export const AccountForm: React.FC = () => {
   const onSubmit = useCallback(
     async (data: FormData) => {
       if (!user) return
-      setError(null)
+      say(null)
       const refused = "There was a problem updating your account."
       try {
         const { ok, body } = await send<{ doc: User }>(`users/${user.id}`, {
           method: "PATCH",
           data,
         })
-        if (!ok || !body) return setError(refused)
+        if (!ok || !body) return say(refused)
         const { doc } = body
         setUser(doc)
         toast.success("Successfully updated account.")
         setChangePassword(false)
         reset({ name: doc.name, email: doc.email, password: "", passwordConfirm: "" })
       } catch (error) {
-        setError(wordsFor(error, refused))
+        fail(error, refused)
       }
     },
-    [user, setUser, reset]
+    [user, setUser, reset, say, fail]
   )
 
   useEffect(() => {
@@ -73,21 +73,19 @@ export const AccountForm: React.FC = () => {
       )
     }
 
-    // Once user is loaded, reset form to have default values
+    // The account can come late, on a slow line, so what was typed meanwhile stays.
     if (user) {
-      reset({
-        name: user.name,
-        email: user.email,
-        password: "",
-        passwordConfirm: "",
-      })
+      reset(
+        { name: user.name, email: user.email, password: "", passwordConfirm: "" },
+        { keepDirtyValues: true }
+      )
     }
   }, [user, router, reset])
 
   // Before the other fields come, since a reset once they stand there takes away what is typed meanwhile.
   const showOtherFields = () => {
     reset()
-    setError(null)
+    say(null)
     setChangePassword(!changePassword)
   }
 
@@ -183,11 +181,12 @@ export const AccountForm: React.FC = () => {
           </div>
         </Fragment>
       )}
-      <Message error={error} />
+      <Message error={failure} />
       <SubmitButton
         className={buttonVariants()}
         busy={isSubmitting}
-        off={!isDirty}
+        // Until the store has said whose details these are, there is nobody to save them for.
+        off={!isDirty || !user}
         waiting={changePassword ? "Changing password" : "Updating account"}
       >
         {changePassword ? "Change Password" : "Update Account"}

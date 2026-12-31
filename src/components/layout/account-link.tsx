@@ -6,6 +6,7 @@ import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { useHeaderAccount, type HeaderAccount } from "@/lib/header-account"
 import { headerIcon, headerIconPlace } from "@/lib/layout"
+import type { OwnLink } from "@/lib/own-pages"
 
 // The header's account link (DESIGN.md, Header icons): the person outline, named "Sign in". Signed in,
 // the neem disc with the first name's initial, named "Account"; for an account with no first name, the
@@ -42,10 +43,10 @@ function AccountMark({ account }: { account: HeaderAccount | null }) {
 const pathFor = (account: HeaderAccount | null) => (account ? "/account" : "/login")
 
 /** The header's account icon. */
-export function AccountLink({ pages }: { pages: readonly string[] }) {
+export function AccountLink({ ownLinks }: { ownLinks: readonly OwnLink[] }) {
   const account = useHeaderAccount()
   if (account === undefined) return <span aria-hidden="true" className={headerIconPlace} />
-  if (!pages.includes(pathFor(account))) return null
+  if (!ownLinks.includes(pathFor(account))) return null
   return (
     <Link
       href={{ pathname: pathFor(account) }}
@@ -67,9 +68,9 @@ const ROW =
  * header's mark beside the first name, or "Your account" for an account with none, over what the account
  * holds. Until the store has answered it is empty at its height.
  */
-export function MenuAccount({ pages }: { pages: readonly string[] }) {
+export function MenuAccount({ ownLinks }: { ownLinks: readonly OwnLink[] }) {
   const account = useHeaderAccount()
-  if (account !== undefined && !pages.includes(pathFor(account))) return null
+  if (account !== undefined && !ownLinks.includes(pathFor(account))) return null
   return (
     <div className="mt-1 mb-2 border-b-1 border-jute pb-3">
       {account === undefined ? <div className="min-h-12" /> : <AccountRow account={account} />}

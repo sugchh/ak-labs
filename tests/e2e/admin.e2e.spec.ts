@@ -44,7 +44,7 @@ test.describe("Admin Panel", () => {
     expect(buffer.equals(await served.body())).toBe(true)
   })
 
-  // The store's pages listen for the admin panel on a draft alone (src/app/(app)/layout.tsx).
+  // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
     await page.goto("/admin/collections/pages")
     await page.getByRole("link", { name: "About", exact: true }).click()
@@ -97,5 +97,34 @@ test.describe("Admin Panel", () => {
     expect(await save(old, "/shop?sort=-createdAt")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About us", old])
+  })
+
+  // The seed gives this case a page, a category and a column of links of its own too.
+  test("a link leaves the store's pages at the next visit once its page is unpublished or its category deleted, and comes back", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const linksShown = async () => {
+      await visitor.goto("/about")
+      const fair = visitor.getByRole("contentinfo").getByRole("navigation", { name: "The fair" })
+      return fair.getByRole("link").allTextContents()
+    }
+    const idOf = async (collection: string, slug: string) => {
+      const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}`)
+      return (await found.json()).docs[0].id
+    }
+    const dates = `/api/pages/${await idOf("pages", "fair-dates")}`
+    const publish = async (_status: "draft" | "published") =>
+      expect(await page.request.patch(dates, { data: { _status } })).toBeOK()
+
+    expect(await linksShown()).toEqual(["Fair dates", "Fair finds"])
+    await publish("draft")
+    expect(await linksShown()).toEqual(["Fair finds"])
+    const finds = `/api/categories/${await idOf("categories", "fair-finds")}`
+    expect(await page.request.delete(finds)).toBeOK()
+    expect(await linksShown()).toEqual([])
+    await publish("published")
+    expect(await linksShown()).toEqual(["Fair dates"])
   })
 })

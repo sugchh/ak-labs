@@ -2,8 +2,8 @@ import type { ComponentProps, ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
+import { ErrorHelp } from "./error-help"
 import { ErrorState } from "./error-state"
-import { PaymentQuestion } from "./payment-question"
 
 // What a page of the store shows when it couldn't load. app/(store)/error.test.tsx draws it as Next.js
 // does, and errors.e2e.spec.ts in a browser.
@@ -21,8 +21,8 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-const drawn = (question?: ReactNode) =>
-  renderToStaticMarkup(<ErrorState retry={() => {}}>{question}</ErrorState>)
+const drawn = (more?: ReactNode) =>
+  renderToStaticMarkup(<ErrorState retry={() => {}}>{more}</ErrorState>)
 const text = (markup: string) =>
   markup
     .replace(/<[^>]+>/g, " ")
@@ -45,14 +45,30 @@ describe("a route's error page", () => {
     expect(drawn().match(/bg-haldi /g)).toHaveLength(1)
   })
 
-  it("asks a shopper who may have been paying to read their email first, and nobody else", () => {
-    expect(text(drawn(<PaymentQuestion />))).toContain(
-      "Were you paying? Check your email before you pay again. If your payment reached us, we'll email you about it."
-    )
-    expect(text(drawn())).not.toContain("paying")
+  it("ends with what its own page adds, such as a question about a payment", () => {
+    const ways = "Go to the home page</a></div>"
+    expect(drawn(<p>Were you paying?</p>)).toContain(`${ways}<p>Were you paying?</p></div>`)
+    expect(drawn()).toContain(`${ways}</div>`)
   })
 
   it("marks its frame, so the shell hides the announcement bar", () => {
     expect(drawn()).toMatch(/^<div data-route-error="true" class=/)
+  })
+})
+
+// The layout draws it after every page, and it shows under an error page alone (lib/layout.ts).
+describe("the ways to someone under an error page", () => {
+  const hours = "8 am to 8 pm IST, every day"
+  const help = (props: ComponentProps<typeof ErrorHelp>) =>
+    renderToStaticMarkup(<ErrorHelp {...props} />)
+
+  it("are the hours someone answers from Business details, and Help once its page exists", () => {
+    const both = help({ hours, ownLinks: ["/login", "/help"] })
+    expect(text(both)).toContain(`We answer from ${hours}. Help and contact`)
+    expect(both).toMatch(/<a [^>]*href="\/help"[^>]*>Help and contact<\/a>/)
+    const without = help({ hours, ownLinks: ["/login"] })
+    expect(text(without)).toContain(`We answer from ${hours}.`)
+    expect(without).not.toContain("<a ")
+    expect(text(help({ hours: null, ownLinks: [] })).trim()).toBe("")
   })
 })

@@ -1,9 +1,13 @@
-import { expect, test, type Page } from "../fixtures"
+import { expect, signIn, test, WAYS_BACK, type Page } from "../fixtures"
 import { waitForStillPage } from "./checks"
 import { PAGES } from "./pages"
 
 // Moving between pages (docs/spec/01-store-frame.md, FRM-5 to 9): where the focus goes, what a screen
 // reader hears, what Back does, and which address opens. Each case runs at a phone's width and a laptop's.
+
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
 
 const main = (page: Page) => page.getByRole("main")
 
@@ -33,9 +37,6 @@ async function listen(page: Page) {
   })
 }
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
-
-const signIn = async (page: Page, { email, password }: { email: string; password: string }) =>
-  expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
 /** Presses a link by the keyboard. */
 async function follow(page: Page, link: ReturnType<Page["getByRole"]>) {
@@ -69,11 +70,12 @@ test.describe("a link to another page", () => {
     const back = main(page).getByRole("link", { name: "All products" })
     await expect(back).toBeFocused()
 
-    // And back to the list.
+    // And back to the list, which the menu's first link names (FRM-4).
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL("/shop")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Sky Blue Floral Diary", "Shop"])
+    await expect.poll(() => heard(page)).toEqual(["Sky Blue Floral Diary", "All pieces"])
+    await expect(page).toHaveTitle("All pieces")
     await page.keyboard.press("Tab")
     await expect(search).toBeFocused()
   })
@@ -145,14 +147,14 @@ test.describe("a link to another page", () => {
     await follow(page, main(page).getByRole("link", { name: "All products" }))
     await expect(page).toHaveURL("/shop")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Shop"])
+    await expect.poll(() => heard(page)).toEqual(["All pieces"])
     expect(isLate).toBe(true)
 
     // Back is a page change too.
     await page.goBack()
     await expect(page).toHaveURL("/products/sky-blue-floral-diary")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Shop", "Sky Blue Floral Diary"])
+    await expect.poll(() => heard(page)).toEqual(["All pieces", "Sky Blue Floral Diary"])
   })
 })
 
@@ -185,24 +187,16 @@ test("Skip to content leaves nothing in the history, so Back leaves the page", a
 
 // FRM-8. A phone's Back asks the newest CloseWatcher to close where the browser has one, as Chrome on
 // Android does, and takes a step back in the history elsewhere, as Safari on an iPhone does.
-const WAYS = {
-  "a history step": {
-    /** Makes the browser one that goes this way. */
-    prepare: (page: Page) =>
-      page.addInitScript(() => delete (window as { CloseWatcher?: unknown }).CloseWatcher),
-    back: async (page: Page) => void (await page.goBack()),
-  },
-  "a CloseWatcher": {
-    prepare: () => Promise.resolve(),
-    // Chrome asks the same of it for Escape on a laptop, unless the page took the key first. So the page
-    // never hears of this one.
-    back: async (page: Page) => {
-      await page.evaluate(() => {
-        const hide = (event: KeyboardEvent) => event.stopImmediatePropagation()
-        window.addEventListener("keydown", hide, { capture: true, once: true })
-      })
-      await page.keyboard.press("Escape")
-    },
+const BACK: Record<keyof typeof WAYS_BACK, (page: Page) => Promise<unknown>> = {
+  "a history step": (page) => page.goBack(),
+  // Chrome asks the same of it for Escape on a laptop, unless the page took the key first. So the page
+  // never hears of this one.
+  "a CloseWatcher": async (page) => {
+    await page.evaluate(() => {
+      const hide = (event: KeyboardEvent) => event.stopImmediatePropagation()
+      window.addEventListener("keydown", hide, { capture: true, once: true })
+    })
+    await page.keyboard.press("Escape")
   },
 }
 
@@ -245,7 +239,8 @@ const OVERLAYS = [
   },
 ] as const
 
-for (const [way, { prepare, back }] of Object.entries(WAYS)) {
+for (const way of ["a history step", "a CloseWatcher"] as const) {
+  const [prepare, back] = [WAYS_BACK[way], BACK[way]]
   test.describe(`Back, by ${way}`, () => {
     for (const { what, path, opener, title, onLaptop, ...rest } of OVERLAYS) {
       const link = "link" in rest ? rest : null
@@ -358,7 +353,7 @@ test.describe("Back, by a history step", () => {
   test("loses no page change that code starts as it closes something, however late its answer", async ({
     page,
   }) => {
-    await WAYS["a history step"].prepare(page)
+    await WAYS_BACK["a history step"](page)
     await page.route(/\/find-order\?.*_rsc=/, async (route) => {
       await new Promise((answer) => setTimeout(answer, 1_000))
       await route.continue()
@@ -392,7 +387,7 @@ test.describe("Back, by a history step", () => {
     isMobile,
   }) => {
     if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
-    await WAYS["a history step"].prepare(page)
+    await WAYS_BACK["a history step"](page)
     await page.goto("/about")
     await waitForStillPage(page)
     await page.evaluate(() => scrollTo({ top: 300, behavior: "instant" }))
@@ -416,7 +411,7 @@ test.describe("Back, by a history step", () => {
   test("leaves the page at once after it was loaded again with something open", async ({
     page,
   }) => {
-    await WAYS["a history step"].prepare(page)
+    await WAYS_BACK["a history step"](page)
     await page.goto("/find-order")
     await page.goto("/care-notes")
     await openCart(page)

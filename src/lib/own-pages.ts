@@ -18,3 +18,7 @@ export const OWN_PAGES: ReadonlySet<string> = new Set([
   "/orders",
   "/shop",
 ])
+
+/** The links that the frame places by itself, each once its page exists: a step builds it, or the owner does. */
+export const OWN_LINKS = ["/search", "/login", "/account", "/help", "/bag"] as const
+export type OwnLink = (typeof OWN_LINKS)[number]

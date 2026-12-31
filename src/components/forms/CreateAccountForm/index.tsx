@@ -7,13 +7,13 @@ import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { reasonOf, wordsFor, type Refusal } from "@/lib/answers"
-import { NoAnswer, send } from "@/lib/send"
+import { reasonOf, Refused, useFailure, type Refusal } from "@/lib/answers"
+import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef, useState, useTransition } from "react"
+import React, { useCallback, useRef, useTransition } from "react"
 import { useForm } from "react-hook-form"
 
 type FormData = {
@@ -28,7 +28,8 @@ export const CreateAccountForm: React.FC = () => {
   const { login } = useAuth()
   const router = useRouter()
   const [isLeaving, leave] = useTransition()
-  const [error, setError] = useState<null | string>(null)
+  // A press that got no answer may have made the account.
+  const { failure, say, fail, isUnanswered } = useFailure()
 
   const {
     formState: { errors, isSubmitting },
@@ -40,18 +41,16 @@ export const CreateAccountForm: React.FC = () => {
   const password = useRef({})
   password.current = watch("password", "")
 
-  // Whether a press before this one got no answer. It may have made the account.
-  const isUnanswered = useRef(false)
   const onSubmit = useCallback(
     async (data: FormData) => {
-      setError(null)
+      say(null)
       try {
         const made = await send<Refusal>("users", { data })
         const reason = reasonOf(made.body) ?? "There was an error creating the account."
-        if (!made.ok && !isUnanswered.current) return setError(reason)
+        if (!made.ok && !isUnanswered) return say(reason)
         // An account that the lost press made has this password, so it signs in to it. Any other refuses it.
         await login(data).catch((error) => {
-          throw made.ok || error instanceof NoAnswer ? error : new Error(reason)
+          throw !made.ok && error instanceof Refused ? new Refused(reason) : error
         })
         const redirect = getSafeRedirect({
           fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
@@ -59,11 +58,10 @@ export const CreateAccountForm: React.FC = () => {
         })
         leave(() => router.push(redirect))
       } catch (error) {
-        isUnanswered.current ||= error instanceof NoAnswer
-        setError(wordsFor(error, (error as Error).message))
+        fail(error, (error as Error).message)
       }
     },
-    [login, router, searchParams]
+    [login, router, searchParams, isUnanswered, say, fail]
   )
 
   return (
@@ -75,7 +73,7 @@ export const CreateAccountForm: React.FC = () => {
         </p>
       </div>
 
-      <Message error={error} />
+      <Message error={failure} />
 
       <div className="flex flex-col gap-8 mb-8">
         <FormItem>

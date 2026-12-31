@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react"
 
-import { first, STEPS, stepsHere } from "@/lib/history-steps"
+import { backListener, STEPS, stepsHere } from "@/lib/history-steps"
+import { linkPressed } from "@/lib/link-press"
 
 // Back closes what is open on top before it leaves the page. Chrome tells a CloseWatcher of a phone's Back.
 // A browser without one, such as Safari, knows only its history, so there each thing that opens adds a step
@@ -67,12 +68,8 @@ function onPopState(event: PopStateEvent) {
 
 /** A link in what is open is pressed again once the page itself is there to be left. */
 function onPress(event: MouseEvent) {
-  const link = event.target instanceof Element && event.target.closest("a")
-  if (!link || steps === 0) return
-  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
-  const opensElsewhere = button !== 0 || metaKey || ctrlKey || shiftKey || altKey || link.target
-  // An address such as tel: leaves the page where it is.
-  if (opensElsewhere || !link.protocol.startsWith("http")) return
+  const link = steps > 0 && linkPressed(event)
+  if (!link) return
   event.preventDefault()
   event.stopImmediatePropagation()
   leave(() => link.click())
@@ -83,7 +80,7 @@ let isListening = false
 function listen() {
   if (isListening) return
   isListening = true
-  first.onPopState = onPopState
+  backListener.current = onPopState
   // On the window and in the capture phase, so before React.
   window.addEventListener("click", onPress, true)
   for (const name of ["pushState", "replaceState"] as const) {

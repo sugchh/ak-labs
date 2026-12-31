@@ -9,9 +9,11 @@ type Global = keyof Config["globals"]
 async function getGlobal<T extends Global>(slug: T, depth = 0) {
   const payload = await getPayload({ config: configPromise })
 
+  // It is kept for every visitor, so it is read as a visitor may read it.
   const global = await payload.findGlobal({
     slug,
     depth,
+    overrideAccess: false,
   })
 
   return global

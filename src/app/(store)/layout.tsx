@@ -18,6 +18,7 @@ import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Notice } from "@/components/ui/notice"
 import { readFrame } from "@/lib/data/frame"
 import { pageContainer, textLink } from "@/lib/layout"
+import { WHO_IS_SIGNED_IN } from "@/lib/who-is-signed-in"
 import { getServerSideURL } from "@/utilities/getURL"
 
 // The footer names the year, so each page is drawn again after a day at the latest. A change in the admin
@@ -44,6 +45,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       {/* The bar, the header and the footer read from here which page is shown: the checkout, an
           error page, or one that covers a phone's screen (lib/layout.ts). */}
       <body className="group/page">
+        {/* The header's account waits for this answer, and for the scripts that draw it. Asked for now, the
+            answer is there when they run, so it costs no round trip of its own (lib/header-account.ts). */}
+        <link rel="preload" as="fetch" href={WHO_IS_SIGNED_IN} crossOrigin="anonymous" />
         <SkipLink />
         {/* It reads the page again as a draft saves itself, and only the admin panel opens a draft. */}
         {isDraft && <LivePreviewListener />}
@@ -60,7 +64,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             </div>
           </NoScript>
           {children}
-          <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
+          <ErrorHelp hours={frame.business.supportHours} ownLinks={frame.ownLinks} />
         </main>
         <SiteFooter frame={frame} />
         <PageChange />

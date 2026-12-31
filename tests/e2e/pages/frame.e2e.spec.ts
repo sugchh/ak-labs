@@ -4,24 +4,21 @@ import type { Locator } from "@playwright/test"
 
 import { buttonVariants, stepButton } from "@/components/ui/button-variants"
 
-import { expect, test, type Page } from "../fixtures"
-import { enlargeText, faultsOf, storeFaultsOf, waitForStillPage } from "./checks"
+import { expect, signIn, test, type Page } from "../fixtures"
+import { enlargeText, faultsOf, openAbout, storeFaultsOf, waitForStillPage } from "./checks"
 
 // The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
 // phone menu and the footer, on About, whose words and links tests/stack/seed.ts writes. The rows of
 // pages.ts hold every page in the frame to the automatic checks.
 
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
+
 const header = (page: Page) => page.getByRole("banner")
 const nav = (page: Page) => header(page).getByRole("navigation", { name: "Primary" })
 const announcement = (page: Page) => page.getByRole("region", { name: "Announcements" })
 const menuButton = (page: Page) => header(page).getByRole("button", { name: "Open menu" })
-
-/** About, once its links know the address: Next.js puts the marked links in the place of the first. */
-async function openAbout(page: Page) {
-  await page.goto("/about")
-  await waitForStillPage(page)
-  await expect(header(page).getByRole("link", { name: /^(Sign in|Account)$/ })).toBeVisible()
-}
 
 async function openMenu(page: Page) {
   await menuButton(page).click()
@@ -482,6 +479,16 @@ test.describe("a phone's own screen", () => {
     await expect(says("format-detection")).toHaveAttribute("content", "telephone=no")
   })
 
+  // A page that still has the template's frame.
+  test("makes no phone link of a plain number on an order", async ({ page, shopper }) => {
+    await signIn(page, shopper)
+    await page.goto(`/orders/${shopper.order}`)
+    await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute(
+      "content",
+      "telephone=no"
+    )
+  })
+
   test("keeps the header clear of its camera when it is held sideways", async ({
     page,
     isMobile,
@@ -502,13 +509,36 @@ test.describe("a phone's own screen", () => {
 })
 
 test.describe("the account's mark", () => {
+  // The browser asks as the page starts to load, and the header's script takes that answer.
+  for (const who of ["a visitor", "a signed-in shopper"] as const) {
+    test(`needs one question to the store, asked before the page's scripts run, for ${who}`, async ({
+      page,
+      shopper,
+    }) => {
+      if (who === "a signed-in shopper") await signIn(page, shopper)
+      const asked: string[] = []
+      page.on("request", (request) => {
+        if (request.url().includes("/api/users/me")) asked.push(request.resourceType())
+      })
+      await page.route("**/*.js", async (route) => {
+        await expect.poll(() => asked).toHaveLength(1)
+        await route.continue()
+      })
+      await openAbout(page)
+      const name = who === "a visitor" ? "Sign in" : "Account"
+      await expect(header(page).getByRole("link", { name })).toBeVisible()
+      await page.waitForLoadState("networkidle")
+      expect(asked).toHaveLength(1)
+    })
+  }
+
   // FRM-26: the seed's shoppers have no name, so the store marks theirs with a tick.
   test("is a tick at the icon's shoulder that leaves the head in view, in the header and in the menu", async ({
     page,
-    shopper: { email, password },
+    shopper,
     isMobile,
   }) => {
-    expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+    await signIn(page, shopper)
     await openAbout(page)
     const link = header(page).getByRole("link", { name: "Account" })
     await expect(link).toHaveAttribute("href", "/account")

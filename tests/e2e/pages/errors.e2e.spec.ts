@@ -1,7 +1,10 @@
+import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
+import { once } from "node:events"
 
 import type { APIRequestContext } from "@playwright/test"
 
+import { line, richText, say } from "../../stack/rich-text"
 import { expect, type Page, test } from "../fixtures"
 import { expectKnownFaults } from "./pages"
 
@@ -35,14 +38,12 @@ async function failingPage(
   const slug = `${name}-${randomUUID()}`
   const signedIn = await request.post("/api/users/login", { data: { email, password } })
   const headers = { Authorization: `JWT ${(await signedIn.json()).token}` }
-  const words = { type: "text", version: 1, text: "Sorted by the river" }
-  const root = {
-    ...{ type: "root", version: 1, format: "", indent: 0, direction: null },
-    children: [{ type: "paragraph", version: 1, children: [words] }],
-  }
   const products = (limit: number) => ({
     layout: [
-      { blockType: "content", columns: [{ size: "full", richText: { root } }] },
+      {
+        blockType: "content",
+        columns: [{ size: "full", richText: richText(line(say("Sorted by the river"))) }],
+      },
       { blockType: "archive", populateBy: "collection", relationTo: "products", limit },
     ],
   })
@@ -66,11 +67,14 @@ test("a page whose products can't be read says so, in the store's own frame", as
 }, info) => {
   const { address } = await failingPage(request, admin, "too-many")
   await page.goto(address)
-  await expect(page.getByRole("heading", { name: "Oh no!" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Try Again" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Something went wrong on our side" })
+  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/")
   await expect(page.getByRole("link", { name: "Find my order" })).toBeVisible()
   // A screen reader hears the page's one h1 after a page change.
-  await expect(page.locator("main h1")).toHaveText(["Oh no!"])
+  await expect(page.locator("main h1")).toHaveText(["Something went wrong on our side"])
   // FRM-14: nobody pays on this page.
   await expect(page.getByText("Were you paying?")).toBeHidden()
 
@@ -87,7 +91,7 @@ test("a page that failed names itself in the tab, until it is asked for again an
   await page.goto(address)
   await expect(page).toHaveTitle("Something went wrong")
   await mend()
-  await page.getByRole("button", { name: "Try Again" }).click()
+  await page.getByRole("button", { name: "Try again" }).click()
   await expect(page.getByText("Sorted by the river")).toBeVisible()
   await expect(page).toHaveTitle(/^mended-/)
 })
@@ -172,6 +176,49 @@ test("a page that couldn't load at all has the logo, a way home and another try"
   await page.reload()
   await expect(failed).toBeVisible()
   await expectKnownFaults(page, info.project.name)
+})
+
+// FRM-12. What a visitor meets while the store starts again: the same build, served with no database behind
+// it. Every root layout reads one, and the panel's is never kept from an earlier visit.
+test("a root layout that fails on the server has the same page, and never a blank one", async ({
+  page,
+}, { parallelIndex }) => {
+  const port = String(3110 + parallelIndex)
+  const store = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port],
+    {
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://nobody@127.0.0.1:1/none",
+      },
+      stdio: "ignore",
+    }
+  )
+  try {
+    await expect
+      .poll(() =>
+        fetch(`http://127.0.0.1:${port}/favicon.ico`).then(
+          ({ ok }) => ok,
+          () => false
+        )
+      )
+      .toBe(true)
+    const answer = await page.goto(`http://localhost:${port}/admin/login`)
+    expect(answer!.status()).toBe(500)
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong on our side" })
+    ).toBeVisible()
+    await expect(page.getByRole("link", { name: "artisankatha, home" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute(
+      "href",
+      "/"
+    )
+  } finally {
+    store.kill()
+    await once(store, "exit")
+  }
 })
 
 // FRM-12. The template keeps its pages invisible until its script marks the page, and a browser that

@@ -39,6 +39,22 @@ describe("the page for one that couldn't load at all", () => {
     }
   })
 
+  // DESIGN.md: "the error page's heading, words and two buttons", and the ring that every control has.
+  it("has the design's sizes for the heading and the words, and its focus ring", () => {
+    const theme = read("(store)/theme.css")
+    const token = (name: string) => new RegExp(`--${name}: (.+);`).exec(theme)![1]!
+    const rule = (selector: string) =>
+      new RegExp(`^${selector} \\{ (.+) \\}$`, "m").exec(drawnAt("/"))?.[1]
+    expect(rule("h1")).toContain(token("text-h1"))
+    expect(rule("h1")).toContain(`line-height: ${token("text-h1--line-height")}`)
+    expect(rule("p")).toContain(`font-size: ${token("text-lead")}`)
+    expect(rule("a:focus-visible, button:focus-visible")).toBe(
+      "outline: 2px solid #221c16; outline-offset: 0; box-shadow: 0 0 0 5px #fce7b8"
+    )
+    // A size in px would stay as it is when a browser's own setting enlarges the text.
+    expect(drawnAt("/")).not.toMatch(/font(?:-size)?: [^;}]*\dpx/)
+  })
+
   // FRM-14
   it.each([
     ["/checkout", true],

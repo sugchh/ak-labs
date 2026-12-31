@@ -26,7 +26,7 @@ export const Business: GlobalConfig = {
       name: "legalName",
       type: "text",
       label: "The seller's legal name",
-      admin: { description: "The body that sells the pieces, and the holder of the GSTIN." },
+      admin: { description: "The body that sells the products, and the holder of the GSTIN." },
       defaultValue: "SPECTRA",
     },
     { name: "gstin", type: "text", label: "GSTIN", defaultValue: "19ACZFS8610F1ZG" },

@@ -1,6 +1,7 @@
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { ChalkAside } from "@/components/editorial/chalk-aside"
+import { WrittenWords } from "@/components/editorial/written-words"
 import { Lockup } from "@/components/layout/lockup"
 import { linkOf } from "@/components/layout/navigation"
 import type { Frame } from "@/lib/data/frame"
@@ -33,7 +34,11 @@ export function SiteFooter({ frame }: { frame: Frame }) {
         <div className="flex flex-col gap-8 lg:flex-row lg:flex-wrap lg:gap-x-16">
           <div className="flex max-w-105 flex-col items-start gap-5 lg:basis-105">
             <Lockup place="footer" />
-            {business.blurb && <p>{business.blurb}</p>}
+            {business.blurb && (
+              <p>
+                <WrittenWords text={business.blurb} />
+              </p>
+            )}
             <ChalkAside state="footer" />
           </div>
           {footer.length > 0 && (

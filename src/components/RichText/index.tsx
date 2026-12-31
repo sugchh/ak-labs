@@ -19,6 +19,7 @@ import type {
 } from "@/payload-types"
 import { BannerBlock } from "@/blocks/Banner/Component"
 import { CallToActionBlock } from "@/blocks/CallToAction/Component"
+import { NEW_TAB } from "@/lib/address"
 import { addressOfTextLink } from "@/lib/link-address"
 import { cn } from "@/utilities/cn"
 
@@ -33,9 +34,8 @@ function TextLink({
   const words = nodesToJSX({ nodes: children })
   const address = addressOfTextLink(fields)
   if (!address) return words
-  const newTab = fields.newTab && { rel: "noopener noreferrer", target: "_blank" }
   return (
-    <a href={address} {...newTab}>
+    <a href={address} {...(fields.newTab && NEW_TAB)}>
       {words}
     </a>
   )

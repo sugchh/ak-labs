@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 
 // The automatic checks of every page (DEV-11 and DEV-29): axe with the WCAG 2.2 AA rules, no sideways
 // scroll, and forced colours. A fault carries the id of its rule and where it was found. One outside the
@@ -54,7 +54,7 @@ async function axeFaults(page: Page): Promise<Fault[]> {
   return (await Promise.all(found)).flat()
 }
 
-async function overflowFaults(page: Page): Promise<Fault[]> {
+export async function overflowFaults(page: Page): Promise<Fault[]> {
   const { over, widest } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const past = [...document.body.querySelectorAll("*")].filter(
@@ -124,6 +124,14 @@ export async function faultsOf(page: Page): Promise<Fault[]> {
 // What a page in the store's own frame keeps to besides (docs/spec/01-store-frame.md, "Fitting every
 // screen"). pages.ts holds each such page to them at both widths, and frame.e2e.spec.ts at six.
 
+/** Opens About, once its links know the address: Next.js puts the marked links in the place of the first. */
+export async function openAbout(page: Page) {
+  await page.goto("/about")
+  await waitForStillPage(page)
+  const account = page.getByRole("banner").getByRole("link", { name: /^(Sign in|Account)$/ })
+  await expect(account).toBeVisible()
+}
+
 /** Enlarges the text, as a browser's own setting for its size does. */
 export async function enlargeText(page: Page, percent: number) {
   await waitForStillPage(page)
@@ -150,19 +158,29 @@ const shortTargets = (page: Page) =>
     })
   })
 
-/** Every word, price or count that stands on two lines (FRM-17). A line may end after a hyphen. */
+/**
+ * Every word, price, count or date that stands on two lines (FRM-17): "24 pieces" and "1 to 5 January" too,
+ * where their line has room for them. A line may end after a hyphen.
+ */
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
     const broken: string[] = []
+    const MONTHS =
+      "January|February|March|April|May|June|July|August|September|October|November|December"
+    const COUNTS = new RegExp(`\\d[\\d,]*\\s(?:pieces?|(?:to \\d+\\s)?(?:${MONTHS}))\\b`, "g")
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = texts.nextNode() as Text | null; node; node = texts.nextNode() as Text | null) {
       if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue
-      for (const { 0: word, index } of node.data.matchAll(/[^\s\u2010-]+/g)) {
+      const words = [...node.data.matchAll(/[^\s\u2010-]+/g), ...node.data.matchAll(COUNTS)]
+      for (const { 0: word, index } of words) {
         const range = document.createRange()
         range.setStart(node, index)
         range.setEnd(node, index + word.length)
-        const lines = new Set([...range.getClientRects()].map(({ bottom }) => Math.round(bottom)))
-        if (lines.size > 1) broken.push(word)
+        const boxes = [...range.getClientRects()]
+        const lines = new Set(boxes.map(({ bottom }) => Math.round(bottom)))
+        const width = boxes.reduce((sum, box) => sum + box.width, 0)
+        const room = node.parentElement.closest("p, li, h1, h2, h3")?.clientWidth ?? Infinity
+        if (lines.size > 1 && (!/\s/.test(word) || width <= room)) broken.push(word)
       }
     }
     return broken

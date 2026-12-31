@@ -3,6 +3,8 @@
 // Next.js has a switch of its own for this, experimental.useOffline. It keeps each press waiting for as long
 // as the line is gone, a form's too, and then sends it by itself, where a shopper should hear at once.
 
+import { linkPressed } from "@/lib/link-press"
+
 /** What a press says when the line is cut. */
 export const OFFLINE = "You're offline. Try again."
 /** What a press says when nothing came back, though the browser takes itself to be online. */
@@ -15,6 +17,10 @@ let show = (_words: string) => {}
 /** Says in the frame's own way that a press came to nothing. Each frame shows one line at a time. */
 export const sayOffline = (words = OFFLINE) => show(words)
 
+let undoNext = () => {}
+/** What gives back what a press takes from the page, such as a search its word, if its page change is lost. */
+export const ifLost = (undo: () => void) => void (undoNext = undo)
+
 /** An address without the word that Next.js adds to its own requests, or a part of the page. */
 function plain(address: string) {
   const url = new URL(address, location.href)
@@ -23,14 +29,9 @@ function plain(address: string) {
   return url.href
 }
 
-/** The link that a press leaves the page by, in this tab. */
-function linkOf(event: MouseEvent) {
-  const link = event.target instanceof Element ? event.target.closest("a") : null
-  const isPlain = !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey
-  if (!link || !isPlain || !/^https?:/.test(link.href) || link.hasAttribute("download")) return null
-  if (link.target && link.target !== "_self") return null
-  return link.hash && plain(link.href) === plain(location.href) ? null : link
-}
+/** Whether a link leads to a part of the page that is shown. */
+const isWithinPage = (link: HTMLAnchorElement) =>
+  link.hash !== "" && plain(link.href) === plain(location.href)
 
 /**
  * Keeps the page when a page change gets no answer, for as long as the frame stands. `say` shows a line of
@@ -43,10 +44,11 @@ export function keepPage(say: (words: string) => void) {
   let from = plain(location.href)
   // A page change stands until the next one starts.
   let latest = 0
-  const here = () => void (from = plain(location.href))
+  const rememberPlace = () => void (from = plain(location.href))
 
-  const lose = (turn: number, asked: string, words?: string) => {
+  const lose = (turn: number, asked: string, undo: () => void, words?: string) => {
     if (turn !== latest) return
+    undo()
     sayOffline(words)
     const shown = plain(location.href)
     if (shown === from && asked !== from) {
@@ -69,10 +71,12 @@ export function keepPage(say: (words: string) => void) {
       return fetch(input, init)
     }
     const turn = (latest += 1)
+    const undo = undoNext
+    undoNext = () => {}
     const asked = plain(input instanceof Request ? input.url : String(input))
     const answer = await fetch(input, init).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
-      lose(turn, asked, answer ? NO_ANSWER : undefined)
+      lose(turn, asked, undo, answer ? NO_ANSWER : undefined)
       return never
     }
     // The line can drop halfway through the answer too.
@@ -80,7 +84,7 @@ export function keepPage(say: (words: string) => void) {
     const body = new ReadableStream<Uint8Array>({
       async pull(rest) {
         const part = await reader.read().catch(() => null)
-        if (!part) lose(turn, asked)
+        if (!part) lose(turn, asked, undo)
         else if (part.done) rest.close()
         else rest.enqueue(part.value)
       },
@@ -93,21 +97,23 @@ export function keepPage(say: (words: string) => void) {
   }
 
   const onClick = (event: MouseEvent) => {
-    here()
-    if (navigator.onLine || !linkOf(event)) return
-    // The press goes no further, so a menu that the link stands in stays open too.
+    rememberPlace()
+    const link = navigator.onLine ? null : linkPressed(event)
+    if (!link || isWithinPage(link)) return
+    // The press goes no further, so a menu that the link stands in stays open too. What closes one on Back
+    // listens on the window as well (close-on-back.ts).
     event.preventDefault()
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     sayOffline()
   }
   addEventListener("click", onClick, true)
-  addEventListener("submit", here, true)
-  addEventListener("popstate", here, true)
+  addEventListener("submit", rememberPlace, true)
+  addEventListener("popstate", rememberPlace, true)
   return () => {
     window.fetch = fetch
     show = () => {}
     removeEventListener("click", onClick, true)
-    removeEventListener("submit", here, true)
-    removeEventListener("popstate", here, true)
+    removeEventListener("submit", rememberPlace, true)
+    removeEventListener("popstate", rememberPlace, true)
   }
 }

@@ -127,7 +127,7 @@ const bannedStyling = [
   // No control is jute. Caught here: a disabled state in jute, in any of its spellings and
   // stacked with any other state, and a pill whose one class string sets a jute edge. A pill
   // whose classes are joined from several strings (a variant table, a function's arguments, a
-  // template) is out of a lint rule's reach; src/components/ui/control-edges.test.tsx holds the
+  // template) is out of a lint rule's reach; src/components/ui/control-edges.test.ts holds the
   // shared ones instead. Jute stays legal on its own for hairlines, rules, fact tags, panels and
   // cards, and for the lightbox's Close, the one light edge on the dark backdrop.
   [

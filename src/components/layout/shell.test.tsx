@@ -63,7 +63,7 @@ const FRAME: Frame = {
     supportHours: "8 am to 8 pm IST, every day",
     whatsApp: "+919876543210",
   },
-  pages: ["/search", "/login", "/account", "/help", "/bag"],
+  ownLinks: ["/search", "/login", "/account", "/help", "/bag"],
 }
 
 const linksIn = (html: string) => html.match(/<a\b[^>]*>/g) ?? []
@@ -109,7 +109,7 @@ describe("the shell", () => {
   // FRM-3: a link shows only when its page exists. No step has built these pages yet.
   it("leaves out the search, Help and the bag until their pages are there, on the checkout too", () => {
     const html = renderToStaticMarkup(
-      <SiteHeader frame={{ ...FRAME, header: [], menu: [], pages: ["/login", "/account"] }} />
+      <SiteHeader frame={{ ...FRAME, header: [], menu: [], ownLinks: ["/login", "/account"] }} />
     )
 
     expect(linksIn(html)).toEqual([expect.stringMatching(/aria-label="artisankatha, home"/)])
@@ -165,6 +165,14 @@ describe("the shell", () => {
       "/policies/grievance",
     ])
     expect(html).toContain("© 2027 Nanritam. GSTIN 19ACZFS8610F1ZG (SPECTRA). Prices in rupees.")
+  })
+
+  // FRM-38
+  it("never breaks a phone number in what the footer says of the store", () => {
+    const business = { ...FRAME.business, blurb: "Call the stall on +91 98765 43210." }
+    expect(renderToStaticMarkup(<SiteFooter frame={{ ...FRAME, business }} />)).toContain(
+      'Call the stall on <span class="whitespace-nowrap">+91 98765 43210</span>.</p>'
+    )
   })
 
   it("says nothing in the footer of a detail that Business details leaves empty", () => {

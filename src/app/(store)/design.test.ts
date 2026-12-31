@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
-// DESIGN.md describes this store alone: nothing of the old one's that this store doesn't build, and no
-// record that only the old repos hold.
+// DESIGN.md came from the old store. It describes no part below, which this store leaves out for good, and
+// names no record that only the old repos hold. It still describes reviews, which aren't in this build
+// (docs/spec/README.md): whether those parts go is the store owner's choice.
 const DESIGN = readFileSync(new URL("../../../DESIGN.md", import.meta.url), "utf8")
 
 /** The lines of the document that hold the pattern, cut to the words around it. */

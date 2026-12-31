@@ -1,11 +1,15 @@
 import type { Route } from "@playwright/test"
 
-import { expect, type Page, test } from "../fixtures"
+import { expect, type Page, test, WAYS_BACK } from "../fixtures"
 import { waitForStillPage } from "./checks"
 
 // A press that finds the line cut (docs/spec/01-store-frame.md, "When the line drops or the store fails"):
 // before the press, when the browser knows that it is offline, and after the store has acted, when only
 // its answer is lost.
+
+// The menu's code comes at the press that opens it, so these cases have a time limit of their own, with room
+// for a busy runner (CODING_STANDARDS.md).
+test.describe.configure({ timeout: 90_000 })
 
 const OFFLINE = "You're offline. Try again."
 
@@ -85,26 +89,32 @@ for (const [when, cut] of Object.entries(CUTS)) {
   }
 }
 
-const openMenu = (page: Page) => page.getByRole("button", { name: "Open menu" })
+const menuButton = (page: Page) => page.getByRole("button", { name: "Open menu" })
 
-test("a link in the open menu keeps the menu open while the line is cut", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, "a laptop's links are in the header")
-  await page.goto("/about")
-  await openMenu(page).click()
-  const menu = page.getByRole("dialog", { name: "Menu" })
-  await page.context().setOffline(true)
-  await menu.getByRole("link", { name: "All pieces" }).click()
-  // By its role, as a screen reader finds it: an open menu hides the rest of the page from one.
-  await expect(page.getByRole("status")).toHaveText(OFFLINE)
-  await expect(menu).toBeVisible()
-  await expect(page).toHaveURL("/about")
-  await page.context().setOffline(false)
-  await menu.getByRole("link", { name: "All pieces" }).click()
-  await expect(page).toHaveURL("/shop")
-})
+// Both ways, since what closes the menu on Back hears of the press too.
+for (const [way, prepare] of Object.entries(WAYS_BACK)) {
+  test(`a link in the open menu keeps the menu open while the line is cut, where Back is ${way}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop's links are in the header")
+    await prepare(page)
+    await page.goto("/about")
+    await menuButton(page).click()
+    const menu = page.getByRole("dialog", { name: "Menu" })
+    await expect(menu).toBeVisible()
+    await page.context().setOffline(true)
+    await menu.getByRole("link", { name: "All pieces" }).click()
+    // By its role, as a screen reader finds it: an open menu hides the rest of the page from one.
+    await expect(page.getByRole("status")).toHaveText(OFFLINE)
+    await waitForStillPage(page)
+    await expect(menu).toBeVisible()
+    await expect(page).toHaveURL("/about")
+    await page.context().setOffline(false)
+    await menu.getByRole("link", { name: "All pieces" }).click()
+    await expect(page).toHaveURL("/shop")
+  })
+}
 
 // FRM-28 and FRM-29. Every part whose code comes at a press shares lib/on-demand.ts, and the menu is the
 // first of them.
@@ -137,17 +147,17 @@ test.describe("the menu's code", () => {
       test.skip(!isMobile, "a laptop has no menu")
       await cut(page)
       for (let time = 1; time <= 2; time += 1) {
-        await openMenu(page).click()
+        await menuButton(page).click()
         await expect(page.getByRole("status")).toHaveText(OFFLINE)
-        await expect(openMenu(page)).toBeFocused()
-        await expect(openMenu(page)).not.toHaveAttribute("aria-busy", "true")
+        await expect(menuButton(page)).toBeFocused()
+        await expect(menuButton(page)).not.toHaveAttribute("aria-busy", "true")
       }
       await expect(menu(page)).toBeHidden()
       expect(await isSamePage(page)).toBe(true)
 
       await page.unroute("**/_next/static/**")
       await page.context().setOffline(false)
-      await openMenu(page).click()
+      await menuButton(page).click()
       await expect(menu(page)).toBeVisible()
       expect(await isSamePage(page)).toBe(true)
     })
@@ -171,13 +181,13 @@ test.describe("the menu's code", () => {
     page.on("load", () => (loading = false))
 
     const loaded = page.waitForEvent("load")
-    await openMenu(page).click()
+    await menuButton(page).click()
     await loaded
     expect(gone.size).toBeGreaterThan(0)
     expect(await isSamePage(page)).toBe(false)
     await waitForStillPage(page)
     await page.evaluate(() => Object.assign(window, { isSamePage: true }))
-    await openMenu(page).click()
+    await menuButton(page).click()
     await expect(page.getByRole("status")).toHaveText(OFFLINE)
     expect(await isSamePage(page)).toBe(true)
   })
@@ -194,7 +204,7 @@ test.describe("the menu's code", () => {
     })
     const slow = await page.context().newCDPSession(page)
     await slow.send("Emulation.setCPUThrottlingRate", { rate: 4 })
-    const wait = await openMenu(page).evaluate(async (button) => {
+    const wait = await menuButton(page).evaluate(async (button) => {
       const pressed = performance.now()
       const drawn = new Promise<number>((resolve) => {
         const watch = new MutationObserver(() => {
@@ -209,7 +219,7 @@ test.describe("the menu's code", () => {
       return (await drawn) - pressed
     })
     expect(wait).toBeLessThan(200)
-    await expect(openMenu(page)).toHaveAttribute("aria-busy", "true")
+    await expect(menuButton(page)).toHaveAttribute("aria-busy", "true")
     await slow.send("Emulation.setCPUThrottlingRate", { rate: 1 })
 
     arrive()

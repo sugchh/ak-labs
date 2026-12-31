@@ -58,8 +58,8 @@ export const phoneInset4 = "max-md:px-[clamp(16px,calc(100vw*16/360),--spacing(4
 export const phoneInset6 = "max-md:px-[clamp(24px,calc(100vw*24/360),--spacing(6))]"
 export const phoneInset8 = "max-md:px-[clamp(32px,calc(100vw*32/360),--spacing(8))]"
 
-// A link set in a line of text: bold, and 44 px tall to the pointer while its line keeps its height, since
-// the padding of a word in a line moves no line. tallLink in Body or Lead, tallSmallLink in Small.
-export const tallLink = "py-3.25"
-export const tallSmallLink = "py-3.5"
-export const textLink = `${tallLink} font-bold`
+/**
+ * A link set in a line of text, in Body or Lead: bold, and 44 px tall to the pointer while its line keeps its
+ * height, since the padding of a word in a line moves no line.
+ */
+export const textLink = "py-3.25 font-bold"

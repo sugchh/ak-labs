@@ -24,7 +24,7 @@ vi.mock("next/link", () => ({
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const PAGES = ["/login", "/account"]
+const OWN_LINKS = ["/login", "/account"] as const
 const ASHA = { id: 1, email: "asha@example.com", name: "Asha Devi" }
 
 /** The two parts, afresh: each page asks once who is signed in, and keeps the answer. */
@@ -34,13 +34,13 @@ async function parts() {
 }
 
 /** What a browser shows of a part once Payload has answered with this user. */
-async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount", ok = true) {
-  const answer = { ok, json: async () => ({ user }) }
+async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount") {
+  const answer = { ok: true, json: async () => ({ user }) }
   const asked = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer as unknown as Response)
   const { [part]: Part } = await parts()
   const box = document.body.appendChild(document.createElement("div"))
   const root = createRoot(box)
-  await act(async () => root.render(<Part pages={PAGES} />))
+  await act(async () => root.render(<Part ownLinks={OWN_LINKS} />))
   const markup = box.innerHTML
   await act(async () => root.unmount())
   return { markup, asked }
@@ -53,7 +53,10 @@ const words = (markup: string) =>
 const drawn = (part: ReactNode) => renderToStaticMarkup(part)
 
 beforeEach(() => vi.restoreAllMocks())
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+  vi.useRealTimers()
+  document.body.replaceChildren()
+})
 
 describe("the header's account link", () => {
   it("is the person outline, named Sign in, to Sign in, without a session", async () => {
@@ -66,7 +69,7 @@ describe("the header's account link", () => {
 
   it("is an empty place of its own size on the page as it is drawn, so a signed-in shopper never reads Sign in", async () => {
     const { AccountLink } = await parts()
-    const place = drawn(<AccountLink pages={PAGES} />)
+    const place = drawn(<AccountLink ownLinks={OWN_LINKS} />)
     expect(place).toMatch(/^<span aria-hidden="true" class="[^"]+"><\/span>$/)
     const size = /class="([^"]+)"/.exec(place)![1]!.split(" ")
     expect(size).toEqual(expect.arrayContaining(["h-11", "w-[min(2.75rem,20vw)]"]))
@@ -96,10 +99,31 @@ describe("the header's account link", () => {
     expect(words(markup)).toEqual([])
   })
 
-  it("is Sign in when the store can't say who is signed in", async () => {
-    const { markup } = await shownTo(ASHA, "AccountLink", false)
-    expect(markup).toContain('aria-label="Sign in"')
-  })
+  it.each([
+    ["answers with an error", async () => new Response("", { status: 500 })],
+    ["doesn't answer", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])(
+    "stays an empty place while the store %s, and asks again until it says who is signed in",
+    async (_, failure) => {
+      vi.useFakeTimers()
+      const asked = vi.spyOn(globalThis, "fetch").mockImplementation(failure)
+      const { AccountLink } = await parts()
+      const box = document.body.appendChild(document.createElement("div"))
+      const root = createRoot(box)
+      await act(async () => root.render(<AccountLink ownLinks={OWN_LINKS} />))
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(box.innerHTML).toBe(drawn(<AccountLink ownLinks={OWN_LINKS} />))
+      expect(box.querySelector("a")).toBeNull()
+
+      asked.mockImplementation(async () => Response.json({ user: ASHA }))
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(box.querySelector("a")!.getAttribute("aria-label")).toBe("Account")
+      asked.mockClear()
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(asked).not.toHaveBeenCalled()
+      await act(async () => root.unmount())
+    }
+  )
 
   it("shows only while its page exists", async () => {
     const answer = { ok: true, json: async () => ({ user: null }) }
@@ -107,7 +131,7 @@ describe("the header's account link", () => {
     const { AccountLink } = await parts()
     const box = document.body.appendChild(document.createElement("div"))
     const root = createRoot(box)
-    await act(async () => root.render(<AccountLink pages={["/account"]} />))
+    await act(async () => root.render(<AccountLink ownLinks={["/account"]} />))
     expect(box.childElementCount).toBe(0)
     await act(async () => root.unmount())
   })
@@ -138,7 +162,7 @@ describe("the menu's account row", () => {
 
   it("is empty until the store has answered, with no link, words or icon, never Sign in", async () => {
     const { MenuAccount } = await parts()
-    const markup = drawn(<MenuAccount pages={PAGES} />)
+    const markup = drawn(<MenuAccount ownLinks={OWN_LINKS} />)
     expect(markup).not.toContain("<a ")
     expect(words(markup)).toEqual([])
     expect(markup).not.toContain("data-icon")
