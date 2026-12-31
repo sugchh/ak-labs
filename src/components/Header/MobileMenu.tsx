@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/template-sheet"
+import { closeOnLink } from "@/lib/close-on-link"
 import { useAuth } from "@/providers/Auth"
 import { MenuIcon } from "lucide-react"
 import Link from "next/link"
@@ -49,7 +50,7 @@ export function MobileMenu({ menu }: Props) {
         <MenuIcon className="h-4" />
       </SheetTrigger>
 
-      <SheetContent side="left" className="px-4">
+      <SheetContent side="left" className="px-4" onClick={closeOnLink(setIsOpen)}>
         <SheetHeader className="px-0 pt-4 pb-0">
           <SheetTitle>My Store</SheetTitle>
 

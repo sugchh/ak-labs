@@ -1,0 +1,56 @@
+"use client"
+// Next.js moves no focus as a link changes the page, so the browser does what is left: the focus stays on
+// the pressed link, or goes nowhere when the link went with its page. This moves it, in both frames.
+
+import { usePathname, useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useRef } from "react"
+
+import "@/lib/history-steps"
+
+/**
+ * After a page change, gives the focus to the page's main part, so that the next Tab reaches the page's
+ * first control, and says the new page's heading to a screen reader. Next.js's own announcement reads the
+ * tab's title before it has changed, so it names the page just left: the stylesheets switch it off.
+ */
+export function PageChange() {
+  return (
+    <Suspense fallback={null}>
+      <Announcement />
+    </Suspense>
+  )
+}
+
+function Announcement() {
+  const path = usePathname()
+  // A category is a page of its own, though its name is in the query until step 4 gives it an address. A
+  // change in the rest of the query, such as another order, is still the same page.
+  const category = useSearchParams().get("category")
+  const page = `${path}?${category ?? ""}`
+  const shown = useRef(page)
+  const words = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (shown.current === page) return
+    shown.current = page
+    const main = document.querySelector("main")
+    if (!main) return
+    // The router has put the page where it starts already, or Back where it was left.
+    main.focus({ preventScroll: true })
+
+    const announcement = words.current!
+    announcement.textContent = ""
+    // The loader can stand in the page's place until the heading comes.
+    const announce = () => {
+      const heading = main.querySelector("h1")?.textContent.trim()
+      if (!heading) return
+      announcement.textContent = heading
+      waiting.disconnect()
+    }
+    const waiting = new MutationObserver(announce)
+    waiting.observe(main, { subtree: true, childList: true, characterData: true })
+    announce()
+    return () => waiting.disconnect()
+  }, [page])
+
+  return <p ref={words} aria-live="assertive" className="sr-only" />
+}

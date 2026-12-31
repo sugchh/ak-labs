@@ -4,9 +4,12 @@ import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
+import { useCloseOnBack } from "@/lib/close-on-back"
+import { isFocusOnPage } from "@/lib/page-focus"
 import { cn } from "@/utilities/cn"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  useCloseOnBack(props.open ?? false, () => props.onOpenChange?.(false))
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
@@ -59,6 +62,8 @@ function SheetContent({
             "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t",
           className
         )}
+        // A page that a link led to has the focus by now, so the button that opened this doesn't take it.
+        onCloseAutoFocus={(event) => isFocusOnPage() && event.preventDefault()}
         {...props}
       >
         {children}
