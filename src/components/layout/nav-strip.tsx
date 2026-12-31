@@ -37,7 +37,15 @@ export function NavStrip({ children }: { children: ReactNode }) {
   }, [])
   return (
     <div className="relative -mx-8 lg:mx-0">
-      <div ref={strip} className={STRIP}>
+      <div
+        ref={strip}
+        className={STRIP}
+        // A browser leaves a link that is cut at the edge as it stands. One that a mouse presses mustn't move
+        // under it.
+        onFocus={({ target }) =>
+          target.matches(":focus-visible") && target.scrollIntoView({ block: "nearest" })
+        }
+      >
         <div className="relative w-max min-w-full lg:w-auto">
           <span ref={first} className={`${END} left-6`} />
           {children}

@@ -27,6 +27,17 @@ const linksIn = (scope: Locator) =>
       links.map((link) => [link.textContent, link.getAttribute("href")] as const)
     )
 
+/** The navigation's box that scrolls sideways. */
+const strip = (page: Page) => nav(page).locator("ul").locator("xpath=../..")
+/** Scrolls the navigation until its last link is cut in the middle, and gives the place. */
+const cutLastLink = (page: Page) =>
+  strip(page).evaluate((each) => {
+    const links = each.querySelectorAll("a")
+    const last = links[links.length - 1]!.getBoundingClientRect()
+    each.scrollLeft += last.left + last.width / 2 - each.getBoundingClientRect().right
+    return each.scrollLeft
+  })
+
 const box = async (part: Locator) => (await part.boundingBox())!
 
 // The settings' links, as the seed writes them: the shop, the four categories and About.
@@ -268,6 +279,54 @@ test.describe("the navigation's row", () => {
     // From 1,024 px the row wraps onto a second centred line instead.
     await page.setViewportSize({ width: 1024, height: 900 })
     await expect(edges().filter({ visible: true })).toHaveCount(0)
+  })
+
+  // Chrome scrolls a link in that is wholly out of view, and leaves one that is half out as it stands.
+  for (const [how, reach] of [
+    ["Tab", (page: Page) => page.keyboard.press("Tab")],
+    ["a script", (page: Page) => nav(page).getByRole("link").last().focus()],
+  ] as const) {
+    test(`brings a link that is cut at its edge in whole, when the focus comes by ${how}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "below 768 px the links are in the menu")
+      await page.setViewportSize({ width: 768, height: 900 })
+      await openAbout(page)
+      await enlargeText(page, 200)
+      const links = nav(page).getByRole("link")
+      // The keyboard is on the link before it.
+      await links.nth(-2).focus()
+      await page.keyboard.press("Shift+Tab")
+      await page.keyboard.press("Tab")
+      await cutLastLink(page)
+      const scrolled = await page.evaluate(() => window.scrollY)
+
+      await reach(page)
+      await expect(links.last()).toBeFocused()
+      const last = await box(links.last())
+      expect(last.x + last.width).toBeLessThanOrEqual(768)
+      await expect(nav(page).locator('[data-more="after"]')).toHaveCount(0)
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+    })
+  }
+
+  test("stays where it is under a mouse that presses a link cut at its edge", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "below 768 px the links are in the menu")
+    await page.setViewportSize({ width: 768, height: 900 })
+    await openAbout(page)
+    await enlargeText(page, 200)
+    const at = await cutLastLink(page)
+    const last = nav(page).getByRole("link").last()
+    const { x, y, height } = await box(last)
+    await page.mouse.move(x + 20, y + height / 2)
+    await page.mouse.down()
+    await expect(last).toBeFocused()
+    expect(await strip(page).evaluate((each) => each.scrollLeft)).toBe(at)
+    await page.mouse.up()
   })
 })
 
