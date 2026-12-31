@@ -66,11 +66,12 @@ test.describe("a link to another page", () => {
     const back = main(page).getByRole("link", { name: "All products" })
     await expect(back).toBeFocused()
 
-    // And back to the list.
+    // And back to the list, which the menu's first link names (FRM-4).
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL("/shop")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Sky Blue Floral Diary", "Shop"])
+    await expect.poll(() => heard(page)).toEqual(["Sky Blue Floral Diary", "All pieces"])
+    await expect(page).toHaveTitle("All pieces")
     await page.keyboard.press("Tab")
     await expect(search).toBeFocused()
   })
@@ -142,14 +143,14 @@ test.describe("a link to another page", () => {
     await follow(page, main(page).getByRole("link", { name: "All products" }))
     await expect(page).toHaveURL("/shop")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Shop"])
+    await expect.poll(() => heard(page)).toEqual(["All pieces"])
     expect(isLate).toBe(true)
 
     // Back is a page change too.
     await page.goBack()
     await expect(page).toHaveURL("/products/sky-blue-floral-diary")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["Shop", "Sky Blue Floral Diary"])
+    await expect.poll(() => heard(page)).toEqual(["All pieces", "Sky Blue Floral Diary"])
   })
 })
 

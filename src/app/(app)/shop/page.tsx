@@ -4,9 +4,12 @@ import configPromise from "@payload-config"
 import { getPayload } from "payload"
 import React from "react"
 
+/** The page's name in the menu's first link, and so its heading and its name in the browser's tab (FRM-4). */
+const ALL_PIECES = "All pieces"
+
 export const metadata = {
   description: "Search for products in the store.",
-  title: "Shop",
+  title: ALL_PIECES,
 }
 
 type SearchParams = { [key: string]: string | string[] | undefined }
@@ -16,12 +19,12 @@ type Props = {
 }
 
 /** What an address asks for by a name, the first time it does, without a NUL character (FRM-40). */
-const wordsOf = (asked: string | string[] | undefined) =>
+const askedWords = (asked: string | string[] | undefined) =>
   [asked].flat()[0]?.replaceAll("\0", "").trim()
 
 export default async function ShopPage({ searchParams }: Props) {
   const asked = await searchParams
-  const [searchValue, sort, category] = [asked.q, asked.sort, asked.category].map(wordsOf)
+  const [searchValue, sort, category] = [asked.q, asked.sort, asked.category].map(askedWords)
   const payload = await getPayload({ config: configPromise })
 
   const products = await payload.find({
@@ -65,10 +68,11 @@ export default async function ShopPage({ searchParams }: Props) {
   // A screen reader hears the heading as the page changes. The list has no room for one, so it isn't drawn.
   const { docs: categories } = await payload.find({
     collection: "categories",
+    overrideAccess: false,
     pagination: false,
     select: { title: true },
   })
-  const heading = categories.find(({ id }) => String(id) === category)?.title ?? "Shop"
+  const heading = categories.find(({ id }) => String(id) === category)?.title ?? ALL_PIECES
 
   const resultsText = products.docs.length > 1 ? "results" : "result"
 
