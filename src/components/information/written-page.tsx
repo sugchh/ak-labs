@@ -128,7 +128,7 @@ function Opening({ title, hero, action }: OpeningProps) {
  * About's opening: a greeting, the title, the first words and a button, with up to six photographs under
  * them, or beside them from 1,024 px, level with their middle. Words that can't have 20rem beside the
  * photographs, as with the text enlarged, go over them. A print's cotton border stands outside its
- * photograph, so the field keeps room for it at the page's edge: 5 px, and 7 px from 768 px.
+ * photograph, so the field keeps room for it at its sides: 5 px, and 7 px from 768 px.
  */
 function OpeningWithPhotographs({ title, hero, action }: OpeningProps) {
   const { greeting, richText, links, photographs } = hero
@@ -142,7 +142,7 @@ function OpeningWithPhotographs({ title, hero, action }: OpeningProps) {
         </div>
         <Buttons links={links} action={action} className="mt-5 lg:mt-8" />
       </div>
-      <div className="mx-1.25 mt-9 max-w-[672px] empty:hidden md:mx-1.75 lg:mt-0 lg:ml-0 lg:w-[clamp(540px,51.25%,672px)]">
+      <div className="mx-1.25 mt-9 max-w-[672px] empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
         <PhotographField photographs={photographs} />
       </div>
     </div>

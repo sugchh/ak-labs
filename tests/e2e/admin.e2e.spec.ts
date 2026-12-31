@@ -4,7 +4,10 @@ import type { Request } from "@playwright/test"
 
 import { expect, type Page, test } from "./fixtures"
 import { login } from "../helpers/login"
+import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
+import { line, richText, say } from "../stack/rich-text"
+import { KEYS } from "../stack/settings.mjs"
 
 test.describe("Admin Panel", () => {
   // One after the other, since two of them change the footer: a category that one deletes fails the other's save.
@@ -59,7 +62,68 @@ test.describe("Admin Panel", () => {
 
     await page.locator('input[name="title"]').fill("A draft about the stall")
     await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
+    await page.locator('input[name="hero.greeting"]').fill("Aaiye!")
+    await expect(preview.getByText("Aaiye!")).toBeVisible()
   })
+
+  // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
+  // for the photographs, of which there are six at most. Visitors never see the draft.
+  for (const { many, photographs, paragraphs, statements } of [
+    { many: "nothing", photographs: 0, paragraphs: 0, statements: 0 },
+    { many: "one of each", photographs: 1, paragraphs: 1, statements: 1 },
+    { many: "about half", photographs: 4, paragraphs: 2, statements: 2 },
+    { many: "three times as much as drawn", photographs: 6, paragraphs: 9, statements: 9 },
+  ]) {
+    test(`About holds ${many} in its sections, on a phone and on a laptop`, async ({ page }) => {
+      test.setTimeout(120_000)
+      const { doc, address } = await addressOf(page, "pages", "about")
+      const { docs: media } = await (await page.request.get("/api/media?limit=1")).json()
+      const each = <Thing>(count: number, thing: (at: number) => Thing) =>
+        Array.from({ length: count }, (_, at) => thing(at))
+      const words = "It helps artisans from different regions of India earn a decent livelihood."
+      const saved = await page.request.patch(`${address}?draft=true`, {
+        data: {
+          title: "About the stall",
+          hero: {
+            ...doc.hero,
+            greeting: photographs > 0 ? "Namaskar!" : "",
+            photographs: each(photographs, () => media[0].id),
+          },
+          layout: [
+            {
+              blockType: "band",
+              heading: paragraphs > 0 ? "Everyone who runs the stall, and why they started it" : "",
+              richText: richText(...each(paragraphs, () => line(say(words)))),
+            },
+            {
+              blockType: "statements",
+              heading: "How the stall works",
+              statements: each(statements, (at) => ({
+                icon: "box",
+                title: at % 2 ? "Wrapped" : "Photographed by us just as each piece is",
+                text: at % 3 ? words : "",
+              })),
+            },
+          ],
+        },
+      })
+      expect(saved).toBeOK()
+      const { PREVIEW_SECRET: previewSecret } = KEYS
+      for (const width of [360, 768, 1280]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(`/next/preview?${new URLSearchParams({ path: "/about", previewSecret })}`)
+        await expect(page).toHaveURL("/about")
+        const main = page.getByRole("main")
+        await expect(main.getByRole("img")).toHaveCount(photographs)
+        await expect(main.getByRole("heading", { level: 3 })).toHaveCount(statements)
+        // The opening, and each section that holds something.
+        await expect(main.locator("section")).toHaveCount(
+          [paragraphs, statements].filter(Boolean).length
+        )
+        expect(await storeFaultsOf(page), `${width} px`).toEqual([])
+      }
+    })
+  }
 
   // The page is drawn ahead of its visits and kept, so a change has to have it drawn again. The seed gives
   // this case a link of its own (tests/stack/seed.ts), and the case puts it back.

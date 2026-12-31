@@ -64,7 +64,7 @@ export function Statements({
             return (
               <li key={id} className="@container">
                 <span className="flex size-11 items-center justify-center rounded-pill bg-haldi text-kajal">
-                  <Icon size={24} aria-hidden="true" focusable="false" />
+                  <Icon size={24} className="size-6" aria-hidden="true" focusable="false" />
                 </span>
                 <h3 className="mt-3 text-lead font-bold">
                   <WholeWords>{title}</WholeWords>
