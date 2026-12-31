@@ -27,7 +27,8 @@ export const Header: GlobalConfig = {
     {
       name: "announcement",
       type: "array",
-      labels: { singular: "Sentence", plural: "Announcement" },
+      label: "Announcement bar",
+      labels: { singular: "Sentence", plural: "Sentences" },
       admin: {
         description:
           "The sentences of the bar over the header, two at most. With none, there is no bar.",
@@ -39,7 +40,8 @@ export const Header: GlobalConfig = {
     {
       name: "links",
       type: "array",
-      labels: { singular: "Link", plural: "Header links" },
+      label: "Header links",
+      labels: { singular: "Link", plural: "Links" },
       admin: {
         description:
           "The row under the header, on a tablet and wider. A link shows only while its page exists.",
@@ -50,7 +52,8 @@ export const Header: GlobalConfig = {
     {
       name: "menuLinks",
       type: "array",
-      labels: { singular: "Link", plural: "Menu links" },
+      label: "Menu links",
+      labels: { singular: "Link", plural: "Links" },
       admin: { description: "The rows of the menu, on a phone and a tablet." },
       defaultValue: HEADER_START.menuLinks,
       fields: [frameLink()],
@@ -58,7 +61,8 @@ export const Header: GlobalConfig = {
     {
       name: "helpLinks",
       type: "array",
-      labels: { singular: "Link", plural: "Help links in the menu" },
+      label: "Help links in the menu",
+      labels: { singular: "Link", plural: "Links" },
       admin: { description: "The rows under Help, at the menu's foot." },
       fields: [
         frameLink(),

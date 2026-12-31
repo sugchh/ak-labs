@@ -22,6 +22,7 @@ export const Footer: GlobalConfig = {
     {
       name: "columns",
       type: "array",
+      label: "Columns of links",
       labels: { singular: "Column", plural: "Columns" },
       admin: {
         description:
@@ -41,7 +42,8 @@ export const Footer: GlobalConfig = {
     {
       name: "legalLinks",
       type: "array",
-      labels: { singular: "Link", plural: "Legal links" },
+      label: "Legal links",
+      labels: { singular: "Link", plural: "Links" },
       admin: { description: "The links of the footer's last line, beside the seller's names." },
       fields: [frameLink()],
     },
