@@ -86,6 +86,20 @@ export const plugins: Plugin[] = [
       isCustomer: customerOnlyFieldAccess,
       isDocumentOwner,
     },
+    carts: {
+      // A guest's secret opens the cart to whoever holds it, so it goes once an account has the cart. The
+      // plugin's page asks for that too, and the plugin's own field access drops what it asks.
+      cartsCollectionOverride: ({ defaultCollection }) => ({
+        ...defaultCollection,
+        hooks: {
+          ...defaultCollection.hooks,
+          beforeChange: [
+            ...(defaultCollection.hooks?.beforeChange ?? []),
+            ({ data }) => (data.customer ? { ...data, secret: null } : data),
+          ],
+        },
+      }),
+    },
     customers: {
       slug: "users",
     },

@@ -19,7 +19,10 @@ export const Providers: React.FC<{
           api={{
             cartsFetchQuery: {
               depth: 2,
+              // Whose cart it is (Auth/useShopOf.ts), and nothing more of them than a date.
+              select: { customer: true },
               populate: {
+                users: { createdAt: true },
                 products: {
                   slug: true,
                   title: true,

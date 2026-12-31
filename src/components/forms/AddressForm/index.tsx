@@ -3,7 +3,6 @@ import React, { useCallback } from "react"
 import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useEcommerce } from "@payloadcms/plugin-ecommerce/client/react"
 import { defaultCountries as supportedCountries } from "@payloadcms/plugin-ecommerce/client/react"
 import { Address, Config } from "@/payload-types"
 import {
@@ -20,6 +19,7 @@ import { SubmitButton } from "@/components/ui/submit-button"
 import { Message } from "@/components/Message"
 import { answerOf, Refused, useFailure } from "@/lib/answers"
 import { send } from "@/lib/send"
+import { useAuth } from "@/providers/Auth"
 import { deepMergeSimple } from "payload/shared"
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
@@ -80,7 +80,7 @@ export const AddressForm: React.FC<Props> = ({
 
   // Not the shop plugin's own way to save an address. That one asks nothing of the store unless the plugin
   // knows who is signed in, which one lost answer keeps from it until the page is loaded again.
-  const { onLogin: readShopAgain } = useEcommerce()
+  const { readShopAgain } = useAuth()
   const { failure, say, fail, isUnanswered } = useFailure()
 
   const onSubmit = useCallback(
