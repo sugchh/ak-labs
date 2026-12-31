@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 
-import { expect, test } from "./fixtures"
+import type { Request } from "@playwright/test"
+
+import { expect, type Page, test } from "./fixtures"
 import { login } from "../helpers/login"
 import { photograph } from "../stack/photograph.mjs"
 
@@ -98,6 +100,64 @@ test.describe("Admin Panel", () => {
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About us", old])
   })
+
+  // A moment after each change the form asks the store about its fields, and it gives a save no wait. So the
+  // question can leave before the save, and its answer, which knows of no refusal, can come after one.
+  for (const { what, open, field, wrong, right, words } of [
+    {
+      what: "a setting",
+      open: (page: Page) => page.goto("/admin/globals/header"),
+      field: "links.0.link.url",
+      wrong: "javascript:alert(1)",
+      right: "/shop",
+      words: /^Type a path of this store/,
+    },
+    {
+      what: "a collection",
+      open: async (page: Page) => {
+        await page.goto("/admin/collections/categories")
+        await page.getByRole("link", { name: "Jewellery", exact: true }).click()
+      },
+      field: "title",
+      wrong: "",
+      right: "Jewellery",
+      words: /^This field is required/,
+    },
+  ]) {
+    test(`the reason for a refused save stays beside its field in ${what}, whatever answer comes late`, async ({
+      page,
+    }) => {
+      await open(page)
+      const input = page.locator(`input[name="${field}"]`)
+      await expect(input).toHaveValue(right)
+      const isQuestion = (request: Request) =>
+        request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
+      const { promise: isRefused, resolve: answer } = Promise.withResolvers<void>()
+      await page.route(
+        (url) => url.pathname.startsWith("/admin/"),
+        async (route) => {
+          if (isQuestion(route.request())) await isRefused
+          await route.continue()
+        }
+      )
+      const asked = page.waitForRequest(isQuestion)
+      const answered = page.waitForResponse((late) => isQuestion(late.request()))
+      await input.fill(wrong)
+      await asked
+      await page.locator("#action-save").click()
+      const reason = page.getByText(words)
+      await expect(reason).toBeVisible()
+
+      answer()
+      await (await answered).finished()
+      await page.waitForTimeout(500)
+      await expect(reason).toBeVisible()
+
+      // It goes with what it was about.
+      await input.fill(right)
+      await expect(reason).toBeHidden()
+    })
+  }
 
   // The seed gives this case a page, a category and a column of links of its own too.
   test("a link leaves the store's pages at the next visit once its page is unpublished or its category deleted, and comes back", async ({
