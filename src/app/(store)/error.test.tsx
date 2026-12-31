@@ -43,9 +43,10 @@ afterEach(async () => {
 })
 
 describe.each([
-  ["the store's own frame", StoreError, "Something went wrong on our side"],
-  ["the template's frame", TemplateError, "Oh no!"],
-])("the error page in %s", (_, RouteError, failed) => {
+  ["the store's own frame", StoreError],
+  ["the template's frame", TemplateError],
+])("the error page in %s", (_, RouteError) => {
+  const failed = "Something went wrong on our side"
   /** Next.js at this search's address, reached by a search, or by Back or Forward. */
   const goTo = (term: string) =>
     act(async () =>
@@ -68,6 +69,16 @@ describe.each([
       await goTo("kantha")
       expect(heading()).toBe("Pieces for kantha")
     }
+  })
+
+  it("says what happened in plain words, with another try and a way home", async () => {
+    await goTo("jute")
+    expect(document.body.textContent).toContain(
+      "This page didn't load, and it's nothing you did. Try again in a moment."
+    )
+    expect(document.querySelector("button")!.textContent).toBe("Try again")
+    const home = document.querySelector("a")!
+    expect([home.textContent, home.getAttribute("href")]).toEqual(["Go to the home page", "/"])
   })
 
   it("stands for the next search too when that one fails", async () => {

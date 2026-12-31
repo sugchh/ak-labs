@@ -66,11 +66,14 @@ test("a page whose products can't be read says so, in the store's own frame", as
 }, info) => {
   const { address } = await failingPage(request, admin, "too-many")
   await page.goto(address)
-  await expect(page.getByRole("heading", { name: "Oh no!" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Try Again" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Something went wrong on our side" })
+  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/")
   await expect(page.getByRole("link", { name: "Find my order" })).toBeVisible()
   // A screen reader hears the page's one h1 after a page change.
-  await expect(page.locator("main h1")).toHaveText(["Oh no!"])
+  await expect(page.locator("main h1")).toHaveText(["Something went wrong on our side"])
   // FRM-14: nobody pays on this page.
   await expect(page.getByText("Were you paying?")).toBeHidden()
 
@@ -87,7 +90,7 @@ test("a page that failed names itself in the tab, until it is asked for again an
   await page.goto(address)
   await expect(page).toHaveTitle("Something went wrong")
   await mend()
-  await page.getByRole("button", { name: "Try Again" }).click()
+  await page.getByRole("button", { name: "Try again" }).click()
   await expect(page.getByText("Sorted by the river")).toBeVisible()
   await expect(page).toHaveTitle(/^mended-/)
 })
