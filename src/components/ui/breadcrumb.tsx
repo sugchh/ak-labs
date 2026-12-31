@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 // a list of links.
 // - A navigation landmark named Breadcrumb, in small dust type.
 // - From 768 px an ordered list. Each parent is a Next.js link 44 px tall, dust, with a kajal
-//   underline under the pointer and at the keyboard's focus. A 16 px dust chevron follows it
+//   underline under the pointer and a press, and at the keyboard's focus. A 16 px dust chevron follows it
 //   inside its own item, hidden from a screen reader, so a wrapped line never starts with one.
 //   The page shown is kajal at 700, marked aria-current, and not a link.
 // - Below 768 px the list gives way to one link to the parent: a 16 px kajal chevron and the
@@ -19,7 +19,7 @@ type LinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: UrlObject }
 
 // Its padding, which a margin takes back, makes a short name such as "Home" 44 px wide to the pointer.
 const link =
-  "-mx-1.5 inline-flex min-h-11 min-w-11 items-center px-1.5 text-dust no-underline decoration-kajal hover:underline focus-visible:underline"
+  "-mx-1.5 inline-flex min-h-11 min-w-11 items-center px-1.5 text-dust no-underline decoration-kajal answer:underline pressed:decoration-2 focus-visible:underline"
 
 /** A page's trail: links to the pages above it, and on a phone one link back to the nearest. */
 function Breadcrumb({ className, ...props }: ComponentProps<"nav">) {
@@ -80,7 +80,7 @@ function BreadcrumbBack({ className, children, ...props }: LinkProps) {
   return (
     <Link
       data-slot="breadcrumb-back"
-      className={cn(link, "gap-1 font-medium md:hidden", className)}
+      className={cn(link, "leans leans-back gap-1 font-medium md:hidden", className)}
       {...props}
     >
       <ChevronLeftIcon size={16} className="size-4 shrink-0 text-kajal" focusable="false" />

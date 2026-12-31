@@ -38,7 +38,10 @@ describe("the menu's help links", () => {
     ])
     const icons = [...markup.matchAll(/<svg[^>]*class="([^"]*)"/g)].map(([, name]) => name)
     expect(new Set(icons).size).toBe(4)
-    expect(markup).toContain(">We answer from 8 am to 8 pm IST, every day.</p>")
+    const [, hours = ""] = /<p\b[^>]*>(.*)<\/p>/.exec(markup) ?? []
+    expect(hours.replace(/<[^>]+>/g, "")).toBe("We answer from 8 am to 8 pm IST, every day.")
+    // FRM-17: a line ends before an hour, never inside one.
+    for (const hour of ["8 am", "8 pm"]) expect(hours).toContain(`>${hour}</span>`)
   })
 
   it("say no hours when the setting has none, and are not there without a link", () => {

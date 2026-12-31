@@ -11,11 +11,11 @@ export const pageContainer = "mx-auto box-content max-w-page px-[20px] md:px-8 l
 export const pageFrame = "pt-4 pb-12 lg:pt-6 lg:pb-18"
 
 /**
- * A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). Its edge is clear, and forced
- * colours paint it.
+ * A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). Forced colours take its fill and
+ * its shadow away, so there it has an edge.
  */
 export const sheet =
-  "rounded-md border border-transparent bg-cotton px-[16px] py-5 shadow-rest md:rounded-lg md:p-8"
+  "rounded-md bg-cotton px-[16px] py-5 shadow-rest md:rounded-lg md:p-8 forced-colors:border"
 
 /** The capitals over a group of links: the footer's columns and the menu's help. */
 export const groupLabel = "text-label text-dust uppercase"
@@ -52,14 +52,30 @@ export const OFF_ERROR_PAGE = "group-has-[[data-route-error]]/page:hidden"
 /** What stands on an error page alone. The browser draws that page, and this comes from the server. */
 export const ON_ERROR_PAGE = "hidden group-has-[[data-route-error]]/page:block"
 
-/**
- * A header icon's place: a 44 px box. The account holds it empty while the session is read. With the
- * text enlarged it grows no wider than a fifth of the screen, so a phone's four stand side by side.
- */
-export const headerIconPlace = "inline-flex h-11 w-[min(2.75rem,20vw)] shrink-0"
+/** A 44 px circle in the header. With the text enlarged it grows no wider than a fifth of the screen. */
+const circle = "inline-flex h-11 w-[min(2.75rem,20vw)] shrink-0"
+const answering =
+  "press press-icon items-center justify-center rounded-pill border border-transparent text-kajal no-underline answer:bg-khadi"
 
-/** A header icon: a 44 px plain circle round a 24 px kajal icon, khadi under the pointer. */
-export const headerIcon = `${headerIconPlace} items-center justify-center rounded-pill border border-transparent text-kajal no-underline transition-colors hover:bg-khadi active:bg-khadi`
+/** The menu's button: a plain circle round a 24 px kajal icon. */
+export const menuButton = `${circle} ${answering}`
+
+/**
+ * The place of a header icon with its word under it, which the account holds empty while the session is
+ * read: 52 px each way, and 64 px wide from 768 px. Where the row has no room for the words they all go
+ * together (theme.css's worded), and the place is a circle.
+ */
+export const headerIconPlace = `${circle} worded:h-13 worded:w-13 md:worded:w-16`
+
+/** A header icon with its word, 2 px apart: khadi with 12 px corners under the pointer and a press. */
+export const headerIcon = `${headerIconPlace} ${answering} flex-col gap-0.5 worded:rounded-thumb`
+
+/** The icon of one: 22 px in a line of 24 px over its word, and 24 px alone. Its attribute stays 24. */
+export const headerGlyph = "size-6 worded:my-px worded:size-5.5"
+
+/** Its word. The link has a name of its own, so a screen reader passes over it. */
+export const headerWord =
+  "hidden text-label font-semibold whitespace-nowrap [letter-spacing:0] worded:block"
 
 // A panel's side padding on a phone, and a large button's inside one, at 16, 24 and 32 px: the step
 // at the default text size, and with the text enlarged no more than the step's share of a 360 px

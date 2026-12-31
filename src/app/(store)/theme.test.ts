@@ -71,7 +71,7 @@ describe("theme.css and DESIGN.md", () => {
       )
 
     const shadows = frontMap(front, "shadows")
-    expect(Object.keys(shadows)).toHaveLength(13)
+    expect(Object.keys(shadows)).toHaveLength(14)
     expect(written("shadow")).toEqual(shadows)
     const { colour, ...curves } = frontMap(front, "curves")
     expect(Object.keys(curves)).toHaveLength(3)
@@ -154,17 +154,12 @@ describe("theme.css, compiled", () => {
     )
   })
 
-  // The header's row leaves on the way down with no script, where the
-  // browser answers which way the page scrolled, and with the attribute the island sets elsewhere.
-  it("draws the header's row away by the page's own scroll state, or by the island's mark", async () => {
+  // The header's row leaves on the way down by the attribute that its island sets, in every browser: CSS
+  // knows which way a page scrolled, and not whether it went 6 px (FRM-73).
+  it("draws the header's row away by the island's mark alone", async () => {
     const css = await built(["header-away:-translate-y-full"])
-    expect(css).toMatch(/html\s*\{[^}]*container:\s*page \/ scroll-state;/)
-    expect(css).toMatch(
-      /@container page scroll-state\(scrolled: bottom\)\s*\{\s*@container header scroll-state\(stuck: top\)/
-    )
-    // A sheet locks the page, and Chrome from 160 then says it scrolls no way.
-    expect(css).not.toMatch(/scrollable: top/)
-    expect(css).toMatch(/\[data-away\] > /)
+    expect(css).toMatch(/\[data-row="away"\] > /)
+    expect(css).not.toMatch(/scroll-state/)
   })
 
   // Every page loads this one stylesheet, so a class that only a test or its sample data names would

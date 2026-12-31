@@ -64,7 +64,9 @@ describe("the header's account link", () => {
     expect(markup).toMatch(/^<a href="\/login"[^>]* aria-label="Sign in"/)
     expect(markup).toContain('data-icon="person"')
     expect(markup).not.toContain('data-icon="check"')
+    // Its word under the icon is for the eye: the link is named already.
     expect(words(markup)).toEqual([])
+    expect(markup).toMatch(/<span aria-hidden="true" class="[^"]+">Sign in<\/span><\/a>$/)
   })
 
   it("is an empty place of its own size on the page as it is drawn, so a signed-in shopper never reads Sign in", async () => {
@@ -86,6 +88,7 @@ describe("the header's account link", () => {
       /<span aria-hidden="true" class="[^"]*\bbg-neem\b[^"]*\bfont-bold\b[^"]*\btext-cotton\b[^"]*">A<\/span>/
     )
     expect(markup).not.toContain('data-icon="person"')
+    expect(markup).toMatch(/<span aria-hidden="true" class="[^"]+">Account<\/span><\/a>$/)
     expect(asked).toHaveBeenCalledTimes(1)
   })
 
@@ -145,16 +148,16 @@ describe("the menu's account row", () => {
     expect(markup).toContain('data-icon="person"')
   })
 
-  it("is the initial and the first name over what the account holds, to the account, signed in", async () => {
+  it("is the initial and the first name over Your account, to the account, signed in", async () => {
     const { markup } = await shownTo(ASHA, "MenuAccount")
     expect(markup).toContain('<a href="/account"')
-    expect(words(markup)).toEqual(["Asha", "Your orders, addresses and details"])
+    expect(words(markup)).toEqual(["Asha", "Your account"])
     // The header's own mark, its initial drawn beside the name a screen reader hears.
     expect(markup).toMatch(/<span aria-hidden="true"[^>]*>A<\/span>/)
     expect(markup).not.toContain('data-icon="person"')
   })
 
-  it("is Your account for an account with no first name, with the header's tick", async () => {
+  it("is Your account over what it holds for an account with no first name, with the header's tick", async () => {
     const { markup } = await shownTo({ ...ASHA, name: " " }, "MenuAccount")
     expect(words(markup)).toEqual(["Your account", "Your orders, addresses and details"])
     expect(markup).toContain('data-icon="check"')

@@ -13,14 +13,15 @@ import type { OwnLink } from "@/lib/own-pages"
 // The phone menu (DESIGN.md, Header and Sheets and drawers): a sheet from the left. A 56 px top row
 // holds the lockup and the ringed Close, which takes the focus when the menu opens. Then the
 // account's row, and the navigation's rows, 52 px each with a dust chevron: the row of the page shown
-// marked as the header's row marks it, by its weight and an underline that hang on aria-current. Last
-// the help links, drawn by the server. The crafts join between the two at step 6. The menu keeps the
+// marked as the header's row marks it, by its weight and an underline that hang on aria-current. A press
+// on it goes to the page's top. Last the help links, drawn by the server. The crafts join between the two
+// at step 6. The menu keeps the
 // focus inside, closes on Escape, on Back, on the scrim, under a finger that drags it away and on any
 // link it holds, and gives the focus back to the menu's button. Its rows are plain links that close the drawer as they navigate, so the drawer
 // never outlives the page it opened on. mobile-nav.tsx fetches this module on demand, so it runs in
 // the browser without a directive of its own.
 const ROW =
-  "focus-inset flex min-h-13 items-center justify-between gap-3 px-5 text-lead font-semibold text-kajal no-underline hover:bg-khadi aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-kajal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8"
+  "focus-inset leans flex min-h-13 items-center justify-between gap-3 px-[20px] text-lead font-semibold text-kajal no-underline transition-colors over:bg-cloth pressed:bg-khadi aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-kajal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8"
 
 /** The open phone menu, a sheet from the left: the account's row, the navigation and the help links. */
 export function MenuDrawer({
@@ -43,16 +44,26 @@ export function MenuDrawer({
   /** The menu's button, which takes the focus back when the drawer closes. */
   opener: RefObject<HTMLElement | null>
 }) {
-  const close = useRef<HTMLButtonElement>(null)
+  const closer = useRef<HTMLButtonElement>(null)
   // The page's address is the browser's: the router gives it to the menu as it changes.
   const current = useCurrentNavItem(items)
+  const close = closeOnLink(onOpenChange)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent initialFocus={close} finalFocus={opener} onClick={closeOnLink(onOpenChange)}>
-        <div className="flex min-h-14 shrink-0 items-center justify-between pr-3 pl-5">
+      <SheetContent
+        initialFocus={closer}
+        finalFocus={opener}
+        onClick={(event) => {
+          // No page change comes from the row of the page shown, so nothing else brings its top.
+          if (event.target instanceof Element && event.target.closest("[aria-current=page]"))
+            window.scrollTo({ top: 0, behavior: "instant" })
+          close(event)
+        }}
+      >
+        <div className="flex min-h-14 shrink-0 items-center justify-between pr-[12px] pl-[20px]">
           {lockup}
           <SheetClose
-            ref={close}
+            ref={closer}
             aria-label="Close menu"
             className={buttonVariants({ variant: "ringed", size: "icon" })}
           >
@@ -60,10 +71,10 @@ export function MenuDrawer({
           </SheetClose>
         </div>
         <SheetTitle className="sr-only">Menu</SheetTitle>
-        <div className="flex-1 overflow-y-auto overscroll-contain pb-4">
+        <div className="flex flex-1 flex-col overflow-y-auto overscroll-contain rounded-br-lg">
           <MenuAccount ownLinks={ownLinks} />
           {items.length > 0 && (
-            <nav aria-label="Menu">
+            <nav aria-label="Menu" className="last:pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <ul>
                 {items.map((item, at) => (
                   <li key={at}>

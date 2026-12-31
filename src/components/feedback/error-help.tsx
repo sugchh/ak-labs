@@ -1,3 +1,4 @@
+import { WrittenWords } from "@/components/editorial/written-words"
 import { HELP } from "@/components/layout/navigation"
 import { StoreLink as Link } from "@/components/layout/store-link"
 import { buttonVariants } from "@/components/ui/button-variants"
@@ -18,7 +19,11 @@ export function ErrorHelp({
 }) {
   return (
     <div className={`${ON_ERROR_PAGE} ${pageContainer} pt-8 pb-12 text-center`}>
-      {hours && <p>{answerHours(hours)}</p>}
+      {hours && (
+        <p>
+          <WrittenWords text={answerHours(hours)} />
+        </p>
+      )}
       {ownLinks.includes(HELP.href) && (
         <Link href={HELP.href} className={buttonVariants({ variant: "link" })}>
           Help and contact

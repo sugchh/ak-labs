@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getServerSideURL()),
   title: { default: "ArtisanKatha", template: "%s | ArtisanKatha" },
   description:
-    "Indian craft pieces, each listed with its craft, its place and what you'll receive.",
+    "Indian craft pieces, each listed with its craft, its place and what you’ll receive.",
   // An iPhone makes a phone link of any number that looks like one, an order's too.
   formatDetection: { telephone: false },
 }
@@ -53,8 +53,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {isDraft && <LivePreviewListener />}
         <AnnouncementBar sentences={frame.announcement} />
         <SiteHeader frame={frame} />
-        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. */}
-        <main id="content" tabIndex={-1} className="min-h-svh">
+        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. On a
+            page shorter than the screen it leaves the header its room, and 4rem in which the footer shows. */}
+        <main
+          id="content"
+          tabIndex={-1}
+          className="min-h-[calc(100svh-11rem)] md:min-h-[calc(100svh-15.5rem)] lg:min-h-[calc(100svh-15rem)]"
+        >
           <NoScript>
             <div className={`${pageContainer} pt-6`}>
               <Notice kind="warning" role="note">

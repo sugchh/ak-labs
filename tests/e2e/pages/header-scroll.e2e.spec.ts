@@ -1,12 +1,16 @@
 import { expect, test, type Page } from "../fixtures"
-import { enlargeText, openAbout as openPage, openMenu, overflowFaults } from "./checks"
+import {
+  enlargeText,
+  openAbout as openPage,
+  openMenu,
+  overflowFaults,
+  waitForStillPage,
+} from "./checks"
+import { fillHeader } from "./full-header"
 import type { Locator } from "@playwright/test"
 
 // The header's top row leaves on the way down the page and comes back alone on the way up. The whole
 // header stands at the page's top.
-//
-// Chrome and Edge hide the row in CSS, and Safari and Firefox with a script. Chromium runs both
-// here: `asSafari` takes the CSS answer away before the page loads, so the script takes over.
 const ROW = "body > header > div > div"
 const headerRow = (page: Page) => page.locator(ROW).first()
 
@@ -20,108 +24,142 @@ async function expectTop(box: Locator, top: number) {
 
 const height = async (box: Locator) => (await box.boundingBox())!.height
 
-/** The page as Safari and Firefox read it: no answer in CSS to which way it scrolled. */
-async function asSafari(page: Page) {
-  await page.addInitScript(() => {
-    const supports = CSS.supports.bind(CSS)
-    CSS.supports = (...query: [string, string?]) =>
-      query[0] === "container-type" && query[1] === "scroll-state"
-        ? false
-        : (supports as (...query: unknown[]) => boolean)(...query)
-    document.addEventListener("DOMContentLoaded", () => {
-      const style = document.createElement("style")
-      style.textContent = "html { container-type: normal !important }"
-      document.head.append(style)
-    })
-  })
-}
-
 async function openAbout(page: Page) {
   await openPage(page)
   await page.mouse.move(200, 400)
 }
 
-/** Scrolls to a place, and not by a distance, which would hide the row. */
-const scrollHalfway = (page: Page) =>
-  page.evaluate(() =>
-    window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) / 2)
-  )
+/** Scrolls half the page down, past there first and a little back up, so that a pinned row is in view. */
+async function scrollHalfway(page: Page) {
+  for (const past of [60, 0]) {
+    await page.evaluate((more) => {
+      const half = (document.documentElement.scrollHeight - window.innerHeight) / 2
+      window.scrollTo({ top: half + more, behavior: "instant" })
+      // The row's island hears of the scroll in the next frame.
+      return new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+    }, past)
+  }
+  await waitForStillPage(page)
+}
 
 /** The room the root keeps free at the top of the screen, as the browser computes it. */
 const scrollPaddingTop = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)
 
-for (const [browser, prepare] of [
-  ["in CSS", async () => {}],
-  ["with the script, as in Safari", asSafari],
-] as const) {
-  test(`the header's row leaves on the way down, comes back alone on the way up, and the page's top has the whole header, ${browser}`, async ({
-    page,
-    isMobile,
-  }) => {
-    await prepare(page)
-    await openAbout(page)
-    const row = headerRow(page)
-    const main = page.getByRole("main")
-    const rowHeight = await height(row)
-    const top = (await row.boundingBox())!.y
-    const headerEnd = (await main.boundingBox())!.y
+test("the header's row leaves on the way down, comes back alone on the way up, and the page's top has the whole header", async ({
+  page,
+  isMobile,
+}) => {
+  await openAbout(page)
+  const row = headerRow(page)
+  const main = page.getByRole("main")
+  const rowHeight = await height(row)
+  const top = (await row.boundingBox())!.y
+  const headerEnd = (await main.boundingBox())!.y
 
-    // The row holds the top of the screen until the whole header has scrolled by, so nothing is
-    // ever left open between the announcement and the navigation.
-    await page.mouse.wheel(0, top + 10)
-    await expectTop(row, 0)
-    await page.mouse.wheel(0, headerEnd - top - 20)
-    await expectTop(main, 10)
-    await expectTop(row, 0)
+  // The row holds the top of the screen until the whole header has scrolled by, so nothing is
+  // ever left open between the announcement and the navigation.
+  await page.mouse.wheel(0, top + 10)
+  await expectTop(row, 0)
+  await page.mouse.wheel(0, headerEnd - top - 20)
+  await expectTop(main, 10)
+  await expectTop(row, 0)
 
-    // Then it leaves, and stays away all the way down.
-    await page.mouse.wheel(0, 200)
-    await expectTop(row, -rowHeight)
-    await page.mouse.wheel(0, 600)
-    await expectTop(row, -rowHeight)
+  // Then it leaves, and stays away all the way down.
+  await page.mouse.wheel(0, 200)
+  await expectTop(row, -rowHeight)
+  await page.mouse.wheel(0, 600)
+  await expectTop(row, -rowHeight)
 
-    // A little way up brings the row alone. The navigation stays off the screen.
-    await page.mouse.wheel(0, -40)
-    await expectTop(row, 0)
-    if (!isMobile) {
-      const strip = (await nav(page).boundingBox())!
-      expect(strip.y + strip.height).toBeLessThanOrEqual(0)
+  // A little way up brings the row alone. The navigation stays off the screen.
+  await page.mouse.wheel(0, -40)
+  await expectTop(row, 0)
+  if (!isMobile) {
+    const strip = (await nav(page).boundingBox())!
+    expect(strip.y + strip.height).toBeLessThanOrEqual(0)
+  }
+  await page.mouse.wheel(0, 100)
+  await expectTop(row, -rowHeight)
+
+  // At the page's top everything is where it was, by a jump from below or scrolled there.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expectTop(row, top)
+  await page.mouse.wheel(0, 900)
+  await expectTop(row, -rowHeight)
+  await page.mouse.wheel(0, -5000)
+  await expectTop(row, top)
+  await expectTop(main, headerEnd)
+})
+
+test("the header's row comes back for the keyboard, and stays while a control in it has the focus", async ({
+  page,
+}) => {
+  await openAbout(page)
+  const row = headerRow(page)
+  const rowHeight = await height(row)
+  await page.mouse.wheel(0, 900)
+  await expectTop(row, -rowHeight)
+  const account = page.getByRole("banner").getByRole("link", { name: "Sign in" })
+  await page.keyboard.press("Tab")
+  await account.focus()
+  await expectTop(row, 0)
+  // Where the focus went back in by a press of the mouse, the row doesn't stay for it.
+  await page.mouse.wheel(0, 200)
+  await expectTop(row, 0)
+  await page.keyboard.press("Tab")
+  await page.mouse.wheel(0, 200)
+  await expectTop(row, -rowHeight)
+})
+
+// FRM-73: a thumb that rests on the page shakes it a little.
+test("a scroll of less than 6 px neither hides the header's row nor brings it back", async ({
+  page,
+}) => {
+  await openAbout(page)
+  const row = headerRow(page)
+  const rowHeight = await height(row)
+  const scrollBy = async (down: number) => {
+    const at = await page.evaluate(() => window.scrollY)
+    await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), at + down)
+    // The row's island hears of the scroll in the next frame, and draws the row in the one after.
+    await page.evaluate(
+      () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+    )
+  }
+  await scrollBy(700)
+  await expectTop(row, -rowHeight)
+  await scrollBy(-5)
+  await expectTop(row, -rowHeight)
+  await scrollBy(4)
+  await scrollBy(-5)
+  await expectTop(row, 0)
+  await scrollBy(5)
+  await expectTop(row, 0)
+  await scrollBy(1)
+  await expectTop(row, -rowHeight)
+})
+
+// FRM-73: the next page opens at its top, after a press from far down the last one.
+test("at the page's top the header is whole at once, and nothing in it slides", async ({
+  page,
+}) => {
+  await openAbout(page)
+  const row = headerRow(page)
+  const top = (await row.boundingBox())!.y
+  await page.mouse.wheel(0, 900)
+  await expectTop(row, -(await height(row)))
+  const moved = await row.evaluate(async (each) => {
+    const seen = new Set<string>()
+    each.addEventListener("transitionrun", () => seen.add("a transition ran"))
+    window.scrollTo({ top: 0, behavior: "instant" })
+    for (let frame = 0; frame < 20; frame += 1) {
+      await new Promise(requestAnimationFrame)
+      if (frame > 1) seen.add(`${Math.round(each.getBoundingClientRect().top)}`)
     }
-    await page.mouse.wheel(0, 100)
-    await expectTop(row, -rowHeight)
-
-    // At the page's top everything is where it was, by a jump from below or scrolled there.
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await expectTop(row, top)
-    await page.mouse.wheel(0, 900)
-    await expectTop(row, -rowHeight)
-    await page.mouse.wheel(0, -5000)
-    await expectTop(row, top)
-    await expectTop(main, headerEnd)
+    return [...seen]
   })
-
-  test(`the header's row comes back for the keyboard, and stays while a control in it has the focus, ${browser}`, async ({
-    page,
-  }) => {
-    await prepare(page)
-    await openAbout(page)
-    const row = headerRow(page)
-    const rowHeight = await height(row)
-    await page.mouse.wheel(0, 900)
-    await expectTop(row, -rowHeight)
-    const account = page.getByRole("banner").getByRole("link", { name: "Sign in" })
-    await page.keyboard.press("Tab")
-    await account.focus()
-    await expectTop(row, 0)
-    // Where the focus went back in by a press of the mouse, the row doesn't stay for it.
-    await page.mouse.wheel(0, 200)
-    await expectTop(row, 0)
-    await page.keyboard.press("Tab")
-    await page.mouse.wheel(0, 200)
-    await expectTop(row, -rowHeight)
-  })
-}
+  expect(moved).toEqual([`${top}`])
+})
 
 // The checkout says what it is by a mark of its own (step 10), and its ways to Help and back to the bag
 // never leave a shopper who is paying.
@@ -207,8 +245,8 @@ test("the header scrolls with the page where its row can't keep its lines or the
 })
 
 // The gate's widths are what the row needs with about an em to spare. So at the largest text that each still
-// pins, its height is the room that the root keeps for it. The search, Help and the bag join the row at
-// steps 4, 7 and 10, and a part that is added without its need raised fails here.
+// pins, its height is the room that the root keeps for it. The search, Help, the wishlist and the bag stand
+// in until steps 4, 7 and 10, and a part that is added without its need raised fails here.
 test("at the largest text size the gate pins it at, the row keeps the lines it is drawn with", async ({
   page,
   isMobile,
@@ -216,16 +254,17 @@ test("at the largest text size the gate pins it at, the row keeps the lines it i
   test.skip(isMobile, "the laptop's run sets each screen itself")
   const row = headerRow(page)
   for (const { width, needs } of [
-    { width: 360, needs: 17 },
-    { width: 768, needs: 31.5 },
-    { width: 1024, needs: 46 },
-    { width: 1440, needs: 49 },
+    { width: 360, needs: 18.5 },
+    { width: 768, needs: 32.5 },
+    { width: 1024, needs: 47.5 },
+    { width: 1440, needs: 50.5 },
   ]) {
     // Just inside the need: 0.1 % below the size at which the width meets it.
     const percent = Math.floor((width / (needs * 16)) * 1000 - 1) / 10
     await test.step(`${width} px and ${percent} %`, async () => {
       await page.setViewportSize({ width, height: 1200 })
       await openAbout(page)
+      await fillHeader(page)
       await enlargeText(page, percent)
       await scrollHalfway(page)
       const box = (await row.boundingBox())!
