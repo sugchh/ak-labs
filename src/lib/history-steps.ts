@@ -9,11 +9,11 @@ export const STEPS = "overlays"
 export const stepsHere = () =>
   Number((history.state as Record<string, unknown> | null)?.[STEPS] ?? 0)
 
-/** What hears of each step in the history first. */
-export const first: { onPopState?: (event: PopStateEvent) => void } = {}
+/** Who hears of each step in the history before the router does: close-on-back.ts, once something opens. */
+export const backListener: { current?: (event: PopStateEvent) => void } = {}
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", (event) => first.onPopState?.(event))
+  window.addEventListener("popstate", (event) => backListener.current?.(event))
   // A page that was loaded again with something open starts on its step, with nothing open.
   if (stepsHere() > 0) history.go(-stepsHere())
 }

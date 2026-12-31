@@ -1,13 +1,10 @@
-import { expect, type Page, test } from "../fixtures"
+import { expect, type Page, signIn, test } from "../fixtures"
 
 // How the store answers an address that a shopper types or keeps: one that names nothing, one of a page
 // that needs an account, and one with a character that no page can hold.
 
 /** The first answer to an address, before any redirect of it is followed. */
 const answerTo = (page: Page, address: string) => page.request.get(address, { maxRedirects: 0 })
-
-const signIn = async (page: Page, { email, password }: { email: string; password: string }) =>
-  expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
 // FRM-31
 test("an address that names nothing answers 404", async ({ page, shopper }) => {

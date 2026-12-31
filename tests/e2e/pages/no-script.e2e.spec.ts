@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "../fixtures"
+import { expect, type Page, signIn, test } from "../fixtures"
 import { faultsOf, storeFaultsOf } from "./checks"
 import { PAGES } from "./pages"
 
@@ -13,10 +13,7 @@ for (const { path, as } of PAGES) {
     page,
     shopper,
   }) => {
-    if (as === "shopper") {
-      const { email, password } = shopper
-      expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
-    }
+    if (as === "shopper") await signIn(page, shopper)
     await page.goto(path.replace("<theirs>", String(shopper.order)))
     // Playwright finds no words and no role inside a noscript, so these go by the elements.
     const words = page.locator("main noscript p")

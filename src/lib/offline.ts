@@ -3,6 +3,8 @@
 // Next.js has a switch of its own for this, experimental.useOffline. It keeps each press waiting for as long
 // as the line is gone, a form's too, and then sends it by itself, where a shopper should hear at once.
 
+import { linkPressed } from "@/lib/link-press"
+
 /** What a press says when the line is cut. */
 export const OFFLINE = "You're offline. Try again."
 /** What a press says when nothing came back, though the browser takes itself to be online. */
@@ -23,14 +25,9 @@ function plain(address: string) {
   return url.href
 }
 
-/** The link that a press leaves the page by, in this tab. */
-function linkOf(event: MouseEvent) {
-  const link = event.target instanceof Element ? event.target.closest("a") : null
-  const isPlain = !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey
-  if (!link || !isPlain || !/^https?:/.test(link.href) || link.hasAttribute("download")) return null
-  if (link.target && link.target !== "_self") return null
-  return link.hash && plain(link.href) === plain(location.href) ? null : link
-}
+/** Whether a link leads to a part of the page that is shown. */
+const isWithinPage = (link: HTMLAnchorElement) =>
+  link.hash !== "" && plain(link.href) === plain(location.href)
 
 /**
  * Keeps the page when a page change gets no answer, for as long as the frame stands. `say` shows a line of
@@ -43,7 +40,7 @@ export function keepPage(say: (words: string) => void) {
   let from = plain(location.href)
   // A page change stands until the next one starts.
   let latest = 0
-  const here = () => void (from = plain(location.href))
+  const rememberPlace = () => void (from = plain(location.href))
 
   const lose = (turn: number, asked: string, words?: string) => {
     if (turn !== latest) return
@@ -93,21 +90,23 @@ export function keepPage(say: (words: string) => void) {
   }
 
   const onClick = (event: MouseEvent) => {
-    here()
-    if (navigator.onLine || !linkOf(event)) return
-    // The press goes no further, so a menu that the link stands in stays open too.
+    rememberPlace()
+    const link = navigator.onLine ? null : linkPressed(event)
+    if (!link || isWithinPage(link)) return
+    // The press goes no further, so a menu that the link stands in stays open too. What closes one on Back
+    // listens on the window as well (close-on-back.ts).
     event.preventDefault()
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     sayOffline()
   }
   addEventListener("click", onClick, true)
-  addEventListener("submit", here, true)
-  addEventListener("popstate", here, true)
+  addEventListener("submit", rememberPlace, true)
+  addEventListener("popstate", rememberPlace, true)
   return () => {
     window.fetch = fetch
     show = () => {}
     removeEventListener("click", onClick, true)
-    removeEventListener("submit", here, true)
-    removeEventListener("popstate", here, true)
+    removeEventListener("submit", rememberPlace, true)
+    removeEventListener("popstate", rememberPlace, true)
   }
 }

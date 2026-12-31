@@ -181,10 +181,10 @@ describe("a change of the page with something open", () => {
 
 describe("a link pressed in what is open", () => {
   /** Presses the open menu's link, and gives the history's length and the overlays at its own press. */
-  async function press(init: MouseEventInit = {}, target = "") {
+  async function press(init: MouseEventInit = {}, attributes: Record<string, string> = {}) {
     await show("menu")
     const link = document.querySelector("a")!
-    if (target) link.target = target
+    for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value)
     const pressed: { steps: number }[] = []
     link.addEventListener("click", (event) => {
       event.preventDefault()
@@ -202,10 +202,17 @@ describe("a link pressed in what is open", () => {
     expect([closed, at()]).toEqual([["menu"], "/page"])
   })
 
-  it("is left alone when it opens another tab, and so is what is open", async () => {
+  it("is followed so too when it names this tab", async () => {
+    expect(await press({}, { target: "_self" })).toEqual([{ steps: 0 }])
+    expect(closed).toEqual(["menu"])
+  })
+
+  it("is left alone when it opens another tab or gives a file to keep, and so is what is open", async () => {
     expect(await press({ ctrlKey: true })).toEqual([{ steps: 1 }])
     expect(await press({ metaKey: true })).toEqual([{ steps: 1 }])
-    expect(await press({}, "_blank")).toEqual([{ steps: 1 }])
+    expect(await press({ altKey: true })).toEqual([{ steps: 1 }])
+    expect(await press({}, { target: "_blank" })).toEqual([{ steps: 1 }])
+    expect(await press({}, { target: "", download: "" })).toEqual([{ steps: 1 }])
     expect([closed, currentlyOpen]).toEqual([[], ["menu"]])
   })
 })

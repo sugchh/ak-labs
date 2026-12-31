@@ -118,11 +118,13 @@ describe("a press while the browser is offline", () => {
     // jsdom follows no link, and says so in its log.
     anchor.addEventListener("click", (event) => event.preventDefault())
     box.append(anchor)
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true, ...how })
-    const stopped = vi.spyOn(event, "stopPropagation")
-    anchor.dispatchEvent(event)
+    // What is open over the page listens on the window too, and would close (close-on-back.ts).
+    const next = vi.fn()
+    addEventListener("click", next, { capture: true })
+    anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...how }))
+    removeEventListener("click", next, { capture: true })
     box.remove()
-    return stopped.mock.calls.length > 0
+    return next.mock.calls.length === 0
   }
   beforeEach(() => void vi.spyOn(navigator, "onLine", "get").mockReturnValue(false))
   afterEach(() => void vi.restoreAllMocks())
@@ -146,8 +148,9 @@ describe("a press while the browser is offline", () => {
     expect(said).toEqual([])
   })
 
-  it("goes on when it opens a tab of its own", () => {
+  it("goes on when it opens a tab of its own, or keeps what it leads to", () => {
     expect(press("/about", { ctrlKey: true })).toBe(false)
     expect(press("/about", { metaKey: true })).toBe(false)
+    expect(press("/about", { altKey: true })).toBe(false)
   })
 })

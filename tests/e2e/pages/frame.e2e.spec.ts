@@ -4,7 +4,7 @@ import type { Locator } from "@playwright/test"
 
 import { buttonVariants, stepButton } from "@/components/ui/button-variants"
 
-import { expect, test, type Page } from "../fixtures"
+import { expect, signIn, test, type Page } from "../fixtures"
 import { enlargeText, faultsOf, storeFaultsOf, waitForStillPage } from "./checks"
 
 // The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
@@ -505,10 +505,10 @@ test.describe("the account's mark", () => {
   // FRM-26: the seed's shoppers have no name, so the store marks theirs with a tick.
   test("is a tick at the icon's shoulder that leaves the head in view, in the header and in the menu", async ({
     page,
-    shopper: { email, password },
+    shopper,
     isMobile,
   }) => {
-    expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+    await signIn(page, shopper)
     await openAbout(page)
     const link = header(page).getByRole("link", { name: "Account" })
     await expect(link).toHaveAttribute("href", "/account")

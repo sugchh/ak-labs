@@ -1,6 +1,6 @@
 import type { Route } from "@playwright/test"
 
-import { expect, type Page, test } from "../fixtures"
+import { expect, type Page, signIn, test } from "../fixtures"
 
 // A form's press (docs/spec/01-store-frame.md, "When the line drops or the store fails"): how it shows that
 // it is working, and what it keeps and says when no answer comes. The template's forms stand here for the
@@ -8,9 +8,6 @@ import { expect, type Page, test } from "../fixtures"
 
 const NO_ANSWER = "Check your connection, then try again."
 type Shopper = { email: string; password: string }
-
-const signIn = async (page: Page, { email, password }: Shopper) =>
-  expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
 type Form = {
   name: string
