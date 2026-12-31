@@ -26,10 +26,8 @@ const partsOf = (page: Page) => {
 const lefts = async (all: Locator) =>
   Promise.all((await all.all()).map(async (each) => (await box(each)).x))
 
-const DRAWN = [
-  {
-    drawing: "AboutLaptop",
-    isPhone: false,
+const DRAWN = {
+  AboutLaptop: {
     size: { width: 1440, height: 900 },
     title: { x: 64, size: "56px" },
     greeting: "22px",
@@ -46,9 +44,7 @@ const DRAWN = [
     band: { above: 80, height: 335, heading: 64, words: 509.33, width: 736 },
     panel: { above: 72, x: 64, width: 1312, height: 265, statements: [422.5, 737.33, 1052.16] },
   },
-  {
-    drawing: "AboutPhone",
-    isPhone: true,
+  AboutPhone: {
     size: { width: 390, height: 844 },
     title: { x: 20, size: "36px" },
     greeting: "20px",
@@ -64,58 +60,65 @@ const DRAWN = [
     band: { above: 56, height: 412.5, heading: 20, words: 20, width: 350 },
     panel: { above: 48, x: 20, width: 350, height: 661.81, statements: [53, 53, 53] },
   },
-] as const
+} as const
 
-for (const drawn of DRAWN) {
-  test(`stands as ${drawn.drawing} draws it`, async ({ page, isMobile }) => {
-    test.skip(isMobile !== drawn.isPhone, "the other size's drawing")
-    await page.setViewportSize(drawn.size)
-    await openAbout(page)
-    await page.evaluate(() => document.fonts.ready)
-    const { band, panel, prints, title } = partsOf(page)
+async function expectDrawn(page: Page, drawn: (typeof DRAWN)[keyof typeof DRAWN]) {
+  await page.setViewportSize(drawn.size)
+  await openAbout(page)
+  await page.evaluate(() => document.fonts.ready)
+  const { band, panel, prints, title } = partsOf(page)
 
-    await expect(main(page).getByText("Namaskar!")).toHaveCSS("font-size", drawn.greeting)
-    await expect(main(page).getByText("Namaskar!")).toHaveCSS("font-family", /^chalk, /)
-    await expect(title).toHaveCSS("font-size", drawn.title.size)
-    expect((await box(title)).x).toBe(drawn.title.x)
+  await expect(main(page).getByText("Namaskar!")).toHaveCSS("font-size", drawn.greeting)
+  await expect(main(page).getByText("Namaskar!")).toHaveCSS("font-family", /^chalk, /)
+  await expect(title).toHaveCSS("font-size", drawn.title.size)
+  expect((await box(title)).x).toBe(drawn.title.x)
 
-    await expect(prints).toHaveCount(6)
-    const places = await Promise.all((await prints.all()).map(box))
-    const top = Math.min(...places.map(({ y }) => y))
-    for (const [at, { x, y, width, height }] of places.entries()) {
-      const [left, down] = drawn.prints[at]!
-      for (const [found, value] of [
-        [x, left],
-        [y - top, down],
-        [width, drawn.printWidth],
-        [height, drawn.printWidth * 1.25],
-      ] as const) {
-        expect(Math.abs(found - value), `print ${at}: ${found}, not ${value}`).toBeLessThan(0.5)
-      }
+  await expect(prints).toHaveCount(6)
+  const places = await Promise.all((await prints.all()).map(box))
+  const top = Math.min(...places.map(({ y }) => y))
+  for (const [at, { x, y, width, height }] of places.entries()) {
+    const [left, down] = drawn.prints[at]!
+    for (const [found, value] of [
+      [x, left],
+      [y - top, down],
+      [width, drawn.printWidth],
+      [height, drawn.printWidth * 1.25],
+    ] as const) {
+      expect(Math.abs(found - value), `print ${at}: ${found}, not ${value}`).toBeLessThan(0.5)
     }
+  }
 
-    const cloth = await box(band)
-    const last = Math.max(...places.map(({ bottom }) => bottom))
-    expect(cloth.y - last).toBeCloseTo(drawn.band.above, 0)
-    expect([cloth.x, cloth.width]).toEqual([0, drawn.size.width])
-    expect(cloth.height).toBeCloseTo(drawn.band.height, 0)
-    await expect(band).toHaveCSS("background-color", "rgb(249, 242, 229)")
-    expect((await box(band.getByRole("heading"))).x).toBe(drawn.band.heading)
-    const words = await box(band.getByRole("paragraph").first())
-    expect(words.x).toBeCloseTo(drawn.band.words, 1)
-    expect(words.width).toBeCloseTo(drawn.band.width, 0)
+  const cloth = await box(band)
+  const last = Math.max(...places.map(({ bottom }) => bottom))
+  expect(cloth.y - last).toBeCloseTo(drawn.band.above, 0)
+  expect([cloth.x, cloth.width]).toEqual([0, drawn.size.width])
+  expect(cloth.height).toBeCloseTo(drawn.band.height, 0)
+  await expect(band).toHaveCSS("background-color", "rgb(249, 242, 229)")
+  expect((await box(band.getByRole("heading"))).x).toBe(drawn.band.heading)
+  const words = await box(band.getByRole("paragraph").first())
+  expect(words.x).toBeCloseTo(drawn.band.words, 1)
+  expect(words.width).toBeCloseTo(drawn.band.width, 0)
 
-    const neem = await box(panel)
-    expect(neem.y - cloth.bottom).toBeCloseTo(drawn.panel.above, 0)
-    expect([neem.x, neem.width]).toEqual([drawn.panel.x, drawn.panel.width])
-    expect(neem.height).toBeCloseTo(drawn.panel.height, 0)
-    const statements = await lefts(panel.getByRole("listitem"))
-    expect(statements).toHaveLength(3)
-    for (const [at, x] of statements.entries()) {
-      expect(x).toBeCloseTo(drawn.panel.statements[at]!, 1)
-    }
-  })
+  const neem = await box(panel)
+  expect(neem.y - cloth.bottom).toBeCloseTo(drawn.panel.above, 0)
+  expect([neem.x, neem.width]).toEqual([drawn.panel.x, drawn.panel.width])
+  expect(neem.height).toBeCloseTo(drawn.panel.height, 0)
+  const statements = await lefts(panel.getByRole("listitem"))
+  expect(statements).toHaveLength(3)
+  for (const [at, x] of statements.entries()) {
+    expect(x).toBeCloseTo(drawn.panel.statements[at]!, 1)
+  }
 }
+
+test("stands on a laptop as AboutLaptop draws it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has a drawing of its own")
+  await expectDrawn(page, DRAWN.AboutLaptop)
+})
+
+test("stands on a phone as AboutPhone draws it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a laptop has a drawing of its own")
+  await expectDrawn(page, DRAWN.AboutPhone)
+})
 
 // The page ends as far over the footer as it is drawn, whatever its last part is.
 test("ends 72 px over the footer, and 48 px below 1,024 px", async ({ page, isMobile }) => {
