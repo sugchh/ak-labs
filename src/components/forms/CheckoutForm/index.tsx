@@ -1,7 +1,8 @@
 "use client"
 
 import { Message } from "@/components/Message"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { SubmitButton } from "@/components/ui/submit-button"
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useRouter } from "next/navigation"
 import React, { useCallback } from "react"
@@ -137,9 +138,9 @@ export const CheckoutForm: React.FC<Props> = ({
       {error && <Message error={error} />}
       <PaymentElement />
       <div className="mt-8 flex gap-4">
-        <Button disabled={!stripe || isLoading} type="submit" variant="default">
-          {isLoading ? "Loading..." : "Pay now"}
-        </Button>
+        <SubmitButton className={buttonVariants()} busy={isLoading} off={!stripe} waiting="Paying">
+          Pay now
+        </SubmitButton>
       </div>
     </form>
   )

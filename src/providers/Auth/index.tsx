@@ -2,30 +2,16 @@
 
 import type { User } from "@/payload-types"
 
+import { send } from "@/lib/send"
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
 
-type ResetPassword = (args: {
-  password: string
-  passwordConfirm: string
-  token: string
-}) => Promise<void>
-
-type ForgotPassword = (args: { email: string }) => Promise<void>
-
-type Create = (args: { email: string; password: string; passwordConfirm: string }) => Promise<void>
-
-type Login = (args: { email: string; password: string }) => Promise<User>
-
-type Logout = () => Promise<void>
-
 type AuthContext = {
-  create: Create
-  forgotPassword: ForgotPassword
-  login: Login
-  logout: Logout
-  resetPassword: ResetPassword
+  /** Signs in. It throws NoAnswer when the store doesn't answer, and another error when it refuses. */
+  login: (args: { email: string; password: string }) => Promise<void>
+  /** Signs out, as login signs in. The store refuses it to somebody who is signed out already. */
+  logout: () => Promise<void>
   setUser: (user: User | null) => void
-  status: "loggedIn" | "loggedOut" | undefined
+  /** Undefined until the store has said who is signed in. */
   user?: User | null
 }
 
@@ -34,184 +20,26 @@ const Context = createContext({} as AuthContext)
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>()
 
-  // used to track the single event of logging in or logging out
-  // useful for `useEffect` hooks that should only run once
-  const [status, setStatus] = useState<"loggedIn" | "loggedOut" | undefined>()
-  const create = useCallback<Create>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/create`, {
-        body: JSON.stringify({
-          email: args.email,
-          password: args.password,
-          passwordConfirm: args.passwordConfirm,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-        setStatus("loggedIn")
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
+  const login = useCallback<AuthContext["login"]>(async ({ email, password }) => {
+    const { ok, body } = await send<{ user: User }>("users/login", { data: { email, password } })
+    if (!ok || !body) throw new Error("The store refused to sign in")
+    setUser(body.user)
   }, [])
 
-  const login = useCallback<Login>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/login`, {
-        body: JSON.stringify({
-          email: args.email,
-          password: args.password,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { errors, user } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(user)
-        setStatus("loggedIn")
-        return user
-      }
-
-      throw new Error("Invalid login")
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
-
-  const logout = useCallback<Logout>(async () => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/logout`, {
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        setUser(null)
-        setStatus("loggedOut")
-      } else {
-        throw new Error("An error occurred while attempting to logout.")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to logout.")
-    }
+  const logout = useCallback<AuthContext["logout"]>(async () => {
+    const { ok } = await send("users/logout")
+    setUser(null)
+    if (!ok) throw new Error("Nobody was signed in")
   }, [])
 
   useEffect(() => {
-    const fetchMe = async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/me`, {
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          method: "GET",
-        })
-
-        if (res.ok) {
-          const { user: meUser } = await res.json()
-          setUser(meUser || null)
-          setStatus(meUser ? "loggedIn" : undefined)
-        } else {
-          throw new Error("An error occurred while fetching your account.")
-        }
-      } catch {
-        setUser(null)
-        throw new Error("An error occurred while fetching your account.")
-      }
-    }
-
-    void fetchMe()
+    send<{ user: User | null }>("users/me", { method: "GET" }).then(
+      ({ body }) => setUser(body?.user ?? null),
+      () => setUser(null)
+    )
   }, [])
 
-  const forgotPassword = useCallback<ForgotPassword>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/forgot-password`, {
-        body: JSON.stringify({
-          email: args.email,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
-
-  const resetPassword = useCallback<ResetPassword>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/reset-password`, {
-        body: JSON.stringify({
-          password: args.password,
-          passwordConfirm: args.passwordConfirm,
-          token: args.token,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-        setStatus(data?.loginUser?.user ? "loggedIn" : undefined)
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
-
-  return (
-    <Context.Provider
-      value={{
-        create,
-        forgotPassword,
-        login,
-        logout,
-        resetPassword,
-        setUser,
-        status,
-        user,
-      }}
-    >
-      {children}
-    </Context.Provider>
-  )
+  return <Context.Provider value={{ login, logout, setUser, user }}>{children}</Context.Provider>
 }
 
-type UseAuth = () => AuthContext
-
-export const useAuth: UseAuth = () => useContext(Context)
+export const useAuth = () => useContext(Context)

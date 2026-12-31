@@ -3,9 +3,12 @@
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { wordsFor } from "@/lib/answers"
+import { NoAnswer, send } from "@/lib/send"
 import Link from "next/link"
 import React, { Fragment, useCallback, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -17,32 +20,25 @@ type FormData = {
 export const ForgotPasswordForm: React.FC = () => {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  // Whether a press got no answer. It may have sent an email of its own.
+  const [isUnanswered, setIsUnanswered] = useState(false)
 
   const {
-    formState: { errors },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = useForm<FormData>()
 
   const onSubmit = useCallback(async (data: FormData) => {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/forgot-password`,
-      {
-        body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      }
-    )
-
-    if (response.ok) {
-      setSuccess(true)
-      setError("")
-    } else {
-      setError(
-        "There was a problem while attempting to send you a password reset email. Please try again."
-      )
+    setError("")
+    const refused = "There was a problem while attempting to send you a password reset email."
+    try {
+      const { ok } = await send("users/forgot-password", { data })
+      if (ok) setSuccess(true)
+      else setError(`${refused} Try again.`)
+    } catch (error) {
+      setIsUnanswered((before) => before || error instanceof NoAnswer)
+      setError(wordsFor(error, refused))
     }
   }, [])
 
@@ -73,9 +69,13 @@ export const ForgotPasswordForm: React.FC = () => {
               {errors.email && <FormError message={errors.email.message} />}
             </FormItem>
 
-            <Button type="submit" variant="default">
+            <SubmitButton
+              className={buttonVariants()}
+              busy={isSubmitting}
+              waiting="Sending the link"
+            >
               Forgot Password
-            </Button>
+            </SubmitButton>
           </form>
         </React.Fragment>
       )}
@@ -84,6 +84,7 @@ export const ForgotPasswordForm: React.FC = () => {
           <h1 className="text-xl mb-4">Request submitted</h1>
           <div className="prose dark:prose-invert">
             <p>Check your email for a link that will allow you to securely reset your password.</p>
+            {isUnanswered && <p>If two emails come, use the link in the newer one.</p>}
           </div>
         </React.Fragment>
       )}

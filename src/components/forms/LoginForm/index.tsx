@@ -3,14 +3,16 @@
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { wordsFor } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef } from "react"
+import React, { useCallback, useRef, useTransition } from "react"
 import { useForm } from "react-hook-form"
 
 type FormData = {
@@ -31,19 +33,22 @@ export const LoginForm: React.FC = () => {
   const router = useRouter()
   const [error, setError] = React.useState<null | string>(null)
 
+  const [isLeaving, leave] = useTransition()
+
   const {
-    formState: { errors, isLoading },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = useForm<FormData>()
 
   const onSubmit = useCallback(
     async (data: FormData) => {
+      setError(null)
       try {
         await login(data)
-        router.push(redirect.current)
-      } catch (_) {
-        setError("There was an error with the credentials provided. Please try again.")
+        leave(() => router.push(redirect.current))
+      } catch (error) {
+        setError(wordsFor(error, "There was an error with the credentials provided. Try again."))
       }
     },
     [login, router]
@@ -87,9 +92,13 @@ export const LoginForm: React.FC = () => {
             Create an account
           </Link>
         </Button>
-        <Button className="grow" disabled={isLoading} size="lg" type="submit" variant="default">
-          {isLoading ? "Processing" : "Continue"}
-        </Button>
+        <SubmitButton
+          className={buttonVariants({ size: "lg", className: "grow" })}
+          busy={isSubmitting || isLeaving}
+          waiting="Signing in"
+        >
+          Continue
+        </SubmitButton>
       </div>
     </form>
   )

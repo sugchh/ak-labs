@@ -4,13 +4,11 @@
 // technology, because the words beside it and the button's aria-busy already say what is happening, where
 // the kit's role="status" would say it twice. It keeps turning under reduced motion.
 /** The turning arc that leads a waiting button's words. */
-export function Spinner({ size = 20 }: { size?: number }) {
+export function Spinner({ className = "size-5" }: { className?: "size-5" | "size-6" }) {
   return (
     <svg
       data-slot="spinner"
       viewBox="0 0 24 24"
-      width={size}
-      height={size}
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -18,7 +16,7 @@ export function Spinner({ size = 20 }: { size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className="animate-spin"
+      className={`${className} animate-spin`}
     >
       <circle cx="12" cy="12" r="9" opacity="0.25" />
       <path d="M21 12a9 9 0 1 1-6.219-8.56" />

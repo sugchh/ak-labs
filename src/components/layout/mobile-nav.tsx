@@ -50,7 +50,7 @@ export function MobileNav({
         onClick={async () => setOpen(await drawer.fetch())}
         className={headerIcon}
       >
-        {drawer.isWaiting ? <Spinner size={24} /> : children}
+        {drawer.isWaiting ? <Spinner className="size-6" /> : children}
       </button>
       {drawer.module ? (
         <drawer.module.MenuDrawer
