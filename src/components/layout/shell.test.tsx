@@ -61,6 +61,7 @@ const FRAME: Frame = {
     gstin: "19ACZFS8610F1ZG",
     blurb: "ArtisanKatha is a project of Nanritam.",
     supportHours: "8 am to 8 pm IST, every day",
+    whatsApp: "+919876543210",
   },
   pages: ["/search", "/login", "/account", "/help", "/bag"],
 }
@@ -167,7 +168,14 @@ describe("the shell", () => {
   })
 
   it("says nothing in the footer of a detail that Business details leaves empty", () => {
-    const none = { projectOf: null, legalName: null, gstin: null, blurb: null, supportHours: null }
+    const none = {
+      projectOf: null,
+      legalName: null,
+      gstin: null,
+      blurb: null,
+      supportHours: null,
+      whatsApp: null,
+    }
     const legalLine = (business: Partial<Frame["business"]>) =>
       /<p>([^<]*rupees\.)<\/p>/.exec(
         renderToStaticMarkup(

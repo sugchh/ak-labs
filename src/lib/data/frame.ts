@@ -120,6 +120,7 @@ export const readFrame = cache(async () => {
       gstin: wordsOf(business.gstin),
       blurb: wordsOf(business.blurb),
       supportHours: wordsOf(business.supportHours),
+      whatsApp: wordsOf(business.whatsApp),
     },
     pages: OWN_LINKS.filter((path) => answered.has(path)),
   }

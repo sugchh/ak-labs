@@ -14,6 +14,7 @@ import configPromise from "@payload-config"
 import { getPayload } from "payload"
 import { OrderStatus } from "@/components/OrderStatus"
 import { AddressItem } from "@/components/addresses/AddressItem"
+import { signInFirst } from "@/lib/sign-in-first"
 
 export const dynamic = "force-dynamic"
 
@@ -29,6 +30,8 @@ export default async function Order({ params, searchParams }: PageProps) {
 
   const { id } = await params
   const { email = "", accessToken = "" } = await searchParams
+  // The link in an order's email opens it without signing in.
+  if (!user && !accessToken) signInFirst(`/orders/${id}`, "Please login to access your order.")
 
   let order: Order | null = null
 

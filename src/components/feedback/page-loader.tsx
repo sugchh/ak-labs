@@ -26,6 +26,7 @@ export function PageLoader({ checkout = false }: { checkout?: boolean }) {
     <div
       role="status"
       data-checkout={checkout || undefined}
+      data-loader
       className={`flex items-center justify-center ${PLACE} ${HIDE_THE_PAGE_LEFT}`}
     >
       <Loading />

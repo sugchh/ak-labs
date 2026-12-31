@@ -7,7 +7,7 @@ import { OrderItem } from "@/components/OrderItem"
 import { headers as getHeaders } from "next/headers"
 import configPromise from "@payload-config"
 import { getPayload } from "payload"
-import { redirect } from "next/navigation"
+import { signInFirst } from "@/lib/sign-in-first"
 
 export default async function Orders() {
   const headers = await getHeaders()
@@ -17,7 +17,7 @@ export default async function Orders() {
   let orders: Order[] | null = null
 
   if (!user) {
-    redirect(`/login?warning=${encodeURIComponent("Please login to access your orders.")}`)
+    signInFirst("/orders", "Please login to access your orders.")
   }
 
   try {

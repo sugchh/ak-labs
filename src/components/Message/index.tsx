@@ -24,6 +24,7 @@ export const Message: React.FC<{
   if (messageToRender) {
     return (
       <div
+        role={error ? "alert" : undefined}
         className={clsx(
           "p-4 my-8 rounded-lg",
           {

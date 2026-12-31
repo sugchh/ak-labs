@@ -1,5 +1,5 @@
 "use client"
-import React, { useCallback } from "react"
+import React, { useCallback, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,7 +15,11 @@ import {
 } from "@/components/ui/select"
 
 import { titles } from "./constants"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { Message } from "@/components/Message"
+import { answerOf, Refused, wordsFor } from "@/lib/answers"
+import { NoAnswer, send } from "@/lib/send"
 import { deepMergeSimple } from "payload/shared"
 import { FormError } from "@/components/forms/FormError"
 import { FormItem } from "@/components/forms/FormItem"
@@ -44,6 +48,26 @@ type Props = {
   skipSubmission?: boolean
 }
 
+/** The shop plugin gives a refusal and a lost line both as a line of text. The store's answer is in one. */
+function tellRefusal(error: Error): never {
+  throw error.message.includes('"errors":') ? new Refused() : error
+}
+
+/**
+ * The number of the shopper's address with these words, if they have one. A press that got no answer may
+ * have saved it, so the next one saves it again in its place, and not once more beside it.
+ */
+async function savedAlready(words: AddressFormValues) {
+  const { body } = await send<{ docs: Address[] }>("addresses?depth=0&pagination=false", {
+    method: "GET",
+  })
+  const isSame = (address: Address) =>
+    Object.entries(words).every(
+      ([field, word]) => (address[field as keyof Address] || "") === (word || "")
+    )
+  return body?.docs.find(isSame)?.id
+}
+
 export const AddressForm: React.FC<Props> = ({
   addressID,
   initialData,
@@ -53,7 +77,7 @@ export const AddressForm: React.FC<Props> = ({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setValue,
   } = useForm<AddressFormValues>({
     defaultValues: initialData,
@@ -61,23 +85,27 @@ export const AddressForm: React.FC<Props> = ({
 
   const { createAddress, updateAddress } = useAddresses()
 
+  const [error, setError] = useState<null | string>(null)
+  // Whether a press before this one got no answer. It may have saved the address.
+  const [isUnanswered, setIsUnanswered] = useState(false)
+
   const onSubmit = useCallback(
     async (data: AddressFormValues) => {
       const newData = deepMergeSimple(initialData || {}, data)
-
-      if (!skipSubmission) {
-        if (addressID) {
-          await updateAddress(addressID, newData)
-        } else {
-          await createAddress(newData)
+      setError(null)
+      try {
+        if (!skipSubmission) {
+          const id = addressID ?? (isUnanswered ? await savedAlready(data) : undefined)
+          const saving = id ? updateAddress(id, newData) : createAddress(newData)
+          await answerOf(saving.catch(tellRefusal))
         }
-      }
-
-      if (callback) {
-        callback(newData)
+        callback?.(newData)
+      } catch (error) {
+        setIsUnanswered((before) => before || error instanceof NoAnswer)
+        setError(wordsFor(error, "There was a problem saving the address."))
       }
     },
-    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress]
+    [initialData, skipSubmission, callback, addressID, updateAddress, createAddress, isUnanswered]
   )
 
   return (
@@ -220,7 +248,10 @@ export const AddressForm: React.FC<Props> = ({
         </FormItem>
       </div>
 
-      <Button type="submit">Submit</Button>
+      <Message error={error} />
+      <SubmitButton className={buttonVariants()} busy={isSubmitting} waiting="Saving">
+        Submit
+      </SubmitButton>
     </form>
   )
 }

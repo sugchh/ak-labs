@@ -3,10 +3,12 @@ import type { ReactNode } from "react"
 import { AdminBar } from "@/components/AdminBar"
 import { Footer } from "@/components/Footer"
 import { Header } from "@/components/Header"
+import { NeedsScript, NoScript } from "@/components/layout/no-script"
 import { PageChange } from "@/components/layout/page-change"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Providers } from "@/providers"
 import { InitTheme } from "@/providers/Theme/InitTheme"
+import { getCachedGlobal } from "@/utilities/getGlobals"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import { draftMode } from "next/headers"
@@ -14,7 +16,10 @@ import React from "react"
 import "./globals.css"
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { isEnabled: isDraft } = await draftMode()
+  const [{ isEnabled: isDraft }, { whatsApp }] = await Promise.all([
+    draftMode(),
+    getCachedGlobal("business")(),
+  ])
 
   return (
     <html
@@ -37,6 +42,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Header />
           {/* It takes the focus after a page change, and draws no ring, since it is no control. */}
           <main tabIndex={-1} className="outline-none">
+            <NoScript>
+              <div className="container my-8">
+                <NeedsScript whatsApp={whatsApp} link="font-bold underline" />
+              </div>
+            </NoScript>
             {children}
           </main>
           <Footer />

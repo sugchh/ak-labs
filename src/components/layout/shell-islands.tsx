@@ -1,10 +1,11 @@
 "use client"
-// Three small islands that every page loads: the header's pinned row, the loader's way to the top and
-// the search form. They share a file because each one's own would cost every page 0.5 to 0.9 KB more.
+// Four small islands that every page loads: the header's pinned row, the loader's way to the top, the
+// line that says a press found no connection, and the search form. They share a file because each one's own would cost every page 0.5 to 0.9 KB more.
 
 import { useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
+import { keepPage } from "@/lib/offline"
 import { followScroll } from "@/lib/scroll-way"
 
 // The header's top row, pinned to the top of the screen under the checkout's hold bar.
@@ -71,6 +72,41 @@ export function StartAtTop() {
     window.scrollTo({ top: 0, behavior: "instant" })
   }, [])
   return null
+}
+
+/** How long the line about a lost press stays, as a toast that asks for nothing does. */
+const LINE_MS = 6000
+
+/**
+ * Keeps the page when the line is cut (lib/offline.ts), and says so on the toast's kajal slip, over whatever
+ * is open. The place is in the page from the start, so that a screen reader hears its words arrive, and an
+ * open menu, which hides the page from one, leaves an `aria-live` region alone.
+ */
+export function OfflineLine() {
+  const [line, setLine] = useState({ words: "", press: 0 })
+  useEffect(() => keepPage((words) => setLine(({ press }) => ({ words, press: press + 1 }))), [])
+  useEffect(() => {
+    if (!line.words) return
+    const timer = setTimeout(() => setLine({ ...line, words: "" }), LINE_MS)
+    return () => clearTimeout(timer)
+  }, [line])
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-x-5 bottom-[calc(var(--buy-bar-height)+1rem)] z-60 md:inset-x-8 md:bottom-8 lg:inset-x-10"
+    >
+      {line.words && (
+        // The same words at the next press are a new line, which a screen reader hears again.
+        <p
+          key={line.press}
+          className="flex min-h-14 w-fit max-w-full animate-toast-in items-center rounded-thumb border border-transparent bg-kajal px-4 py-2 font-medium text-cotton"
+        >
+          {line.words}
+        </p>
+      )}
+    </div>
+  )
 }
 
 /**

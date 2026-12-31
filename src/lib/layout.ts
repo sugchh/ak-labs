@@ -38,6 +38,8 @@ export const ON_PHONE_CHECKOUT = "max-md:group-has-[[data-checkout]]/page:inline
 
 /** An error page is calm, so the announcement bar gives way to it. */
 export const OFF_ERROR_PAGE = "group-has-[[data-route-error]]/page:hidden"
+/** What stands on an error page alone. The browser draws that page, and this comes from the server. */
+export const ON_ERROR_PAGE = "hidden group-has-[[data-route-error]]/page:block"
 
 /**
  * A header icon's place: a 44 px box. The account holds it empty while the session is read. With the

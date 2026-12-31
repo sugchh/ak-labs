@@ -44,6 +44,17 @@ export const Business: GlobalConfig = {
       admin: { description: 'It goes on from "We answer from".' },
       defaultValue: "8 am to 8 pm IST, every day",
     },
+    {
+      name: "whatsApp",
+      type: "text",
+      label: "WhatsApp number",
+      admin: { description: "With the country's code, such as +91 98765 43210." },
+      defaultValue: "+917477793196",
+      validate: (number: string | null | undefined) =>
+        !number?.trim() ||
+        /^\+\d{8,15}$/.test(number.replace(/[\s-]/g, "")) ||
+        "Write the number with its country's code, such as +91 98765 43210.",
+    },
   ],
   hooks: { afterChange: [redrawFrame] },
 }

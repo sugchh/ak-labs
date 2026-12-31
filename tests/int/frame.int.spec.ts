@@ -158,6 +158,7 @@ describe("the settings of the store's frame", () => {
       blurb:
         "ArtisanKatha is a project of Nanritam. It helps artisans from different regions of India earn a decent livelihood by selling their crafts.",
       supportHours: "8 am to 8 pm IST, every day",
+      whatsApp: "+917477793196",
     })
 
     await page("About", "published")
@@ -169,6 +170,18 @@ describe("the settings of the store's frame", () => {
     const emptied = await readFrame()
     expect(emptied.business).toMatchObject({ blurb: null, gstin: null, legalName: "SPECTRA" })
   })
+})
+
+it("the WhatsApp number is one that a chat opens with, or none", async () => {
+  const saveNumber = (whatsApp: string) =>
+    payload.updateGlobal({ slug: "business", data: { whatsApp }, context })
+  for (const wrong of ["98765 43210", "+91 98765", "ask Asha"]) {
+    await expect(saveNumber(wrong), wrong).rejects.toThrow("WhatsApp number")
+  }
+  await saveNumber("+91 98765-43210")
+  expect((await readFrame()).business.whatsApp).toBe("+91 98765-43210")
+  await saveNumber("")
+  expect((await readFrame()).business.whatsApp).toBeNull()
 })
 
 // Where the store owner types a link: a setting, a page's own links, and the words of a page.
