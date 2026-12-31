@@ -6,6 +6,16 @@ import { describe, expect, it, vi } from "vitest"
 import { STORE_BLOCKS } from "@/blocks/storeBlocks"
 import type { Media, Page } from "@/payload-types"
 
+import {
+  heading,
+  line,
+  linkWith,
+  part,
+  richText,
+  say,
+  type Part,
+} from "../../../tests/stack/rich-text"
+
 import { WrittenPage } from "./written-page"
 
 // A page that the store owner writes in the admin panel, in the store's design. The browser tests read
@@ -23,19 +33,10 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-type Part = Record<string, unknown>
-const say = (text: string, format = 0): Part => ({ type: "text", text, format, version: 1 })
-const part = (type: string, children: Part[], more: Part = {}): Part => ({
-  type,
-  children,
-  version: 1,
-  ...more,
-})
-const words = (...children: Part[]) =>
-  ({ root: part("root", children) }) as unknown as Page["hero"]["richText"]
-const line = (...children: Part[]) => part("paragraph", children)
-const heading = (tag: string, text: string) => part("heading", [say(text)], { tag })
-const link = (fields: Part) => part("link", [say("a link")], { fields })
+/** What a page or a block of one holds. */
+type Fields = Record<string, unknown>
+const words = (...children: Part[]) => richText(...children) as Page["hero"]["richText"]
+const link = (fields: object) => linkWith("a link", fields)
 
 const PHOTOGRAPH = {
   id: 1,
@@ -46,7 +47,7 @@ const PHOTOGRAPH = {
   caption: words(line(say("The loom at Birbhum"))),
 } as unknown as Media
 
-const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Part, shows: RegExp]> = {
+const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Fields, shows: RegExp]> = {
   content: [
     { columns: [{ size: "half", richText: words(line(say("Bought at the loom"))) }] },
     /<p[^>]*>Bought at the loom<\/p>/,
@@ -65,7 +66,7 @@ const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Part, shows: RegExp]
   ],
 }
 
-const draw = (page: Part) =>
+const draw = (page: Fields) =>
   renderToStaticMarkup(
     <WrittenPage
       page={
@@ -171,7 +172,7 @@ describe("a written page", () => {
 
   // DESIGN.md, The One Haldi Rule. The admin panel gives each link the look "default".
   it("draws the page's first link as its one haldi button, and every other in outline", () => {
-    const to = (label: string, more: Part = {}) => ({
+    const to = (label: string, more: Fields = {}) => ({
       id: label,
       link: { type: "custom", label, url: "/shop", appearance: "default", ...more },
     })
@@ -185,7 +186,7 @@ describe("a written page", () => {
     }
     const cta = { id: "2", blockType: "cta", links: [to("in a panel")] }
     /** Each button of a page by its label: the one action, or an outline one. */
-    const looks = (page: Part) =>
+    const looks = (page: Fields) =>
       [...draw(page).matchAll(/<a href="\/shop" class="([^"]*)"><span>(.*?)<\/span>/g)].map(
         ([, classes, label]) => [label, classes!.includes("bg-haldi ") ? "haldi" : "outline"]
       )

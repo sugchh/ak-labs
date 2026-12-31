@@ -6,6 +6,7 @@ import { getPayload } from "payload"
 
 import type { Product } from "@/payload-types"
 
+import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { photograph } from "./photograph.mjs"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
@@ -18,50 +19,6 @@ async function savePhotograph(hue: number, alt: string) {
   const file = { name: `${hue}.webp`, data, mimetype: "image/webp", size: data.length }
   return payload.create({ collection: "media", data: { alt }, file, context })
 }
-
-/** A part of rich text, as the editor saves it. */
-type Part = { type: string; version: number; [name: string]: unknown }
-
-/** Words in a line, in bold when they ask for it. */
-const say = (text: string, format: 0 | 1 = 0): Part => ({ type: "text", text, format, version: 1 })
-const line = (...children: Part[]): Part => ({ type: "paragraph", children, version: 1 })
-const heading = (tag: "h1" | "h2", text: string): Part => ({
-  type: "heading",
-  tag,
-  children: [say(text)],
-  version: 1,
-})
-const linkTo = (text: string, url: string): Part => ({
-  type: "link",
-  fields: { linkType: "custom", newTab: false, url },
-  children: [say(text)],
-  version: 3,
-})
-const list = (...rows: string[]): Part => ({
-  type: "list",
-  tag: "ul",
-  listType: "bullet",
-  start: 1,
-  version: 1,
-  children: rows.map((row, at) => ({
-    type: "listitem",
-    value: at + 1,
-    children: [say(row)],
-    version: 1,
-  })),
-})
-
-/** Rich text, as the editor saves it. */
-const richText = (...children: Part[]) => ({
-  root: {
-    type: "root",
-    children,
-    direction: "ltr" as const,
-    format: "" as const,
-    indent: 0,
-    version: 1,
-  },
-})
 
 const image = await savePhotograph(28, "Test Image")
 const shared = {

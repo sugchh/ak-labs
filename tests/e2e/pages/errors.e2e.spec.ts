@@ -4,6 +4,7 @@ import { once } from "node:events"
 
 import type { APIRequestContext } from "@playwright/test"
 
+import { line, richText, say } from "../../stack/rich-text"
 import { expect, type Page, test } from "../fixtures"
 import { expectKnownFaults } from "./pages"
 
@@ -37,14 +38,12 @@ async function failingPage(
   const slug = `${name}-${randomUUID()}`
   const signedIn = await request.post("/api/users/login", { data: { email, password } })
   const headers = { Authorization: `JWT ${(await signedIn.json()).token}` }
-  const words = { type: "text", version: 1, text: "Sorted by the river" }
-  const root = {
-    ...{ type: "root", version: 1, format: "", indent: 0, direction: null },
-    children: [{ type: "paragraph", version: 1, children: [words] }],
-  }
   const products = (limit: number) => ({
     layout: [
-      { blockType: "content", columns: [{ size: "full", richText: { root } }] },
+      {
+        blockType: "content",
+        columns: [{ size: "full", richText: richText(line(say("Sorted by the river"))) }],
+      },
       { blockType: "archive", populateBy: "collection", relationTo: "products", limit },
     ],
   })
