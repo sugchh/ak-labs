@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { chalk, ui } from "./fonts"
 import "./theme.css"
 
+import { ErrorHelp } from "@/components/feedback/error-help"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
@@ -45,6 +46,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {/* The skip link's target. A screen magnifier follows focus, so the landmark takes it. */}
         <main id="content" tabIndex={-1} className="min-h-svh">
           {children}
+          <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
         </main>
         <SiteFooter frame={frame} />
       </body>
