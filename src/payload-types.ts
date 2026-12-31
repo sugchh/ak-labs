@@ -1986,6 +1986,10 @@ export interface Business {
    * It goes on from "We answer from".
    */
   supportHours?: string | null;
+  /**
+   * With the country's code, such as +91 98765 43210.
+   */
+  whatsApp?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2128,6 +2132,7 @@ export interface BusinessSelect<T extends boolean = true> {
   gstin?: T;
   blurb?: T;
   supportHours?: T;
+  whatsApp?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

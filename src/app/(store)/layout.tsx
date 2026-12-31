@@ -1,3 +1,4 @@
+import { TriangleAlertIcon } from "lucide-react"
 import type { Metadata, Viewport } from "next"
 import { draftMode } from "next/headers"
 import type { ReactNode } from "react"
@@ -7,11 +8,14 @@ import "./theme.css"
 
 import { ErrorHelp } from "@/components/feedback/error-help"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
+import { NeedsScript, NoScript } from "@/components/layout/no-script"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
+import { Notice } from "@/components/ui/notice"
 import { readFrame } from "@/lib/data/frame"
+import { pageContainer, textLink } from "@/lib/layout"
 import { getServerSideURL } from "@/utilities/getURL"
 
 // The footer names the year, so each page is drawn again after a day at the latest. A change in the admin
@@ -45,6 +49,14 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         <SiteHeader frame={frame} />
         {/* The skip link's target. A screen magnifier follows focus, so the landmark takes it. */}
         <main id="content" tabIndex={-1} className="min-h-svh">
+          <NoScript>
+            <div className={`${pageContainer} pt-6`}>
+              <Notice kind="warning" role="note">
+                <TriangleAlertIcon size={20} aria-hidden="true" focusable="false" />
+                <NeedsScript whatsApp={frame.business.whatsApp} link={textLink} />
+              </Notice>
+            </div>
+          </NoScript>
           {children}
           <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
         </main>
