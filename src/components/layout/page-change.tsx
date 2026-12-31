@@ -9,8 +9,9 @@ import "@/lib/history-steps"
 
 /**
  * After a page change, gives the focus to the page's main part, so that the next Tab reaches the page's
- * first control, and says the new page's heading to a screen reader. Next.js's own announcement reads the
- * tab's title before it has changed, so it names the page just left: the stylesheets switch it off.
+ * first control, and says the new page's heading to a screen reader. Next.js's own announcement says the
+ * tab's title, whatever it is at that moment, and nothing while the next one is on its way. So the
+ * stylesheets switch that one off.
  */
 export function PageChange() {
   return (

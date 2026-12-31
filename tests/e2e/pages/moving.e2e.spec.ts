@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "../fixtures"
 import { waitForStillPage } from "./checks"
+import { PAGES } from "./pages"
 
 // Moving between pages (docs/spec/01-store-frame.md, FRM-5 to 9): where the focus goes, what a screen
 // reader hears, what Back does, and which address opens. Each case runs at a phone's width and a laptop's.
@@ -32,6 +33,9 @@ async function listen(page: Page) {
   })
 }
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+
+const signIn = async (page: Page, { email, password }: { email: string; password: string }) =>
+  expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
 /** Presses a link by the keyboard. */
 async function follow(page: Page, link: ReturnType<Page["getByRole"]>) {
@@ -83,6 +87,19 @@ test.describe("a link to another page", () => {
     await expect(page).toHaveURL(/\?category=\d+$/)
     await expect(main(page)).toBeFocused()
     await expect.poll(() => heard(page)).toEqual(["Textiles"])
+  })
+
+  // No link leads from one page of this frame to another yet. A category is a page wherever it stands.
+  test("does so in the store's own frame", async ({ page }) => {
+    await listen(page)
+    await page.goto("/about")
+    await waitForStillPage(page)
+    await push(page, "/about?category=1")
+    await expect(main(page)).toBeFocused()
+    await expect(main(page)).toHaveCSS("outline-style", "none")
+    await expect.poll(() => heard(page)).toEqual(["About the store"])
+    await page.keyboard.press("Tab")
+    await expect(main(page).getByRole("link").first()).toBeFocused()
   })
 
   test("leaves the focus alone where only the query changes, as with a sort", async ({ page }) => {
@@ -138,6 +155,15 @@ test.describe("a link to another page", () => {
     await expect.poll(() => heard(page)).toEqual(["Shop", "Sky Blue Floral Diary"])
   })
 })
+
+// What a screen reader hears of a page is its heading, so each page has one, and one alone.
+for (const { path, as } of PAGES) {
+  test(`${path} has a heading of its own`, async ({ page, shopper }) => {
+    if (as === "shopper") await signIn(page, shopper)
+    await page.goto(path.replace("<theirs>", String(shopper.order)))
+    await expect(main(page).getByRole("heading", { level: 1 })).toHaveText(/\S/)
+  })
+}
 
 // FRM-7
 test("Skip to content leaves nothing in the history, so Back leaves the page", async ({ page }) => {
@@ -227,11 +253,11 @@ for (const [way, { prepare, back }] of Object.entries(WAYS)) {
       test(`closes ${what} first, and then leaves the page`, async ({
         page,
         isMobile,
-        shopper: { email, password },
+        shopper,
       }) => {
         if (!onLaptop) test.skip(!isMobile, "it is a phone's")
         await prepare(page)
-        expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+        await signIn(page, shopper)
         await page.goto("/find-order")
         await page.goto(path)
         const overlay = page.getByRole("dialog", { name: title })
@@ -309,7 +335,13 @@ for (const [way, { prepare, back }] of Object.entries(WAYS)) {
 
       await page.goBack()
       await expect(page).toHaveURL("/shop")
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(600)
+      // To a few pixels, since the list's photographs come late.
+      await expect
+        .poll(
+          () => page.evaluate(() => Math.abs(scrollY - 600)),
+          "the way from the place it was left at"
+        )
+        .toBeLessThan(20)
       await expect(main(page)).toBeFocused()
     })
   })
@@ -362,8 +394,10 @@ test.describe("Back, by a history step", () => {
     if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
     await WAYS["a history step"].prepare(page)
     await page.goto("/about")
+    await waitForStillPage(page)
     await page.evaluate(() => scrollTo({ top: 300, behavior: "instant" }))
-    await buttonIn(page, "Open menu").click()
+    // By script, since the header's row is out of view there, and a press would scroll it back.
+    await buttonIn(page, "Open menu").evaluate((button: HTMLElement) => button.click())
     const menu = page.getByRole("dialog", { name: "Menu" })
     await expect(menu).toBeVisible()
     expect(await page.evaluate(() => scrollY)).toBe(300)
