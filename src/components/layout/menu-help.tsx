@@ -5,6 +5,7 @@ import {
   TruckIcon,
   type LucideIcon,
 } from "lucide-react"
+import { WrittenWords } from "@/components/editorial/written-words"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { linkOf } from "@/components/layout/navigation"
@@ -22,14 +23,17 @@ const ICONS: Record<HelpLink["icon"], LucideIcon> = {
 }
 
 /**
- * The menu's help links, at its foot, and when someone answers. The header holds no Help icon below
+ * The menu's help links, on cloth down to its foot, and when someone answers. The header holds no Help icon below
  * 768 px, so this is a phone's way to it. Without a link there is no section.
  */
 export function MenuHelp({ links, hours }: { links: readonly HelpLink[]; hours: string | null }) {
   if (links.length === 0) return null
   return (
-    <section aria-labelledby="menu-help" className="mt-2 border-t-1 border-jute pt-3">
-      <h3 id="menu-help" className={`${groupLabel} px-5`}>
+    <section
+      aria-labelledby="menu-help"
+      className="mt-2 grow border-t-1 border-rule bg-cloth pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+    >
+      <h3 id="menu-help" className={`${groupLabel} px-[20px]`}>
         Help
       </h3>
       <ul className="mt-1">
@@ -40,7 +44,7 @@ export function MenuHelp({ links, hours }: { links: readonly HelpLink[]; hours: 
               {/* With the text enlarged a row takes two lines: its padding keeps rows apart. */}
               <Link
                 {...linkOf(item)}
-                className="focus-inset flex min-h-12 items-center gap-3 px-5 py-2 text-body text-kajal no-underline hover:bg-khadi"
+                className="focus-inset flex min-h-12 items-center gap-3 px-[20px] py-2 text-body text-kajal no-underline transition-colors over:bg-khadi pressed:bg-rule"
               >
                 <Icon size={20} className="size-5 shrink-0" focusable="false" />
                 {item.label}
@@ -49,7 +53,11 @@ export function MenuHelp({ links, hours }: { links: readonly HelpLink[]; hours: 
           )
         })}
       </ul>
-      {hours && <p className="mt-2 px-5 text-small text-dust">{answerHours(hours)}</p>}
+      {hours && (
+        <p className="mt-2 px-[20px] text-small text-dust">
+          <WrittenWords text={answerHours(hours)} />
+        </p>
+      )}
     </section>
   )
 }

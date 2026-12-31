@@ -153,20 +153,29 @@ const selectors = (patterns) =>
       message,
     }))
   )
+// FRM-60. An error's words are for a developer.
+const straightApostrophe = ["Literal[value", "TemplateElement[value.raw", "JSXText[value"].map(
+  (node) => ({
+    selector: `${node}=/[A-Za-z]'[A-Za-z]/]:not(NewExpression *)`,
+    message:
+      "Every apostrophe that a shopper reads is a curly apostrophe, \u2019 (DESIGN.md, Typography).",
+  })
+)
+
 const everywhere = selectors([...bannedStyling, ...bannedWords])
+const outsideUi = [...everywhere, ...selectors([shadcnAliasOutsideUi])]
+const UI = "src/components/ui/**/*.{ts,tsx}"
+const banned = (list) => ({ "no-restricted-syntax": ["error", ...list] })
 
 /** Rule options don't merge, so each entry carries the whole list that its files take. */
 export const storeStyles = [
+  { files: STORE, ignores: TEMPLATE, rules: banned([...outsideUi, ...straightApostrophe]) },
+  { files: [UI], ignores: TEMPLATE, rules: banned([...everywhere, ...straightApostrophe]) },
+  // No shopper reads the names of a test's cases, or its sample data.
   {
-    files: STORE,
+    files: STORE.map((folder) => [folder, "**/*.{test,fixtures}.{ts,tsx}"]),
     ignores: TEMPLATE,
-    rules: {
-      "no-restricted-syntax": ["error", ...everywhere, ...selectors([shadcnAliasOutsideUi])],
-    },
+    rules: banned(outsideUi),
   },
-  {
-    files: ["src/components/ui/**/*.{ts,tsx}"],
-    ignores: TEMPLATE,
-    rules: { "no-restricted-syntax": ["error", ...everywhere] },
-  },
+  { files: [[UI, "**/*.test.{ts,tsx}"]], ignores: TEMPLATE, rules: banned(everywhere) },
 ]

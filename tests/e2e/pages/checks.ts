@@ -174,15 +174,18 @@ const shortTargets = (page: Page) =>
   })
 
 /**
- * Every word, price, count or date that stands on two lines (FRM-17): "24 pieces" and "1 to 5 January" too,
- * where their line has room for them. A line may end after a hyphen.
+ * Every word, price, count, date or order number that stands on two lines (FRM-17): "24 pieces", "1 to 5
+ * January" and "AK-1042" too, where their line has room for them. A line may end after any other hyphen.
  */
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
     const broken: string[] = []
     const MONTHS =
       "January|February|March|April|May|June|July|August|September|October|November|December"
-    const COUNTS = new RegExp(`\\d[\\d,]*\\s(?:pieces?|(?:to \\d+\\s)?(?:${MONTHS}))\\b`, "g")
+    const COUNTS = new RegExp(
+      `\\d[\\d,]*\\s(?:pieces?|(?:to \\d+\\s)?(?:${MONTHS}))\\b|\\b[A-Z]{2,}-\\d+`,
+      "g"
+    )
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = texts.nextNode() as Text | null; node; node = texts.nextNode() as Text | null) {
       if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue
@@ -195,7 +198,7 @@ const brokenWords = (page: Page) =>
         const lines = new Set(boxes.map(({ bottom }) => Math.round(bottom)))
         const width = boxes.reduce((sum, box) => sum + box.width, 0)
         const room = node.parentElement.closest("p, li, h1, h2, h3")?.clientWidth ?? Infinity
-        if (lines.size > 1 && (!/\s/.test(word) || width <= room)) broken.push(word)
+        if (lines.size > 1 && (!/[\s-]/.test(word) || width <= room)) broken.push(word)
       }
     }
     return broken

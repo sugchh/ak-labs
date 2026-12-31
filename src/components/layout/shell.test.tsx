@@ -106,6 +106,16 @@ describe("the shell", () => {
     expect(row).toMatch(/<span aria-hidden="true" class="[^"]*\bh-11 [^"]*"><\/span><a\b/)
   })
 
+  // FRM-74: the word is for the eye, and the link's own name for a screen reader.
+  it("has each icon's word under it, which a screen reader passes over", () => {
+    const html = renderToStaticMarkup(<SiteHeader frame={FRAME} />)
+
+    for (const name of ["Search", "Help", "Bag"]) {
+      const [link] = html.match(new RegExp(`<a [^>]*aria-label="${name}".*?</a>`)) ?? []
+      expect(link).toMatch(new RegExp(`<span aria-hidden="true" class="[^"]+">${name}</span></a>$`))
+    }
+  })
+
   // FRM-3: a link shows only when its page exists. No step has built these pages yet.
   it("leaves out the search, Help and the bag until their pages are there, on the checkout too", () => {
     const html = renderToStaticMarkup(
@@ -137,7 +147,9 @@ describe("the shell", () => {
     // The home is no item of the navigation, so nothing is marked there.
     expect(nav).not.toContain("aria-current")
     // From 1,024 px the row leads everywhere the menu does, and the menu's button leaves.
-    expect(html).toMatch(/<div class="flex lg:hidden [^"]*"><button\b[^>]*aria-label="Open menu"/)
+    expect(html).toMatch(
+      /<div class="flex md:-ml-3 lg:hidden [^"]*"><button\b[^>]*aria-label="Open menu"/
+    )
   })
 
   it("has a footer with Help's and the stall's links, then Nanritam, this year, SPECTRA's GSTIN and the legal links", () => {

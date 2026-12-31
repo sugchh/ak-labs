@@ -193,7 +193,11 @@ What this step doesn't do yet, because a page or a part of a later step brings i
 - **FRM-13** A visitor sees no field of a form on a written page, since only an admin may read what a form asks for. Step 7 builds Help in its place, and step 16 takes the form builder out.
 - **FRM-14** The question about a payment in the store's own design, on the checkout's error page: step 10.
 - **FRM-15** With JavaScript off, a page not found and a page that fails on the server are blank, because Next.js sends both without HTML and has no place for the words. No step brings them while that stays so.
+- **FRM-25** The wishlist in the menu: step 10. Sign out under the account's name: step 8. The crafts with their photographs: step 2.
 - **FRM-31** The checkout sends a signed-out shopper to Sign in: step 10. The template lets a guest order until then.
 - **FRM-31** The loader between the pages of the store's frame comes with its second page, at step 3. A page that is drawn at each request would answer 200 behind it for an address that names nothing.
 - **FRM-35** A finger can't drag the template's menu and cart shut. Each goes with its page, the cart at step 10.
+- **FRM-52 and FRM-53** The press and the rise of a card: step 3. The tick that a button draws once it is done, and the heart: step 10. The words with an arrow that say "Opening": step 4.
+- **FRM-74** The search's button, its field and the field's own "Clear the search": step 4. Help: step 7. The wishlist and the bag with their counts: step 10. Each button shows with its word as its page comes, and a browser case holds the whole row together until then.
+- **FRM-75 to FRM-77** The arrow beside Account, its menu and the note at a first visit: step 8. Until then Account is a link at every width.
 - **FRM-37 and FRM-38** Minus and plus, the order summary and a total of ₹10,00,000: step 10.

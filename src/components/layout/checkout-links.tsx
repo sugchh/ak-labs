@@ -18,7 +18,7 @@ export function CheckoutBack({ ownLinks }: { ownLinks: readonly OwnLink[] }) {
     <Link
       href="/bag"
       aria-label="Back to bag"
-      className={`hidden size-11 shrink-0 items-center justify-center rounded-pill border border-transparent text-kajal no-underline hover:bg-khadi active:bg-khadi ${ON_PHONE_CHECKOUT}`}
+      className={`press press-icon hidden size-11 shrink-0 items-center justify-center rounded-pill border border-transparent text-kajal no-underline answer:bg-khadi ${ON_PHONE_CHECKOUT}`}
     >
       <ArrowLeftIcon size={20} aria-hidden="true" focusable="false" />
     </Link>
@@ -48,7 +48,10 @@ export function CheckoutLinks({ ownLinks }: { ownLinks: readonly OwnLink[] }) {
         </Link>
       )}
       {ownLinks.includes("/bag") && (
-        <Link href="/bag" className={`${buttonVariants({ variant: "link" })} max-md:hidden`}>
+        <Link
+          href="/bag"
+          className={`${buttonVariants({ variant: "link" })} leans leans-back max-md:hidden`}
+        >
           <ArrowLeftIcon size={20} aria-hidden="true" focusable="false" />
           Back to bag
         </Link>

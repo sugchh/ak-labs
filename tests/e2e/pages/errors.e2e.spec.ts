@@ -147,16 +147,16 @@ test("a page in the store's own design that failed keeps the store around it, an
   await expectKnownFaults(page, info.project.name)
 })
 
-// FRM-12 and FRM-39. The header asks what the browser's stylesheets support, and nothing of the page's
-// own stands when the header fails.
+// FRM-12 and FRM-39. The header follows the page's scroll, and nothing of the page's own stands when the
+// header fails.
 test("a page that couldn't load at all has the logo, a way home and another try", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
-    const supports = CSS.supports.bind(CSS) as (...asked: string[]) => boolean
-    CSS.supports = (...asked: string[]) => {
-      if (asked[0] === "container-type" && !("isMended" in window)) throw new Error("No header")
-      return supports(...asked)
+    const listen = window.addEventListener.bind(window) as (...asked: unknown[]) => void
+    window.addEventListener = (...asked: unknown[]) => {
+      if (asked[0] === "scroll" && !("isMended" in window)) throw new Error("No header")
+      listen(...asked)
     }
   })
   await page.goto("/about")

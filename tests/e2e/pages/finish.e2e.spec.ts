@@ -257,3 +257,26 @@ test("a phone's margins stay 20 px with the text at 200%", async ({ page, isMobi
     expect((await part.boundingBox())!.x).toBeCloseTo(20, 0)
   }
 })
+
+// The drawing Buttons: the old words lift away as the new ones come up.
+for (const [motion, place] of [
+  ["no-preference", "0px -6px"],
+  ["reduce", "none"],
+] as const) {
+  test(`a button's words change in their place, with ${motion} of motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await openAbout(page)
+    const [old, next] = [
+      await put(page, { tag: "div", words: "Save", classes: "label-in" }),
+      await put(page, { tag: "div", words: "Saving", classes: "label-below invisible label-out" }),
+    ]
+    await expect(next).toHaveCSS("opacity", "0")
+    await old.evaluate((each) => each.setAttribute("class", "invisible label-out"))
+    await next.evaluate((each) => each.setAttribute("class", "label-below label-in"))
+    await expect(next).toHaveCSS("opacity", "1")
+    await expect(next).toHaveCSS("translate", "none")
+    await expect(next).toHaveCSS("filter", "none")
+    await expect(old).toHaveCSS("visibility", "hidden")
+    await expect(old).toHaveCSS("translate", place)
+  })
+}

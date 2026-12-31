@@ -21,9 +21,13 @@ describe("words that someone wrote", () => {
     ["Closed from 1 to 5 January", ["1 to 5 January"]],
     ["On 15 September 2026, at 8 am", ["15 September", "8 am"]],
     ["For ₹ 1,500 or more", ["₹ 1,500"]],
-  ])("keep each count, date and price in a box that a line takes whole: %s", (text, boxes) => {
-    expect(parts(text)).toEqual(boxes.map((box) => [box, "a box"]))
-  })
+    ["Write AK-1042 on it.", ["AK-1042"]],
+  ])(
+    "keep each count, date, price and order number in a box that a line takes whole: %s",
+    (text, boxes) => {
+      expect(parts(text)).toEqual(boxes.map((box) => [box, "a box"]))
+    }
+  )
 
   it.each(["Free delivery from ₹1,500", "In 2026.", "The covid19 years", "No count here"])(
     "leave the rest as it was typed: %s",

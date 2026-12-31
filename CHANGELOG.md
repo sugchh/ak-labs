@@ -18,6 +18,8 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - A page that couldn't load says so in the store's own words, and in the browser's tab, with another try and a way home. One that couldn't load at all has the logo too, where the screen stayed white. Only the checkout and the pages that follow it ask about a payment.
 - About shows as it was drawn: a greeting, the title, a sentence and a button beside six photographs, then "Who runs the stall" on a band of cloth, and "How the stall works" on green with its icons.
 - You edit every word and photograph of About in the admin panel, and the form says under each field where it shows. It has a new opening, "Words beside photographs", and two new parts, "Band of words" and "Statements with icons". Each takes as many or as few things as you give it, with six photographs at most.
+- The store has its new finish, "paper on cloth": soft shadows in the store's own dark brown, a button that gives a little under a press, and nothing that moves for a shopper who asked for less motion. The pages that are still the template's keep the old look until each is replaced.
+- Each icon of the header has its word under it, such as "Sign in" or "Account". Where a screen or larger text has no room for every word, they all go together.
 - "Skip to content" is the first link of a page in the store's own design, for someone at a keyboard.
 - A finger can drag the phone menu shut.
 - A browser with JavaScript off reads that the store needs it, and the WhatsApp number to write to. You edit the number in Business details.
@@ -32,6 +34,9 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - A phone's Back closes the open menu, cart or dialog first. A second Back leaves the page.
 - A name typed with capital letters, for a page, a product or a category, is saved in small letters.
 - Only the first link of a page that you write is a yellow button, whatever look the others are given. The rest have an outline.
+- The phone menu ends in Help on cloth. A press on the row of the page that is open goes to its top.
+- The header stays as it is while the page moves less than 6 px, and at the top of a page it stands whole at once.
+- With large text, a phone's side margins stay as narrow as they are, so the words have the room.
 - The menu's button shows at once that the menu is coming, on a slow phone too.
 - A shopper who opens an order without being signed in is sent to Sign in, and back to the order after it.
 - The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.

@@ -4,7 +4,7 @@ import { StoreLink as Link } from "@/components/layout/store-link"
 import { SearchField } from "@/components/layout/search-field"
 import { SearchForm } from "@/components/layout/shell-islands"
 import { SEARCH_HINT } from "@/lib/copy"
-import { headerIcon } from "@/lib/layout"
+import { headerGlyph, headerIcon, headerWord } from "@/lib/layout"
 
 // Search in the header (DESIGN.md, Header). From 1,024 px the field stands in the row between the
 // lockup and the icons. Below that an icon leads to the search page, whose own field takes the
@@ -35,7 +35,10 @@ export function SearchLink() {
       aria-label="Search"
       className={`${headerIcon} lg:hidden`}
     >
-      <SearchIcon size={24} className="size-6" focusable="false" />
+      <SearchIcon size={24} className={headerGlyph} focusable="false" />
+      <span aria-hidden="true" className={headerWord}>
+        Search
+      </span>
     </Link>
   )
 }

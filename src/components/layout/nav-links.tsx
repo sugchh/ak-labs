@@ -15,6 +15,8 @@ import { currentNavItem } from "@/lib/current-nav"
 // line before it leaves the page's margins. Each cell is at least 44 px each way, so "Art" is as
 // easy to press as "Home and living". Each item is in the Label role at 600, kajal.
 //
+// Under a pointer and a press a thin line draws itself under the words (theme.css's nav-line).
+//
 // The item of the page shown carries aria-current="page", and the mark hangs on that attribute
 // alone: 700, with a 3 px kajal underline 8 px under the words. So an item can't look current
 // without saying so to a screen reader. Each cell keeps the width of its words at both weights:
@@ -26,7 +28,7 @@ import { currentNavItem } from "@/lib/current-nav"
 // Every page loads this island, so its classes are joined as written, with no merge.
 const LIST = "flex w-max gap-2 px-6 lg:w-auto lg:flex-wrap lg:justify-center lg:px-0 xl:gap-4"
 const CELL =
-  'inline-flex min-h-11 min-w-11 flex-col items-center justify-center px-2 text-label font-semibold text-kajal uppercase no-underline after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)_/_""] hover:underline aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-kajal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8 aria-[current=page]:after:font-semibold'
+  'nav-line inline-flex min-h-11 min-w-11 flex-col items-center justify-center px-2 text-label font-semibold text-kajal uppercase no-underline after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)_/_""] aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-kajal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8 aria-[current=page]:after:font-semibold'
 
 /** The item that the page shown is, for the header's row and the menu's rows. */
 export function useCurrentNavItem(items: readonly NavItem[]): NavItem | null {

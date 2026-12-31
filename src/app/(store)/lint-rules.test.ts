@@ -320,6 +320,28 @@ describe("the rule of the store's words", () => {
   })
 })
 
+// FRM-60
+describe("the rule of the apostrophes that a shopper reads", () => {
+  it.each([
+    `export const probe = "You're offline."\n`,
+    "export const probe = (x: string) => `${x} didn't come.`\n",
+    "export const probe = <p>We can't find it.</p>\n",
+  ])("rejects a straight one: %s", async (code) => {
+    const errors = await ruleErrors(code)
+    expect(errors.some((message) => message.includes("curly apostrophe"))).toBe(true)
+  })
+
+  it.each([
+    `export const probe = "You\u2019re offline."\n`,
+    `export const probe = "after:content-['']"\n`,
+    // Nobody but a developer reads these.
+    `throw new Error("The store couldn't say")\n`,
+    `// It doesn't matter here.\nexport const probe = 1\n`,
+  ])("passes %s", async (code) => {
+    expect(await ruleErrors(code)).toEqual([])
+  })
+})
+
 describe("the files that the rules read", () => {
   it("are the store's own, and not the template's beside them", async () => {
     for (const file of [
