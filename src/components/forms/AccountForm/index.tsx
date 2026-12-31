@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { useFailure } from "@/lib/answers"
-import { NoAnswer, send } from "@/lib/send"
+import { send } from "@/lib/send"
 import { User } from "@/payload-types"
 import { useAuth } from "@/providers/Auth"
 import { useRouter } from "next/navigation"
@@ -43,11 +43,10 @@ export const AccountForm: React.FC = () => {
 
   const onSubmit = useCallback(
     async (data: FormData) => {
+      if (!user) return
       say(null)
       const refused = "There was a problem updating your account."
       try {
-        // The store hasn't said yet whose details these are.
-        if (!user) throw new NoAnswer()
         const { ok, body } = await send<{ doc: User }>(`users/${user.id}`, {
           method: "PATCH",
           data,
@@ -186,7 +185,8 @@ export const AccountForm: React.FC = () => {
       <SubmitButton
         className={buttonVariants()}
         busy={isSubmitting}
-        off={!isDirty}
+        // Until the store has said whose details these are, there is nobody to save them for.
+        off={!isDirty || !user}
         waiting={changePassword ? "Changing password" : "Updating account"}
       >
         {changePassword ? "Change Password" : "Update Account"}

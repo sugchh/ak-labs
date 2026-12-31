@@ -1,4 +1,6 @@
+import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
+import { once } from "node:events"
 
 import type { APIRequestContext } from "@playwright/test"
 
@@ -175,6 +177,49 @@ test("a page that couldn't load at all has the logo, a way home and another try"
   await page.reload()
   await expect(failed).toBeVisible()
   await expectKnownFaults(page, info.project.name)
+})
+
+// FRM-12. What a visitor meets while the store starts again: the same build, served with no database behind
+// it. Every root layout reads one, and the panel's is never kept from an earlier visit.
+test("a root layout that fails on the server has the same page, and never a blank one", async ({
+  page,
+}, { parallelIndex }) => {
+  const port = String(3110 + parallelIndex)
+  const store = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port],
+    {
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://nobody@127.0.0.1:1/none",
+      },
+      stdio: "ignore",
+    }
+  )
+  try {
+    await expect
+      .poll(() =>
+        fetch(`http://127.0.0.1:${port}/favicon.ico`).then(
+          ({ ok }) => ok,
+          () => false
+        )
+      )
+      .toBe(true)
+    const answer = await page.goto(`http://localhost:${port}/admin/login`)
+    expect(answer!.status()).toBe(500)
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong on our side" })
+    ).toBeVisible()
+    await expect(page.getByRole("link", { name: "artisankatha, home" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute(
+      "href",
+      "/"
+    )
+  } finally {
+    store.kill()
+    await once(store, "exit")
+  }
 })
 
 // FRM-12. The template keeps its pages invisible until its script marks the page, and a browser that

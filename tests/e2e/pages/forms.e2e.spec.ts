@@ -454,13 +454,13 @@ test("a signed-in shopper stays on the account's page while the store can't say 
     if (!frame.url().endsWith("/account")) left.push(frame.url())
   })
   await fill(page, { Name: "Asha Sen" })
-  await page.getByRole("button", { name: "Update Account" }).click()
-  await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+  const update = page.getByRole("button", { name: "Update Account" })
+  await expect(update).toHaveAttribute("aria-disabled", "true")
 
   isAway = false
   await expect(page.getByLabel("Email Address")).toHaveValue(newShopper.email)
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Asha Sen")
-  await page.getByRole("button", { name: "Update Account" }).click()
+  await update.click()
   await expect(page.getByText("Successfully updated account.")).toBeVisible()
   expect(left).toEqual([])
 })
