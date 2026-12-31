@@ -38,6 +38,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Fixed
 
+- The form for a new page opens in the admin panel. It stayed empty.
 - A link leaves the store's pages when you unpublish its page while a newer draft of it stands. It stayed for up to a day.
 - After a link, the keyboard goes on from the top of the new page, and a screen reader hears its heading. The focus stayed on the pressed link or was lost, and the shop's page had no heading. It is called "All pieces" now, as the menu calls it.
 - An address with capital letters opens the page. It was a page not found.

@@ -52,6 +52,16 @@ test.describe("Admin Panel", () => {
     expect(buffer.equals(await served.body())).toBe(true)
   })
 
+  // Payload saves the first draft of these two while it draws the form, and Next.js refuses to have a page
+  // drawn again from there (hooks/redrawFrame.ts).
+  for (const collection of ["pages", "products"]) {
+    test(`the form of a new document opens, in ${collection}`, async ({ page }) => {
+      await page.goto(`/admin/collections/${collection}/create`)
+      await expect(page).toHaveURL(new RegExp(`/admin/collections/${collection}/\\d+$`))
+      await expect(page.locator("input#field-title")).toBeVisible()
+    })
+  }
+
   // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
     await page.goto("/admin/collections/pages")
