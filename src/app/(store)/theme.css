@@ -400,10 +400,15 @@
     outline-offset: 0;
     box-shadow: var(--focus-halo);
   }
-  /* The main landmark takes focus from the skip link, but it is no control, so it draws no ring. */
+  /* The main landmark takes focus from the skip link and after a page change, but it is no control, so
+     it draws no ring. */
   main:focus-visible {
     outline: none;
     box-shadow: none;
+  }
+  /* Next.js's own announcement of a page change, which page-change.tsx replaces. */
+  next-route-announcer {
+    display: none;
   }
   /* DESIGN.md's icons: a 24 px Lucide icon draws its line at 1.75. A smaller one keeps Lucide's 2. */
   svg.lucide[width="24"] {

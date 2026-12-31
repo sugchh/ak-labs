@@ -11,6 +11,8 @@ const STORE = "https://store.invalid"
 it.each([
   "/%00",
   "/about%00",
+  "/About%00",
+  "/Shop/%00",
   "/products/a%00b",
   "/orders/1%00?email=a",
   "/api/media/file/%00.png",

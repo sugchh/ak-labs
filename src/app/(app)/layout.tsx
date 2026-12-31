@@ -4,6 +4,7 @@ import { AdminBar } from "@/components/AdminBar"
 import { Footer } from "@/components/Footer"
 import { Header } from "@/components/Header"
 import { NeedsScript, NoScript } from "@/components/layout/no-script"
+import { PageChange } from "@/components/layout/page-change"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Providers } from "@/providers"
 import { InitTheme } from "@/providers/Theme/InitTheme"
@@ -39,7 +40,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {isDraft && <LivePreviewListener />}
 
           <Header />
-          <main>
+          {/* It takes the focus after a page change, and draws no ring, since it is no control. */}
+          <main tabIndex={-1} className="outline-none">
             <NoScript>
               <div className="container my-8">
                 <NeedsScript whatsApp={whatsApp} link="font-bold underline" />
@@ -48,6 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {children}
           </main>
           <Footer />
+          <PageChange />
         </Providers>
       </body>
     </html>

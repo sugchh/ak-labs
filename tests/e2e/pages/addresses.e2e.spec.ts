@@ -47,7 +47,14 @@ test("the server sends a signed-out shopper from the account or an order to Sign
 
 // FRM-40. Postgres refuses the character in any text. nul.int.spec.ts sends it in the forms.
 test("a NUL character in an address or a search is no server error", async ({ page }) => {
-  for (const address of ["/%00", "/about%00", "/products/sky%00", "/orders/1%00", "/a/%00"]) {
+  for (const address of [
+    "/%00",
+    "/about%00",
+    "/About%00",
+    "/products/sky%00",
+    "/orders/1%00",
+    "/a/%00",
+  ]) {
     expect((await answerTo(page, address)).status(), address).toBe(404)
   }
   await page.goto("/no%00such-page")

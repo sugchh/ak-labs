@@ -1,7 +1,7 @@
-import { slugField } from "payload"
 import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
+import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 
 export const Categories: CollectionConfig = {
@@ -22,7 +22,7 @@ export const Categories: CollectionConfig = {
       type: "text",
       required: true,
     },
-    slugField({
+    nameInAddress({
       position: undefined,
     }),
   ],

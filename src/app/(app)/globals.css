@@ -177,6 +177,11 @@
   }
 }
 
+/* Next.js's own announcement of a page change, which page-change.tsx replaces. */
+next-route-announcer {
+  display: none;
+}
+
 html {
   opacity: 0;
 }

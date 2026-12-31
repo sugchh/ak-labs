@@ -9,6 +9,7 @@ import "./theme.css"
 import { ErrorHelp } from "@/components/feedback/error-help"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
 import { NeedsScript, NoScript } from "@/components/layout/no-script"
+import { PageChange } from "@/components/layout/page-change"
 import { OfflineLine } from "@/components/layout/shell-islands"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
@@ -48,7 +49,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {isDraft && <LivePreviewListener />}
         <AnnouncementBar sentences={frame.announcement} />
         <SiteHeader frame={frame} />
-        {/* The skip link's target. A screen magnifier follows focus, so the landmark takes it. */}
+        {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. */}
         <main id="content" tabIndex={-1} className="min-h-svh">
           <NoScript>
             <div className={`${pageContainer} pt-6`}>
@@ -62,6 +63,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
         </main>
         <SiteFooter frame={frame} />
+        <PageChange />
         <OfflineLine />
       </body>
     </html>
