@@ -53,7 +53,7 @@ These come from the old store's open GitHub issues, named at the end of each rul
 - **LST-26** When a count fails, or hasn't come in 5 seconds, the button says "Show pieces" and still applies the ticks. Old issue 153.
 - **LST-27** With the text at 200%, the filter sheet's foot scrolls with its rows, so several rows show at once. Old issue 151.
 - **LST-28** When a window crosses 1,440 px with Sort or Filters open, the list closes and the focus goes to its button. Old issue 141.
-- **LST-29** A product that sells out leaves every list and the home at the next page load. Old issue 247.
+- **LST-29** A product that sells out leaves every list and the home at the next page load, and one that can be bought again, as after a cancelled order, is back in them just as soon. Shop by type never shows an item type whose list is empty. Old issue 247.
 - **LST-30** When the filters match nothing, the page names the nearest product the store has: "The one bedspread is ₹6,800", with a link. Old issue 27.
 - **LST-31** With filters on, a search's heading still counts everything found, so it never says "0 pieces for kantha" while Kantha is for sale. Old issue 274.
 - **LST-32** The search page says all it looks at: names, crafts, item types, materials and places. Old issue 274.
