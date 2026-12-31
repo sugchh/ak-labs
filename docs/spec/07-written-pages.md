@@ -19,34 +19,34 @@ About, Help, Delivery and returns, Cash on delivery, Terms of sale, Privacy and 
 
 These replace the old store's words wherever they appear.
 
-| Where                                       | New words                                                                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Announcement, Delivery and returns          | Cash on delivery on orders up to ₹5,000                                                                                                                |
-| Product page                                | Achhi pasand!                                                                                                                                          |
-| Home                                        | Ekdum fresh!                                                                                                                                           |
-| Product in stock, when no date can be shown | We send it within 2 working days                                                                                                                       |
-| Product page                                | Your screen may show the colour a little differently.                                                                                                  |
-| Small-batch product                         | Yours will look almost the same, with small differences.                                                                                               |
-| Home, How the stall works                   | We take every photograph ourselves. Each one shows the piece, or the batch it comes from.                                                              |
-| About, Who runs the stall                   | ArtisanKatha is a project of Nanritam, an NGO. It helps artisans from different regions of India earn a decent livelihood by selling their crafts.     |
-| About, Who runs the stall                   | Nanritam has worked in a remote part of West Bengal since 2002. It began with weekend eye camps, and today it runs an eye hospital and a school there. |
-| Delivery and returns, opening               | Delivery is ₹99, or free from ₹1,500. Return a piece within 7 days and we collect it free.                                                             |
-| Delivery and returns                        | We deliver almost everywhere in India. Check your PIN code on any piece's page.                                                                        |
-| Delivery and returns, cancelling            | Once an order is packed it can't be cancelled, unless a flood, a strike or a shutdown delays it.                                                       |
-| Cash on delivery                            | You can have up to 3 cash orders on their way at one time.                                                                                             |
-| Terms of sale                               | We own every piece before we list it, except pieces made to order.                                                                                     |
-| Bag                                         | Someone else can still buy a piece in your bag. When you pay, we keep it for you for 10 minutes.                                                       |
-| Checkout, under "Delivery address"          | The invoice goes to this address too.                                                                                                                  |
-| Checkout, mobile number                     | 10 digits. The courier uses it, and we call it to confirm a cash order.                                                                                |
-| Saved addresses                             | You'll see these at checkout. Your default is chosen already.                                                                                          |
-| Saved addresses, empty                      | Add the address where you want your parcels.                                                                                                           |
-| Your details                                | GST law asks us to keep your invoices, even after your account closes.                                                                                 |
-| Filtered lists                              | 62 more pieces don't match your filters.                                                                                                               |
-| Page not found                              | We can't find this page                                                                                                                                |
-| Too many sign-ins                           | Too many tries.                                                                                                                                        |
-| Sign-up email's subject                     | Your ArtisanKatha sign-up code                                                                                                                         |
-| Craft pages and shop                        | saree                                                                                                                                                  |
-| Order email and page                        | We'll call or WhatsApp you                                                                                                                             |
+| Where                                       | New words                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Announcement, Delivery and returns          | Cash on delivery on orders up to ₹5,000                                                                                                                    |
+| Product page                                | Achhi pasand!                                                                                                                                              |
+| Home                                        | Ekdum fresh!                                                                                                                                               |
+| Product in stock, when no date can be shown | We send it within 2 working days                                                                                                                           |
+| Product page                                | Your screen may show the colour a little differently.                                                                                                      |
+| Small-batch product                         | Yours will look almost the same, with small differences.                                                                                                   |
+| Home, How the stall works                   | We take every photograph ourselves. Each one shows the piece, or the batch it comes from.                                                                  |
+| About, Who runs the stall                   | ArtisanKatha is a project of Nanritam. It helps artisans from different regions of India earn a decent livelihood by selling their crafts.                 |
+| About, Who runs the stall                   | Nanritam is an NGO founded in 2002. It began with weekend eye camps in a remote part of West Bengal, and today it runs an eye hospital and a school there. |
+| Delivery and returns, opening               | Delivery is ₹99, or free from ₹1,500. Return a piece within 7 days and we collect it free.                                                                 |
+| Delivery and returns                        | We deliver almost everywhere in India. Check your PIN code on any piece's page.                                                                            |
+| Delivery and returns, cancelling            | Once an order is packed it can't be cancelled, unless a flood, a strike or a shutdown delays it.                                                           |
+| Cash on delivery                            | You can have up to 3 cash orders on their way at one time.                                                                                                 |
+| Terms of sale                               | We own every piece before we list it, except pieces made to order.                                                                                         |
+| Bag                                         | Someone else can still buy a piece in your bag. When you pay, we keep it for you for 10 minutes.                                                           |
+| Checkout, under "Delivery address"          | The invoice goes to this address too.                                                                                                                      |
+| Checkout, mobile number                     | 10 digits. The courier uses it, and we call it to confirm a cash order.                                                                                    |
+| Saved addresses                             | You'll see these at checkout. Your default is chosen already.                                                                                              |
+| Saved addresses, empty                      | Add the address where you want your parcels.                                                                                                               |
+| Your details                                | GST law asks us to keep your invoices, even after your account closes.                                                                                     |
+| Filtered lists                              | 62 more pieces don't match your filters.                                                                                                                   |
+| Page not found                              | We can't find this page                                                                                                                                    |
+| Too many sign-ins                           | Too many tries.                                                                                                                                            |
+| Sign-up email's subject                     | Your ArtisanKatha sign-up code                                                                                                                             |
+| Craft pages and shop                        | saree                                                                                                                                                      |
+| Order email and page                        | We'll call or WhatsApp you                                                                                                                                 |
 
 - **WRT-9** A test reads the words in the code and in the seed, and fails if an old phrase from this table comes back. Interface gaps 95, 149.
 
