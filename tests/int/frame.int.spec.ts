@@ -232,3 +232,27 @@ describe("an address typed by hand", () => {
     await expect(save([typed("A link", "")])).rejects.toThrow(/invalid/)
   })
 })
+
+// A page in the store's own frame takes the blocks that the store's design draws, and no other. A page that
+// still has the template's takes them all.
+describe("a page's blocks", () => {
+  const withBlock = (slug: string, blockType: "archive" | "cta") =>
+    payload.create({
+      collection: "pages",
+      data: {
+        title: "Blocks",
+        slug,
+        _status: "published",
+        hero: { type: "none" },
+        layout: [{ blockType }],
+      },
+      context,
+    })
+
+  it("are those that the page's design draws", async () => {
+    await payload.delete({ collection: "pages", where: { slug: { equals: "about" } }, context })
+    await expect(withBlock("about", "archive")).rejects.toThrow(/invalid: Content > Layout/)
+    await expect(withBlock("about", "cta")).resolves.toBeDefined()
+    await expect(withBlock("a-page-of-the-template", "archive")).resolves.toBeDefined()
+  })
+})

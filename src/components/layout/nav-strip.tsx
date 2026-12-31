@@ -1,0 +1,59 @@
+"use client"
+// Which end of the strip has more links past it is known in the browser alone.
+
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+
+// Until 1,024 px the strip reaches over the page's 32 px margins to the screen's edges and scrolls
+// sideways there. Its list takes the margin back as padding (nav-links.tsx), so the first item
+// starts on the column line, and an item that focus scrolls into view keeps a margin's room.
+const STRIP = "overflow-x-auto overscroll-x-contain scroll-px-8 py-3 lg:overflow-visible lg:py-2"
+// Where the first link begins and the last one ends. The list itself can't be watched: Next.js puts
+// another in its place as the page's address arrives.
+const END = "absolute top-1/2 size-px"
+// The mark at an edge with more links past it (DESIGN.md, Header). It lets each press through to the link
+// under it.
+const EDGE =
+  "pointer-events-none absolute inset-y-0 flex w-8 items-center justify-center border-jute bg-cotton text-dust lg:hidden"
+
+/** The navigation's strip on a tablet, whose edge shows when more links lie past it. */
+export function NavStrip({ children }: { children: ReactNode }) {
+  const strip = useRef<HTMLDivElement>(null)
+  const first = useRef<HTMLSpanElement>(null)
+  const last = useRef<HTMLSpanElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  useEffect(() => {
+    const watch = new IntersectionObserver(
+      (seen) => {
+        for (const { target, isIntersecting } of seen) {
+          const edge = target === first.current ? "before" : "after"
+          setMore((was) => ({ ...was, [edge]: !isIntersecting }))
+        }
+      },
+      { root: strip.current }
+    )
+    for (const end of [first, last]) if (end.current) watch.observe(end.current)
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <div className="relative -mx-8 lg:mx-0">
+      <div ref={strip} className={STRIP}>
+        <div className="relative w-max min-w-full lg:w-auto">
+          <span ref={first} className={`${END} left-6`} />
+          {children}
+          <span ref={last} className={`${END} right-6`} />
+        </div>
+      </div>
+      {more.before && (
+        <span aria-hidden="true" data-more="before" className={`${EDGE} left-0 border-r-1`}>
+          <ChevronLeftIcon size={20} className="size-5" focusable="false" />
+        </span>
+      )}
+      {more.after && (
+        <span aria-hidden="true" data-more="after" className={`${EDGE} right-0 border-l-1`}>
+          <ChevronRightIcon size={20} className="size-5" focusable="false" />
+        </span>
+      )}
+    </div>
+  )
+}

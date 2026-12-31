@@ -1,7 +1,7 @@
 import type { SerializedLinkNode } from "@payloadcms/richtext-lexical"
 import { describe, expect, it } from "vitest"
 
-import { addressOfTextLink } from "./text-link"
+import { addressOfTextLink } from "./link-address"
 
 type Fields = Partial<SerializedLinkNode["fields"]>
 const at = (fields: Fields) => addressOfTextLink(fields as SerializedLinkNode["fields"])

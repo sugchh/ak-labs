@@ -21,7 +21,7 @@ import type {
 } from "@/payload-types"
 import { BannerBlock } from "@/blocks/Banner/Component"
 import { CallToActionBlock } from "@/blocks/CallToAction/Component"
-import { addressOfTextLink } from "@/lib/text-link"
+import { addressOfTextLink } from "@/lib/link-address"
 import { cn } from "@/utilities/cn"
 
 type NodeTypes =

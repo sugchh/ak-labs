@@ -1,0 +1,603 @@
+import type { Locator } from "@playwright/test"
+
+import { buttonVariants, stepButton } from "@/components/ui/button-variants"
+
+import { expect, test, type Page } from "../fixtures"
+import { enlargeText, faultsOf, storeFaultsOf, waitForStillPage } from "./checks"
+
+// The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
+// phone menu and the footer, on About, whose words and links tests/stack/seed.ts writes. The rows of
+// pages.ts hold every page in the frame to the automatic checks.
+
+const header = (page: Page) => page.getByRole("banner")
+const nav = (page: Page) => header(page).getByRole("navigation", { name: "Primary" })
+const announcement = (page: Page) => page.getByRole("region", { name: "Announcements" })
+const menuButton = (page: Page) => header(page).getByRole("button", { name: "Open menu" })
+
+/** About, once its links know the address: Next.js puts the marked links in the place of the first. */
+async function openAbout(page: Page) {
+  await page.goto("/about")
+  await waitForStillPage(page)
+  await expect(header(page).getByRole("link", { name: /^(Sign in|Account)$/ })).toBeVisible()
+}
+
+async function openMenu(page: Page) {
+  await menuButton(page).click()
+  const menu = page.getByRole("dialog", { name: "Menu" })
+  await expect(menu).toBeVisible()
+  await waitForStillPage(page)
+  return menu
+}
+
+const linksIn = (scope: Locator) =>
+  scope
+    .getByRole("link")
+    .evaluateAll((links) =>
+      links.map((link) => [link.textContent, link.getAttribute("href")] as const)
+    )
+
+const box = async (part: Locator) => (await part.boundingBox())!
+
+// The settings' links, as the seed writes them: the shop, the four categories and About.
+const SHOP_LINKS = [
+  ["All pieces", "/shop"],
+  ["Textiles", expect.stringMatching(/^\/shop\?category=\d+$/)],
+  ["Home and living", expect.stringMatching(/^\/shop\?category=\d+$/)],
+  ["Art", expect.stringMatching(/^\/shop\?category=\d+$/)],
+  ["Jewellery", expect.stringMatching(/^\/shop\?category=\d+$/)],
+  ["About us", "/about"],
+]
+
+test.describe("the frame's links", () => {
+  test("are the settings', each only while its page exists, with All pieces first", async ({
+    page,
+    isMobile,
+  }) => {
+    await openAbout(page)
+    if (isMobile) {
+      const menu = await openMenu(page)
+      expect(await linksIn(menu.getByRole("navigation", { name: "Menu" }))).toEqual(SHOP_LINKS)
+      const help = menu.getByRole("region", { name: "Help" })
+      expect(await linksIn(help)).toEqual([["Where's my order?", "/find-order"]])
+      await expect(help).toContainText("We answer from 8 am to 8 pm IST, every day.")
+      await menu.getByRole("button", { name: "Close menu" }).click()
+    } else {
+      expect(await linksIn(nav(page))).toEqual(SHOP_LINKS)
+    }
+
+    const footer = page.getByRole("contentinfo")
+    expect(await linksIn(footer.getByRole("navigation", { name: "Help" }))).toEqual([
+      ["Where's my order?", "/find-order"],
+    ])
+    expect(await linksIn(footer.getByRole("navigation", { name: "Legal" }))).toEqual([
+      ["Care notes", "/care-notes"],
+    ])
+    await expect(footer).toContainText(/© 20\d\d Nanritam\. GSTIN 19ACZFS8610F1ZG \(SPECTRA\)\./)
+    // No step has built the search, Help or the bag yet.
+    await expect(header(page).getByRole("link", { name: /^(Search|Help|Bag)/ })).toHaveCount(0)
+  })
+
+  // FRM-41: the same address stands in the header, the menu and the footer. A page in the template's
+  // frame loads whole on a press, so nothing is fetched ahead for it.
+  test("are each fetched ahead once a page, and only within the frame", async ({ page }) => {
+    const asked: string[] = []
+    page.on("request", (request) => {
+      const { "next-router-prefetch": ahead, "next-router-segment-prefetch": part } =
+        request.headers()
+      if (ahead) asked.push(`${new URL(request.url()).pathname}, ${part ?? "whole"}`)
+    })
+    await openAbout(page)
+    // A link is fetched ahead once it is on the screen, and Next.js asks again as the pointer reaches it.
+    const footer = page.getByRole("contentinfo")
+    await footer.scrollIntoViewIfNeeded()
+    for (const name of ["About us", "Where's my order?"]) {
+      await footer.getByRole("link", { name }).hover()
+    }
+    await expect.poll(() => asked.length).toBeGreaterThan(0)
+    await page.waitForLoadState("networkidle")
+    expect(asked).toEqual([...new Set(asked)])
+    expect(asked.filter((each) => !each.startsWith("/about,"))).toEqual([])
+  })
+})
+
+test.describe("the page shown", () => {
+  test("is marked in the header's row by its weight and an underline, and the mark moves no link", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "below 768 px the links are in the menu")
+    await openAbout(page)
+    const marked = nav(page).locator('[aria-current="page"]')
+    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveCSS("font-weight", "700")
+    await expect(marked).toHaveCSS("text-decoration-line", "underline")
+    await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
+    // The width of the words at the weight that they aren't drawn in is kept under them.
+    const width = (await box(marked)).width
+    await marked.evaluate((link) => link.removeAttribute("aria-current"))
+    expect((await box(nav(page).getByRole("link", { name: "About us" }))).width).toBeCloseTo(
+      width,
+      1
+    )
+  })
+
+  // FRM-34
+  test("is marked in the menu as the header's row marks it", async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+    await openAbout(page)
+    const rows = (await openMenu(page)).getByRole("navigation", { name: "Menu" })
+    const marked = rows.locator('[aria-current="page"]')
+    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveCSS("font-weight", "700")
+    await expect(marked).toHaveCSS("text-decoration-line", "underline")
+    await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
+    const other = rows.getByRole("link", { name: "Textiles" })
+    await expect(other).toHaveCSS("font-weight", "600")
+    await expect(other).toHaveCSS("text-decoration-line", "none")
+  })
+})
+
+test.describe("the phone menu", () => {
+  test("holds the focus, closes on Escape, on the scrim and on its button, and gives the focus back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has no menu")
+    await openAbout(page)
+    const menu = await openMenu(page)
+    const close = menu.getByRole("button", { name: "Close menu" })
+    await expect(close).toBeFocused()
+    await page.keyboard.press("Shift+Tab")
+    await expect(menu.locator(":focus")).toHaveCount(1)
+    await expect(close).not.toBeFocused()
+
+    const closers = [
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(350, 400),
+      () => close.click(),
+    ]
+    for (const [at, shut] of closers.entries()) {
+      if (at > 0) await openMenu(page)
+      await shut()
+      await expect(menu).toBeHidden()
+      await expect(menuButton(page)).toBeFocused()
+    }
+  })
+
+  test("holds no fault, at the default size, at 200% and in forced colours", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+    await openAbout(page)
+    await openMenu(page)
+    // The row under the pointer has the colour of one.
+    await page.mouse.move(0, 0)
+    expect(await faultsOf(page)).toEqual([])
+    expect(await storeFaultsOf(page)).toEqual([])
+  })
+
+  // The menu's opening is slowed a hundredfold and read at its first frame: it starts off to the side,
+  // unless the shopper asked for less motion, when it starts where it rests.
+  for (const [motion, starts, place] of [
+    ["no-preference", "slides in from the side", /-100%|-\d+px/],
+    ["reduce", "fades in where it rests, with less motion asked for", /^(none|0px)$/],
+  ] as const) {
+    test(`${starts}`, async ({ page, isMobile }) => {
+      if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+      await page.emulateMedia({ reducedMotion: motion })
+      await openAbout(page)
+      const slowed = await page.context().newCDPSession(page)
+      await slowed.send("Animation.enable")
+      await slowed.send("Animation.setPlaybackRate", { playbackRate: 0.01 })
+      await menuButton(page).click()
+      const menu = page.getByRole("dialog", { name: "Menu" })
+      await menu.waitFor({ state: "attached" })
+      const first = await menu.evaluate((element) => {
+        const [opening] = element.getAnimations()
+        if (!opening) throw new Error("the menu opened without an animation")
+        opening.pause()
+        opening.currentTime = 0
+        return getComputedStyle(element).translate
+      })
+      expect(first).toMatch(place)
+    })
+  }
+})
+
+test.describe("the navigation's row", () => {
+  // The row's place (DESIGN.md, Header): a strip 12 px from each rule with the menu's button beside the
+  // lockup until 1,024 px, its first word on the column line, and then a centred row 8 px from each rule
+  // with no menu's button.
+  for (const [width, space, isStrip] of [
+    [768, 12, true],
+    [1023, 12, true],
+    [1024, 8, false],
+    [1440, 8, false],
+  ] as const) {
+    test(`at ${width} px stands ${space} px from each rule, ${isStrip ? "a strip beside the menu's button" : "centred, with no menu's button"}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the laptop's run sets each width itself")
+      await page.setViewportSize({ width, height: 900 })
+      await openAbout(page)
+      const row = await header(page).evaluate(
+        (each) => each.firstElementChild!.firstElementChild!.getBoundingClientRect().bottom
+      )
+      const links = nav(page).getByRole("link")
+      const [first, last] = [await box(links.first()), await box(links.last())]
+      const ruleBelow = await nav(page).evaluate(
+        (each) =>
+          each.getBoundingClientRect().bottom - parseFloat(getComputedStyle(each).borderBottomWidth)
+      )
+      expect(Math.round(first.y - row)).toBe(space)
+      expect(Math.round(ruleBelow - (first.y + first.height))).toBe(space)
+      await expect(menuButton(page)).toBeVisible({ visible: isStrip })
+      if (isStrip) {
+        // The first cell's words, 8 px inside it, start on the page's 32 px column line.
+        expect(Math.round(first.x)).toBe(24)
+      } else {
+        expect(Math.abs(first.x - (width - (last.x + last.width)))).toBeLessThanOrEqual(1)
+      }
+    })
+  }
+
+  // FRM-33
+  test("shows at its edge that it scrolls, only where more links lie past it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "below 768 px the links are in the menu")
+    const edges = () => nav(page).locator("[data-more]")
+    const names = () =>
+      edges().evaluateAll((all) => all.map((each) => each.getAttribute("data-more")))
+    await page.setViewportSize({ width: 768, height: 900 })
+    await openAbout(page)
+    await expect(nav(page).getByRole("link")).toHaveCount(SHOP_LINKS.length)
+    expect(await names()).toEqual([])
+
+    await enlargeText(page, 200)
+    await expect.poll(names).toEqual(["after"])
+    await expect(edges()).toHaveCSS("pointer-events", "none")
+    // The mark stands over the strip's end, on the screen's edge.
+    const mark = await box(edges())
+    expect(mark.x + mark.width).toBeCloseTo(await page.evaluate(() => document.body.clientWidth), 0)
+    await nav(page).getByRole("link", { name: "Art" }).focus()
+    await nav(page)
+      .locator("ul")
+      .evaluate((list) => (list.parentElement!.parentElement!.scrollLeft = 200))
+    await expect.poll(names).toEqual(["before", "after"])
+    await nav(page).getByRole("link").last().focus()
+    await expect.poll(names).toEqual(["before"])
+    await expect(nav(page).getByRole("link").last()).toBeInViewport({ ratio: 1 })
+
+    // From 1,024 px the row wraps onto a second centred line instead.
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await expect(edges().filter({ visible: true })).toHaveCount(0)
+  })
+})
+
+test.describe("the announcement bar", () => {
+  test("shows its sentences side by side, and one under the other on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    await openAbout(page)
+    const sentences = announcement(page).getByRole("paragraph")
+    await expect(sentences).toHaveText([
+      "Cash on delivery on orders up to ₹5,000",
+      "Free delivery from ₹1,500",
+    ])
+    const [first, second] = [await box(sentences.first()), await box(sentences.last())]
+    if (isMobile) expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1)
+    else expect(Math.abs(second.y - first.y)).toBeLessThan(1)
+  })
+
+  // FRM-19
+  test("gives its room to the page on a screen less than 400 px tall", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "nobody turns a laptop")
+    await openAbout(page)
+    await page.setViewportSize({ width: 740, height: 400 })
+    await expect(announcement(page)).toBeVisible()
+    await page.setViewportSize({ width: 740, height: 399 })
+    await expect(announcement(page)).toBeHidden()
+    expect((await box(menuButton(page))).y).toBeLessThan(20)
+  })
+})
+
+// A page of a later step says what it is by a mark of its own, which the frame reads.
+test.describe("the frame gives way", () => {
+  const mark = (page: Page, name: string) =>
+    page.getByRole("main").evaluate((main, attribute) => {
+      main.append(Object.assign(document.createElement("div"), { textContent: "The page" }))
+      main.lastElementChild!.setAttribute(attribute, "")
+    }, name)
+
+  test("to the checkout, whose header leads nowhere by accident", async ({ page }) => {
+    await openAbout(page)
+    await expect(page.getByText("Secure checkout")).toBeHidden()
+    await mark(page, "data-checkout")
+    await expect(page.getByText("Secure checkout")).toBeAttached()
+    await expect(header(page).locator("svg.lucide-lock")).toBeVisible()
+    await expect(header(page).getByRole("link", { name: "artisankatha, home" })).toBeVisible()
+    for (const part of [
+      announcement(page),
+      nav(page),
+      menuButton(page),
+      header(page).getByRole("link", { name: "Sign in" }),
+      page.getByRole("contentinfo"),
+    ]) {
+      await expect(part).toBeHidden()
+    }
+  })
+
+  test("to an error page, which is calm", async ({ page }) => {
+    await openAbout(page)
+    await mark(page, "data-route-error")
+    await expect(announcement(page)).toBeHidden()
+    await expect(page.getByRole("contentinfo")).toBeVisible()
+  })
+})
+
+test.describe("every screen", () => {
+  const expectFit = async (page: Page, width: number) => {
+    await page.setViewportSize({ width, height: 900 })
+    await openAbout(page)
+    expect(await storeFaultsOf(page)).toEqual([])
+  }
+  for (const width of [360, 390]) {
+    test(`fits the page at ${width} px, and with its text at 200%`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "a phone's width")
+      await expectFit(page, width)
+    })
+  }
+  for (const width of [768, 1024, 1280, 1440]) {
+    test(`fits the page at ${width} px, and with its text at 200%`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "a tablet's width, or a laptop's")
+      await expectFit(page, width)
+    })
+  }
+
+  // FRM-17: a heading's words are set smaller before one of them breaks.
+  test("keeps a long word of a heading whole at 200%, and leaves a short one its size", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has room for the longest word")
+    await openAbout(page)
+    const [long, short] = ["Handembroidered tablecloths", "Cast metal"].map((name) =>
+      page.getByRole("heading", { name }).locator("span").first()
+    ) as [Locator, Locator]
+    const size = (part: Locator) =>
+      part.evaluate((each) => parseFloat(getComputedStyle(each).fontSize))
+    expect(await size(long)).toBe(24)
+    await enlargeText(page, 200)
+    expect(await size(short)).toBe(48)
+    expect(await size(long)).toBeLessThan(40)
+    expect(await size(long)).toBeGreaterThan(30)
+  })
+
+  // FRM-21
+  test("holds running text to about 70 characters a line", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone is narrower")
+    await openAbout(page)
+    const words = page.getByText("Each piece comes from a workshop")
+    expect((await box(words)).width).toBe(31 * 16)
+    const lines = await words.evaluate((paragraph) => {
+      const byLine = new Map<number, number>()
+      const texts = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
+      for (let node = texts.nextNode() as Text; node; node = texts.nextNode() as Text) {
+        for (let at = 0; at < node.length; at += 1) {
+          const range = document.createRange()
+          range.setStart(node, at)
+          range.setEnd(node, at + 1)
+          const line = Math.round(range.getBoundingClientRect().bottom)
+          byLine.set(line, (byLine.get(line) ?? 0) + 1)
+        }
+      }
+      return [...byLine.values()]
+    })
+    expect(Math.max(...lines)).toBeGreaterThanOrEqual(62)
+    expect(Math.max(...lines)).toBeLessThanOrEqual(78)
+  })
+
+  // FRM-22 and FRM-38
+  test("breaks an email address before its @ alone, and a phone number nowhere, at 200%", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has room for both")
+    await openAbout(page)
+    await enlargeText(page, 200)
+    const [name, host] = ["asha.of.the.stall", "@example.com"].map((half) =>
+      page.getByRole("main").getByText(half, { exact: true })
+    ) as [Locator, Locator]
+    expect((await box(host)).y).toBeGreaterThan((await box(name)).y)
+    const line = 2 * 25
+    for (const whole of [name, host]) expect((await box(whole)).height).toBeLessThan(line * 1.1)
+    for (const phone of await page.getByRole("main").getByText("+91 98765 43210").all()) {
+      expect(await phone.evaluate((each) => each.getClientRects().length)).toBe(1)
+    }
+  })
+
+  // FRM-38
+  test("puts a notice's words under its icon at 200%, and keeps its side padding", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has room for both")
+    await openAbout(page)
+    const notice = page.getByRole("note")
+    const [icon, words] = [notice.locator("svg"), notice.locator("p")]
+    expect((await box(words)).x).toBeGreaterThan((await box(icon)).x + 20)
+    await enlargeText(page, 200)
+    expect((await box(words)).y).toBeGreaterThan((await box(icon)).y + 40)
+    expect((await box(words)).x).toBeCloseTo((await box(icon)).x, 0)
+    await expect(notice).toHaveCSS("padding-left", "16px")
+  })
+})
+
+test.describe("a phone's own screen", () => {
+  // FRM-23
+  test("is told that the page reaches its edges, and makes no link of a plain number", async ({
+    page,
+  }) => {
+    await openAbout(page)
+    const says = (name: string) => page.locator(`meta[name="${name}"]`)
+    await expect(says("viewport")).toHaveAttribute("content", /viewport-fit=cover/)
+    await expect(says("format-detection")).toHaveAttribute("content", "telephone=no")
+  })
+
+  test("keeps the header clear of its camera when it is held sideways", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop's screen has no such corners")
+    await openAbout(page)
+    const screen = await page.context().newCDPSession(page)
+    await screen.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { top: 0, left: 59, right: 59, bottom: 21 },
+    })
+    await page.setViewportSize({ width: 740, height: 360 })
+    expect((await box(menuButton(page))).x).toBeGreaterThanOrEqual(59)
+    const account = await box(header(page).getByRole("link", { name: "Sign in" }))
+    expect(account.x + account.width).toBeLessThanOrEqual(740 - 59)
+    const close = (await openMenu(page)).getByRole("link", { name: "artisankatha, home" })
+    expect((await box(close)).x).toBeGreaterThanOrEqual(59)
+  })
+})
+
+test.describe("the account's mark", () => {
+  // FRM-26: the seed's shoppers have no name, so the store marks theirs with a tick.
+  test("is a tick at the icon's shoulder that leaves the head in view, in the header and in the menu", async ({
+    page,
+    shopper: { email, password },
+    isMobile,
+  }) => {
+    expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+    await openAbout(page)
+    const link = header(page).getByRole("link", { name: "Account" })
+    await expect(link).toHaveAttribute("href", "/account")
+    const expectAtShoulder = async (mark: Locator) => {
+      const icon = await box(mark.locator("svg.lucide-user-round"))
+      const tick = await box(mark.locator('[data-slot="account-tick"]'))
+      expect(tick.width).toBe(16)
+      // Lucide draws the head as a circle of 5 round (12, 8) of its 24, in a line 1.75 wide.
+      const head = { x: icon.x + 12, y: icon.y + 8, radius: 5 + 1.75 / 2 }
+      const apart = Math.hypot(tick.x + 8 - head.x, tick.y + 8 - head.y)
+      expect(apart).toBeGreaterThan(head.radius + 8)
+      // At the shoulder: over the end of the body's line at the icon's right foot.
+      expect(tick.x).toBeLessThan(icon.x + 20)
+      expect(tick.y + tick.height).toBeGreaterThan(icon.y + 21)
+    }
+    await expectAtShoulder(link)
+    if (isMobile) {
+      const row = (await openMenu(page)).getByRole("link", { name: /^Your account/ })
+      await expect(row).toContainText("Your orders, addresses and details")
+      await expectAtShoulder(row)
+    }
+  })
+})
+
+test.describe("the store's buttons", () => {
+  /** A button of the design in the page, for a part that no page of today holds. */
+  const add = (page: Page, name: string, classes: string, off?: "disabled" | "aria-disabled") =>
+    page.getByRole("main").evaluate(
+      (main, [label, className, attribute]) => {
+        const button = Object.assign(document.createElement("button"), {
+          textContent: label,
+          className,
+        })
+        if (attribute) button.setAttribute(attribute, "true")
+        main.prepend(button)
+      },
+      [name, classes, off] as const
+    )
+  const look = (page: Page, name: string) =>
+    page.getByRole("button", { name, exact: true }).evaluate((button) => {
+      const { color, borderTopColor, borderTopStyle } = getComputedStyle(button)
+      return { color, edge: `${borderTopStyle} ${borderTopColor}` }
+    })
+
+  // FRM-37
+  for (const variant of ["primary", "outline", "link"] as const) {
+    test(`look off in forced colours while they are off: ${variant}`, async ({ page }) => {
+      await openAbout(page)
+      await page.emulateMedia({ forcedColors: "active" })
+      const off = await page.evaluate(() => {
+        const sample = Object.assign(document.createElement("i"), { style: "color: GrayText" })
+        document.body.append(sample)
+        const { color } = getComputedStyle(sample)
+        sample.remove()
+        return color
+      })
+      await add(page, "On", buttonVariants({ variant }))
+      await add(page, "Off", buttonVariants({ variant }), "disabled")
+      await add(page, "Waiting", buttonVariants({ variant }), "aria-disabled")
+      expect((await look(page, "On")).color).not.toBe(off)
+      for (const name of ["Off", "Waiting"]) {
+        expect(await look(page, name), name).toEqual({ color: off, edge: `solid ${off}` })
+      }
+    })
+  }
+
+  // FRM-37: a finger has no hover, so the press alone has to show.
+  test("change colour under a press, minus and plus too", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a mouse has coloured them before the press")
+    await openAbout(page)
+    await add(page, "Plus", stepButton)
+    const plus = page.getByRole("button", { name: "Plus", exact: true })
+    await expect(plus).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await plus.hover()
+    await page.mouse.down()
+    await expect(plus).toHaveCSS("background-color", "rgb(244, 233, 214)")
+    await page.mouse.up()
+    await expect(plus).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  })
+})
+
+// FRM-44 and FRM-41
+test("the page is in English and in the store's two typefaces, with its links in running text bold", async ({
+  page,
+}) => {
+  const fonts: string[] = []
+  page.on("request", (request) => {
+    if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname)
+  })
+  await openAbout(page)
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-IN")
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  expect(fonts).toHaveLength(2)
+  expect(new Set(fonts).size).toBe(2)
+  await expect(page.locator("body")).toHaveCSS("font-family", /^ui, /)
+  await expect(page.getByText("Phir milenge!")).toHaveCSS("font-family", /^chalk, /)
+
+  const link = page.getByRole("main").getByRole("link", { name: "care notes" })
+  await expect(link).toHaveCSS("font-weight", "700")
+  await expect(link).toHaveCSS("text-decoration-line", "underline")
+})
+
+test("Skip to content comes first, and takes the keyboard past the header", async ({ page }) => {
+  await openAbout(page)
+  await page.keyboard.press("Tab")
+  const skip = page.getByRole("link", { name: "Skip to content" })
+  await expect(skip).toBeFocused()
+  expect((await box(skip)).height).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("main")).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /^(Back to )?Home$/ })
+  ).toBeFocused()
+})
+
+// The footer's year is the one that the page was drawn in, so no copy is kept longer than a day.
+test("the page is drawn again after a day at the latest", async ({ page }) => {
+  const answer = await page.goto("/about")
+  expect(answer!.headers()["cache-control"]).toMatch(/s-maxage=86400/)
+})

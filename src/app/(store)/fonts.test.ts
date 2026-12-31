@@ -77,10 +77,10 @@ describe("the self-hosted fonts", () => {
   })
 
   it("carry each family's OFL licence", () => {
-    expect(files.filter((file) => file.startsWith("OFL-"))).toEqual([
-      "OFL-bricolage-grotesque.txt",
-      "OFL-kalam.txt",
-    ])
+    const licences = ["./fonts/OFL-bricolage-grotesque.txt", "./fonts/OFL-kalam.txt"]
+    expect(
+      files.filter((file) => file.startsWith("OFL-")).map((file) => `./fonts/${file}`)
+    ).toEqual(licences)
   })
 
   it("set every price in a face with ₹ and tabular figures", () => {

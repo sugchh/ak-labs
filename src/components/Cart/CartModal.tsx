@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@/components/ui/template-sheet"
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { ShoppingCart } from "lucide-react"
 import Image from "next/image"

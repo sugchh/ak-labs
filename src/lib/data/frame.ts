@@ -3,9 +3,8 @@ import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
-import { safeAddress } from "@/lib/address"
 import { OWN_PAGES } from "@/lib/own-pages"
-import { pathOfPage } from "@/lib/text-link"
+import { addressOfLink } from "@/lib/link-address"
 import type { Header } from "@/payload-types"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
@@ -13,15 +12,6 @@ import type { Header } from "@/payload-types"
 // link to a page that isn't published comes without the page, and shows nowhere.
 
 type FrameLink = NonNullable<Header["links"]>[number]["link"]
-
-/** Where a link leads, or null when it leads nowhere. */
-function addressOf({ type, reference, url }: FrameLink): string | null {
-  if (type === "custom") return safeAddress(url)
-  // A page or a category that a visitor can't read, or that is gone, is a bare number here.
-  if (typeof reference?.value !== "object" || !reference.value?.slug) return null
-  if (reference.relationTo === "categories") return `/shop?category=${reference.value.id}`
-  return pathOfPage(reference.value.slug)
-}
 
 /** A path of this store in its parts, and any other address as it is. */
 function hrefOf(address: string): NavItem["href"] {
@@ -72,7 +62,7 @@ async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string
 /** The rows of a setting as the frame draws them: a link that leads nowhere is left out. */
 function itemsOf<Row extends { link: FrameLink }>(rows: Row[] | null | undefined) {
   return (rows ?? []).flatMap((row) => {
-    const address = addressOf(row.link)
+    const address = addressOfLink(row.link)
     if (!address) return []
     const { label, newTab } = row.link
     return [{ row, item: { label, href: hrefOf(address), ...(newTab && { newTab }) } }]
@@ -128,3 +118,5 @@ export const readFrame = cache(async () => {
     pages: OWN_LINKS.filter((path) => answered.has(path)),
   }
 })
+
+export type Frame = Awaited<ReturnType<typeof readFrame>>

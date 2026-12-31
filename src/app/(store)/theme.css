@@ -337,6 +337,9 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     padding-bottom: var(--toast-height);
+    /* The page reaches under a phone's camera and its rounded corners (viewport-fit=cover), so the body
+       keeps its own content clear of both when the phone is held sideways. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   /* Below 768 px the body holds the buy bar's track. While a page shows the bar, the scroll padding
      counts its height, 76 px, or 108 px for the bag's and a piece's with a line, at the default
@@ -425,6 +428,21 @@
     outline: var(--focus-line);
     box-shadow: var(--focus-halo);
   }
+}
+
+/* A button that is off looks off in forced colours too, which drop the colours of its look. A browser
+   greys one that is disabled by itself, and not one that is aria-disabled, as a button that waits is.
+   Outside the layers, so it wins over a button's classes. */
+@media (forced-colors: active) {
+  :is(a, button)[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+/* A heading's words, set smaller when the longest of them has no room on its line (whole-words.tsx). */
+@utility whole-words {
+  font-size: min(1em, 100cqi / var(--longest));
 }
 
 /* A row inside a scroll container, such as a menu row: the focus line is drawn 4 px inside the

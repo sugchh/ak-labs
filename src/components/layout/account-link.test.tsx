@@ -1,0 +1,146 @@
+import { act, type ComponentProps, type ReactNode } from "react"
+import { createRoot } from "react-dom/client"
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+// The header's account link and the menu's first row (DESIGN.md, Header icons): the person outline,
+// named "Sign in", or once signed in the neem disc with the first name's initial, or the outline with a
+// neem tick for an account with no first name, named "Account". A page is drawn once for everybody, so
+// the browser asks who is signed in, and until then the place is empty and never says Sign in.
+vi.mock("lucide-react", () => ({
+  CheckIcon: (props: ComponentProps<"svg">) => <svg data-icon="check" {...props} />,
+  UserRoundIcon: (props: ComponentProps<"svg">) => <svg data-icon="person" {...props} />,
+}))
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: Omit<ComponentProps<"a">, "href"> & { href: { pathname: string } }) => (
+    <a href={href.pathname} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const PAGES = ["/login", "/account"]
+const ASHA = { id: 1, email: "asha@example.com", name: "Asha Devi" }
+
+/** The two parts, afresh: each page asks once who is signed in, and keeps the answer. */
+async function parts() {
+  vi.resetModules()
+  return import("./account-link")
+}
+
+/** What a browser shows of a part once Payload has answered with this user. */
+async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount", ok = true) {
+  const answer = { ok, json: async () => ({ user }) }
+  const asked = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer as unknown as Response)
+  const { [part]: Part } = await parts()
+  const box = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(box)
+  await act(async () => root.render(<Part pages={PAGES} />))
+  const markup = box.innerHTML
+  await act(async () => root.unmount())
+  return { markup, asked }
+}
+const words = (markup: string) =>
+  markup
+    .replace(/<(\w+)[^>]* aria-hidden="true"[^>]*>.*?<\/\1>/g, "")
+    .split(/<[^>]+>/)
+    .filter((line) => line.trim() !== "")
+const drawn = (part: ReactNode) => renderToStaticMarkup(part)
+
+beforeEach(() => vi.restoreAllMocks())
+afterEach(() => document.body.replaceChildren())
+
+describe("the header's account link", () => {
+  it("is the person outline, named Sign in, to Sign in, without a session", async () => {
+    const { markup } = await shownTo(null, "AccountLink")
+    expect(markup).toMatch(/^<a href="\/login"[^>]* aria-label="Sign in"/)
+    expect(markup).toContain('data-icon="person"')
+    expect(markup).not.toContain('data-icon="check"')
+    expect(words(markup)).toEqual([])
+  })
+
+  it("is an empty place of its own size on the page as it is drawn, so a signed-in shopper never reads Sign in", async () => {
+    const { AccountLink } = await parts()
+    const place = drawn(<AccountLink pages={PAGES} />)
+    expect(place).toMatch(/^<span aria-hidden="true" class="[^"]+"><\/span>$/)
+    const size = /class="([^"]+)"/.exec(place)![1]!.split(" ")
+    expect(size).toEqual(expect.arrayContaining(["h-11", "w-[min(2.75rem,20vw)]"]))
+    for (const user of [null, ASHA, { ...ASHA, name: null }]) {
+      const { markup } = await shownTo(user, "AccountLink")
+      expect(/class="([^"]+)"/.exec(markup)![1]!.split(" ")).toEqual(expect.arrayContaining(size))
+    }
+  })
+
+  it("is the neem disc with the first name's initial once signed in, named Account, to the account", async () => {
+    const { markup, asked } = await shownTo(ASHA, "AccountLink")
+    expect(markup).toMatch(/^<a href="\/account"[^>]* aria-label="Account"/)
+    expect(markup).toMatch(
+      /<span aria-hidden="true" class="[^"]*\bbg-neem\b[^"]*\bfont-bold\b[^"]*\btext-cotton\b[^"]*">A<\/span>/
+    )
+    expect(markup).not.toContain('data-icon="person"')
+    expect(asked).toHaveBeenCalledTimes(1)
+  })
+
+  it("is the person outline with a neem tick for an account with no first name, named Account", async () => {
+    const { markup } = await shownTo({ ...ASHA, name: null }, "AccountLink")
+    expect(markup).toMatch(/^<a href="\/account"[^>]* aria-label="Account"/)
+    expect(markup).toContain('data-icon="person"')
+    expect(markup).toMatch(
+      /<span aria-hidden="true"[^>]* class="[^"]*\bbg-neem\b[^"]*"><svg data-icon="check"/
+    )
+    expect(words(markup)).toEqual([])
+  })
+
+  it("is Sign in when the store can't say who is signed in", async () => {
+    const { markup } = await shownTo(ASHA, "AccountLink", false)
+    expect(markup).toContain('aria-label="Sign in"')
+  })
+
+  it("shows only while its page exists", async () => {
+    const answer = { ok: true, json: async () => ({ user: null }) }
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(answer as unknown as Response)
+    const { AccountLink } = await parts()
+    const box = document.body.appendChild(document.createElement("div"))
+    const root = createRoot(box)
+    await act(async () => root.render(<AccountLink pages={["/account"]} />))
+    expect(box.childElementCount).toBe(0)
+    await act(async () => root.unmount())
+  })
+})
+
+describe("the menu's account row", () => {
+  it("is Sign in, to Sign in, with the person icon, signed out", async () => {
+    const { markup } = await shownTo(null, "MenuAccount")
+    expect(markup).toContain('<a href="/login"')
+    expect(words(markup)).toEqual(["Sign in"])
+    expect(markup).toContain('data-icon="person"')
+  })
+
+  it("is the initial and the first name over what the account holds, to the account, signed in", async () => {
+    const { markup } = await shownTo(ASHA, "MenuAccount")
+    expect(markup).toContain('<a href="/account"')
+    expect(words(markup)).toEqual(["Asha", "Your orders, addresses and details"])
+    // The header's own mark, its initial drawn beside the name a screen reader hears.
+    expect(markup).toMatch(/<span aria-hidden="true"[^>]*>A<\/span>/)
+    expect(markup).not.toContain('data-icon="person"')
+  })
+
+  it("is Your account for an account with no first name, with the header's tick", async () => {
+    const { markup } = await shownTo({ ...ASHA, name: " " }, "MenuAccount")
+    expect(words(markup)).toEqual(["Your account", "Your orders, addresses and details"])
+    expect(markup).toContain('data-icon="check"')
+  })
+
+  it("is empty until the store has answered, with no link, words or icon, never Sign in", async () => {
+    const { MenuAccount } = await parts()
+    const markup = drawn(<MenuAccount pages={PAGES} />)
+    expect(markup).not.toContain("<a ")
+    expect(words(markup)).toEqual([])
+    expect(markup).not.toContain("data-icon")
+  })
+})

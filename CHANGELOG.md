@@ -6,11 +6,20 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Added
 
+- About opens in the store's own design, with its header, phone menu and footer. The other pages keep the template's until each is replaced.
+- You edit the links of the header, the phone menu and the footer in the admin panel, and the sentences of the bar over the header. A link shows only while its page exists, and a saved change shows at the next visit.
+- Business details, a new setting in the admin panel, holds what the footer says of the seller: the names, the GSTIN, what the store is, and when someone answers. An emptied field shows nothing.
+- A link typed by hand has to be a path of this store, or a web, email or phone address. The admin panel refuses anything else.
 - A change reaches `main` only through a pull request whose `check` is green, for you too. GitHub refuses a direct push, a force push and a deletion.
 - Each pull request becomes one commit on `main`, named after its title.
 - GitHub emails you when a package on `main` gets a serious security advisory. It looks once a day.
 - Dependabot proposes package updates every Monday at 09:00, in up to three pull requests: Payload's packages, all others, and the Postgres image. A new major version is left to you.
 - Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
+
+### Changed
+
+- About takes four of the page builder's blocks for now: Content, Call to Action, Banner and Media Block. The others show products or a form, which the store's design doesn't draw yet.
+- Every page has the store's own icon in the browser's tab.
 
 ### Fixed
 
