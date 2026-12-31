@@ -6,7 +6,8 @@ import { StartAtTop } from "@/components/layout/shell-islands"
 // one page of it to another, so no such file is there yet: it would stand in the place of About's words
 // for a browser with no script. The mark at 72 px, its ring sewing itself round, alone in the middle of
 // what the screen has left under the header, with the header and the footer staying so a shopper can go
-// elsewhere.
+// elsewhere. It comes 0.2 s after the press, so a page that is there by then shows none. For a shopper who
+// asked for less motion the ring stands still, and the word "Loading" shows under it.
 //
 // The header is about 7rem tall on a phone, 11.5rem from 768 px and 11rem from 1,024 px, and the
 // checkout's 3.5rem and 4.25rem. A first visit draws the top folder's loader before the checkout's
@@ -37,9 +38,11 @@ export function PageLoader({ checkout = false }: { checkout?: boolean }) {
 
 function Loading() {
   return (
-    <>
-      <span className="sr-only">Loading</span>
+    <div className="flex animate-loader-in flex-col items-center gap-3">
       <Mark sewing className="size-18" />
-    </>
+      <span className="sr-only motion-reduce:not-sr-only motion-reduce:text-small motion-reduce:font-medium motion-reduce:text-dust">
+        Loading
+      </span>
+    </div>
   )
 }

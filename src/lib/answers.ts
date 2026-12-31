@@ -2,7 +2,8 @@ import { unstable_isUnrecognizedActionError } from "next/navigation"
 import { useCallback, useState } from "react"
 
 import { NO_ANSWER } from "@/lib/offline"
-import { NoAnswer, PATIENCE_MS, StoreFault } from "@/lib/send"
+import { inTime } from "@/lib/patience"
+import { NoAnswer, StoreFault } from "@/lib/send"
 
 // What a form makes of the answer to its press, or of none. A form that would do its work twice asks first
 // what became of a press that got no answer, or says that it may have.
@@ -44,20 +45,14 @@ export const reasonOf = (body: Refusal | null) => {
   return first?.data?.errors?.[0]?.message ?? first?.message
 }
 
-/** Waits for the answer of a call that takes no signal, such as a server action. */
-export async function answerOf<Result>(call: Promise<Result>): Promise<Result> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const patience = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new NoAnswer()), PATIENCE_MS)
-  })
+/** Waits for the answer of a call that takes no signal, such as a server action. A payment waits for longer. */
+export async function answerOf<Result>(call: Promise<Result>, ms?: number): Promise<Result> {
   try {
-    return await Promise.race([call, patience])
+    return await inTime(call, ms)
   } catch (error) {
     if (unstable_isUnrecognizedActionError(error)) throw new OldPage()
     // What the store itself threw, a redirect too, carries a digest. Anything else never got here from it.
     if (error instanceof Refused || (error instanceof Error && "digest" in error)) throw error
     throw new NoAnswer()
-  } finally {
-    clearTimeout(timer)
   }
 }

@@ -4,7 +4,6 @@
 import { useRef, useState, type ReactNode } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
-import { Spinner } from "@/components/ui/spinner"
 import { menuButton } from "@/lib/layout"
 import { useOnDemand } from "@/lib/on-demand"
 import type { OwnLink } from "@/lib/own-pages"
@@ -35,8 +34,11 @@ export function MobileNav({
   children: ReactNode
 }) {
   const button = useRef<HTMLButtonElement>(null)
-  const drawer = useOnDemand(loadDrawer)
   const [open, setOpen] = useState(false)
+  const drawer = useOnDemand(loadDrawer, {
+    open: () => setOpen(true),
+    lost: "The menu didn’t open.",
+  })
   return (
     <>
       <button
@@ -48,10 +50,10 @@ export function MobileNav({
         aria-busy={drawer.isWaiting || undefined}
         onPointerEnter={drawer.warm}
         onFocus={drawer.warm}
-        onClick={async () => setOpen(await drawer.fetch())}
+        onClick={drawer.press}
         className={menuButton}
       >
-        {drawer.isWaiting ? <Spinner className="size-6" /> : children}
+        {children}
       </button>
       {drawer.module ? (
         <drawer.module.MenuDrawer

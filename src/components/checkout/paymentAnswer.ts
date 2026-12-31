@@ -18,6 +18,9 @@ export class PaymentRefused extends Refused {
   }
 }
 
+/** A bank can take its time, and a payment that is called lost too soon is one that a shopper pays twice. */
+const PAYMENT_MS = 30_000
+
 /**
  * Waits for the store's answer about a payment. The shop plugin gives a refusal and a lost line both as an
  * error's words, and only the store's own are JSON.
@@ -26,5 +29,6 @@ export const paymentAnswer = <Answer>(call: Promise<Answer>) =>
   answerOf(
     call.catch((error: Error) => {
       throw refusalIn(error.message) ? new PaymentRefused(error.message) : error
-    })
+    }),
+    PAYMENT_MS
   )

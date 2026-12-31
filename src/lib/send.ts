@@ -1,11 +1,9 @@
 import { isStoreAway } from "@/lib/offline"
+import { PATIENCE_MS } from "@/lib/patience"
 
 // A press that sends something to the store. One that gets no answer isn't one that was refused: the store
 // may have acted on it, so the form keeps what was typed, says so, and never takes it for a wrong password
 // or a wrong word. What a form makes of the answer is in answers.ts, which only pages with a form load.
-
-/** How long a press waits, so that a line that has gone quiet ends in words and not in a spinner. */
-export const PATIENCE_MS = 30_000
 
 /** Nothing came back from the store, or not all of it. */
 export class NoAnswer extends Error {}

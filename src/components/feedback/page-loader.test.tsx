@@ -10,10 +10,13 @@ const stitches = (markup: string) =>
   [...markup.matchAll(/<path\b[^>]*animate-sew[^>]*>/g)].map(([path]) => path)
 
 describe("PageLoader", () => {
-  it("says Loading once to a screen reader, and shows no words", () => {
+  // finish.e2e.spec.ts sees when it comes, and the word that shows for less motion.
+  it("says Loading once, under the mark, in a place that a screen reader hears", () => {
     const markup = renderToStaticMarkup(<PageLoader />)
 
-    expect(markup).toMatch(/<div role="status"[^>]*><span class="sr-only">Loading<\/span><svg/)
+    expect(markup).toMatch(
+      /^<div role="status"[^>]*><div[^>]*><svg.*<\/svg><span class="sr-only [^"]*">Loading<\/span><\/div><\/div>$/
+    )
     expect(markup.match(/<svg\b[^>]*>/)?.[0]).toContain('aria-hidden="true"')
     expect(markup.replace(/<[^>]*>/g, "")).toBe("Loading")
   })
