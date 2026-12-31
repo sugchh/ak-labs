@@ -1,6 +1,7 @@
 import type { Page, Product } from "@/payload-types"
 
 import { Button, type ButtonProps } from "@/components/ui/button"
+import { safeAddress } from "@/lib/address"
 import { cn } from "@/utilities/cn"
 import Link from "next/link"
 import React from "react"
@@ -38,7 +39,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
       ? `${reference?.relationTo !== "pages" ? `/${reference?.relationTo}` : ""}/${
           reference.value.slug
         }`
-      : url
+      : safeAddress(url)
 
   if (!href) return null
 

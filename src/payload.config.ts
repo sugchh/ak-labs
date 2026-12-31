@@ -19,6 +19,8 @@ import { Categories } from "@/collections/Categories"
 import { Media } from "@/collections/Media"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
+import { validateAddress } from "@/fields/link"
+import { Business } from "@/globals/Business"
 import { Footer } from "@/globals/Footer"
 import { Header } from "@/globals/Header"
 import { plugins } from "./plugins"
@@ -70,6 +72,7 @@ export default buildConfig({
                 },
                 label: ({ t }) => t("fields:enterURL"),
                 required: true,
+                validate: validateAddress,
               },
             ]
           },
@@ -80,7 +83,7 @@ export default buildConfig({
     },
   }),
   endpoints: [],
-  globals: [Header, Footer],
+  globals: [Header, Footer, Business],
   plugins,
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {

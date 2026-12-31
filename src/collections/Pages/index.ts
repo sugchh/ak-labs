@@ -20,6 +20,7 @@ import {
   OverviewField,
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
 
 export const Pages: CollectionConfig = {
@@ -134,8 +135,8 @@ export const Pages: CollectionConfig = {
     slugField(),
   ],
   hooks: {
-    afterChange: [revalidatePage],
-    afterDelete: [revalidateDelete],
+    afterChange: [revalidatePage, redrawLinks],
+    afterDelete: [revalidateDelete, redrawLinksWithout],
   },
   versions: {
     drafts: {
