@@ -13,7 +13,7 @@ export const isPhotograph = (media: Media | number | null | undefined): media is
 export type PhotographFetch = "first" | "eager" | "lazy"
 
 /** A photograph's looks on a page: whole and in its own shape, in a khadi well. */
-const WHOLE = "h-auto w-full rounded-md bg-khadi"
+const WHOLE = "h-auto w-full rounded-md bg-khadi hairline"
 
 /**
  * A photograph that the store owner put on a page. It is written on the server as a plain img:

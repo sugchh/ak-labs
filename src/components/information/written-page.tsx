@@ -15,7 +15,7 @@ import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
 import { WholeWords } from "@/components/ui/whole-words"
-import { pageContainer, phoneInset6, phoneInset8 } from "@/lib/layout"
+import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
 import type {
   BannerBlock,
@@ -245,8 +245,8 @@ export function WrittenPage({ page }: { page: Page }) {
   const action = actionOf(page)
   const PageOpening = page.hero.type === "photographs" ? OpeningWithPhotographs : Opening
   return (
-    <div className="pb-12 lg:pb-18">
-      <div className={`${pageContainer} pt-4 lg:pt-6`}>
+    <div className={pageFrame}>
+      <div className={pageContainer}>
         <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: page.title, path: `/${page.slug}` }} />
         <PageOpening title={page.title} hero={page.hero} action={action} />
       </div>

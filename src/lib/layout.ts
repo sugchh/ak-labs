@@ -1,10 +1,21 @@
-/** The page's column: one width and one set of margins for the header, each page and the footer. */
-export const pageContainer = "mx-auto box-content max-w-page px-5 md:px-8 lg:px-10 xl:px-16"
+/**
+ * The page's column: one width and one set of margins for the header, each page and the footer. A phone's
+ * margins stay 20 px whatever the size of its text, so a narrow column keeps the room for the words.
+ */
+export const pageContainer = "mx-auto box-content max-w-page px-[20px] md:px-8 lg:px-10 xl:px-16"
 
 /**
- * The frame of a page that opens with its trail: its space under the header and over the footer.
+ * The frame of a page that opens with its trail: its space under the header and over the footer. It isn't
+ * the page's column, so that a band can cross the screen.
  */
-export const pageFrame = `${pageContainer} pt-4 pb-12 lg:pt-6`
+export const pageFrame = "pt-4 pb-12 lg:pt-6 lg:pb-18"
+
+/**
+ * A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). Its edge is clear, and forced
+ * colours paint it.
+ */
+export const sheet =
+  "rounded-md border border-transparent bg-cotton px-[16px] py-5 shadow-rest md:rounded-lg md:p-8"
 
 /** The capitals over a group of links: the footer's columns and the menu's help. */
 export const groupLabel = "text-label text-dust uppercase"
@@ -60,6 +71,7 @@ export const phoneInset8 = "max-md:px-[clamp(32px,calc(100vw*32/360),--spacing(8
 
 /**
  * A link set in a line of text, in Body or Lead: bold, and 44 px tall to the pointer while its line keeps its
- * height, since the padding of a word in a line moves no line.
+ * height, since the padding of a word in a line moves no line. Under a pointer and a press it turns kajal and
+ * its line thickens.
  */
-export const textLink = "py-3.25 font-bold"
+export const textLink = "py-3.25 font-bold transition-colors answer:text-kajal answer:decoration-2"

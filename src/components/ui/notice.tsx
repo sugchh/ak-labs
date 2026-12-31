@@ -3,7 +3,7 @@ import type { ComponentProps } from "react"
 import { phoneInset4 } from "@/lib/layout"
 
 // The store's Notice, shadcn's Alert rewired by DESIGN.md's Notices: an inline block of a 20px icon, then
-// text 12px from it, 16px padding, the 8px radius, at most the measure wide, on the wash of its kind:
+// text 12px from it, 14px by 16px padding, the 12px radius, at most the measure wide, on the wash of its kind:
 // neem-soft for success, with its words and icon in neem; haldi-soft for a heads-up; rani-soft for an
 // error, its icon rani; khadi for information; kajal words on every wash but neem's own. The role follows
 // the kind: a success or warning notice is a status region, an error an alert, an information notice
@@ -13,7 +13,7 @@ import { phoneInset4 } from "@/lib/layout"
 // button's spinner inside the notice keeps the button's place.
 // The words stand beside the icon while they have 10rem there, as at the default text size, and go under
 // it when they don't, as with the text enlarged on a phone.
-const BASE = `flex max-w-measure flex-wrap gap-3 rounded-sm border border-transparent bg-clip-padding p-4 text-body ${phoneInset4} [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg+*]:min-w-0 [&>svg+*]:grow [&>svg+*]:basis-40`
+const BASE = `flex max-w-measure flex-wrap gap-3 rounded-thumb border border-transparent px-4 py-3.5 text-body ${phoneInset4} [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg+*]:min-w-0 [&>svg+*]:grow [&>svg+*]:basis-40`
 
 const KINDS = {
   success: { classes: "bg-neem-soft text-neem", role: "status" },
@@ -26,7 +26,7 @@ export type NoticeKind = keyof typeof KINDS
 
 // A Notice at Small inside a small card, such as the Invoice card's failed download: small words 8 px from a
 // 16 px icon on the first line, padded 12 by 16 px, which may wrap under it, and the kind's wash and role.
-const SMALL = `flex flex-wrap items-start gap-2 rounded-sm border px-4 py-3 text-small border-transparent [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0`
+const SMALL = `flex flex-wrap items-start gap-2 rounded-thumb border px-4 py-3 text-small border-transparent [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0`
 
 /**
  * A notice in the page's flow: an icon, then its words, on the wash of its kind. An error is read out

@@ -13,30 +13,35 @@ export type ButtonVariant = "primary" | "outline" | "ringed" | "plain" | "onKaja
  */
 export type ButtonSize = "default" | "lg" | "field" | "icon"
 
-// Every button is a pill with a 1.5 px edge and its label in Bricolage 700 on a 20 px line.
-// Only its colours change when it is pressed, over 120 ms. An icon in it is 20 px.
+// Every button is a pill, its label in Bricolage 700 on a 20 px line, an icon in it 20 px. It answers a
+// pointer and a press with its colours, and gives a little under the press (theme.css's press).
 const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-pill border bg-clip-padding text-center text-body leading-5 font-bold transition-[color,background-color,border-color,text-decoration-color] select-none disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0"
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-pill text-body leading-5 font-bold [&_svg]:size-5 [&_svg]:shrink-0"
 
-// A filled button that is disabled turns khadi inside a sutli edge with dust words. It is
-// never faded and never jute, because a shopper still has to read it.
-const DISABLED_FILL =
-  "disabled:border-sutli disabled:bg-khadi disabled:text-dust aria-disabled:border-sutli aria-disabled:bg-khadi aria-disabled:text-dust"
+// An outline button in either edge. On a khadi ground it takes that ground and washes cotton.
+const OUTLINE =
+  "press border bg-cotton text-center text-kajal no-underline shadow-outline answer:bg-khadi on-khadi:bg-transparent on-khadi:answer:bg-cotton off:border-sutli off:bg-transparent off:text-dust off:shadow-none"
 
-// Each look names its own edge. A filled one has a transparent edge, which forced colours paint.
-// Each pill takes away the underline that every link has, so a link drawn as a pill reads as one.
+// The focus line of a button on the kajal toast, inside it, where a halo has no room.
+const ON_TOAST =
+  "focus-visible:outline-haldi-soft focus-visible:-outline-offset-4 focus-visible:[--halo:none]"
+
+// A filled button reaches to its very edge, and draws one in forced colours alone, which take its fill away.
+// One that is off turns khadi inside a sutli edge with dust words. It is never faded and never jute,
+// because a shopper still has to read it. Each pill takes away the underline that every link has, so a
+// link drawn as a pill reads as one.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: `border-transparent bg-haldi text-kajal no-underline hover:bg-haldi-press active:bg-haldi-press ${DISABLED_FILL}`,
-  outline:
-    "border-kajal text-kajal no-underline hover:bg-khadi active:bg-khadi disabled:border-sutli disabled:text-dust aria-disabled:border-sutli aria-disabled:text-dust",
-  ringed: "border-sutli text-kajal no-underline hover:bg-khadi active:bg-khadi",
+  primary:
+    "press bg-haldi text-center text-kajal no-underline shadow-button answer:bg-haldi-press over:shadow-button-over off:bg-khadi off:text-dust off:shadow-button-off forced-colors:border",
+  outline: `${OUTLINE} border-kajal`,
+  ringed: `${OUTLINE} border-sutli`,
   // No fill and no edge: the Close of a phone's bottom sheet (DESIGN.md, Sheets and drawers).
-  plain: "border-transparent text-kajal no-underline hover:bg-khadi active:bg-khadi",
-  // A cotton icon with a cotton focus line on the kajal toast: its Close (DESIGN.md, Icon). Under
-  // the pointer and pressed it turns khadi with a kajal icon, as the lightbox's buttons on kajal.
-  onKajal:
-    "border-transparent text-cotton no-underline hover:bg-khadi hover:text-kajal active:bg-khadi active:text-kajal focus-visible:outline-cotton",
-  link: "border-transparent text-neem underline decoration-1 underline-offset-4 hover:text-kajal hover:decoration-2 active:text-kajal active:decoration-2 disabled:text-dust disabled:no-underline aria-disabled:text-dust aria-disabled:no-underline",
+  plain:
+    "press border border-transparent text-center text-kajal no-underline answer:bg-khadi off:text-sutli",
+  // A cotton icon on the kajal toast: its Close (DESIGN.md, Icon). It turns khadi with a kajal icon.
+  onKajal: `press border border-transparent text-center text-cotton no-underline answer:bg-khadi answer:text-kajal ${ON_TOAST}`,
+  // It has no shape to shrink, so its line thickens. Over two lines its words start at its left edge.
+  link: "border border-transparent text-neem underline decoration-1 underline-offset-4 transition-colors answer:text-kajal answer:decoration-2 off:text-dust off:no-underline",
 }
 
 const SIZES: Record<ButtonSize, string> = {
@@ -44,7 +49,7 @@ const SIZES: Record<ButtonSize, string> = {
   lg: "min-h-13 px-8 py-2",
   // A button beside a field takes the field's height: the delivery check's Check.
   field: "min-h-13 px-6 py-2",
-  icon: "size-11 p-0",
+  icon: "press-icon size-11 p-0",
 }
 
 /** The classes of a button, or of a link drawn as one. No two of its classes set one property. */
@@ -64,7 +69,7 @@ export function buttonVariants({
  * filter's chip.
  */
 export const pillLink =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-pill border border-sutli bg-cotton px-4 py-2 text-body font-medium text-kajal no-underline transition-colors hover:bg-khadi active:bg-khadi"
+  "press inline-flex min-h-11 max-w-full items-center gap-2 rounded-pill border border-sutli bg-cotton px-4 py-2 text-body font-medium text-kajal no-underline answer:bg-khadi"
 
 /**
  * A form's main button (DESIGN.md "A form's main button"): across the form on a phone and its own
@@ -86,11 +91,10 @@ export function rowButton(variant: "primary" | "outline" = "primary"): string {
 
 /**
  * The toast's Undo (DESIGN.md, Toast): a link's look on the kajal slip, Body 700 in haldi-soft,
- * underlined, 44 px tall, with a 2 px underline under the pointer and while pressed, and a cotton
- * focus line round a pill. While it runs it loses its underline and shows the spinner.
+ * underlined, 44 px tall, and cotton under the pointer and while pressed. While it runs it loses its
+ * underline and shows the spinner.
  */
-export const onKajalLink =
-  "inline-flex min-h-11 items-center gap-2 rounded-pill px-2 font-bold text-haldi-soft underline decoration-1 underline-offset-4 not-aria-disabled:hover:decoration-2 not-aria-disabled:active:decoration-2 aria-disabled:no-underline focus-visible:outline-cotton [&_svg]:size-5 [&_svg]:shrink-0"
+export const onKajalLink = `inline-flex min-h-11 items-center gap-2 rounded-thumb px-2.5 font-bold text-haldi-soft underline decoration-1 underline-offset-4 transition-colors answer:text-cotton off:no-underline ${ON_TOAST} [&_svg]:size-5 [&_svg]:shrink-0`
 
 /** The quantity stepper: a 48 px cotton pill in a sutli edge that holds minus and plus. */
 export const stepperFrame = "flex min-h-12 items-center rounded-pill border border-sutli bg-cotton"
@@ -100,22 +104,23 @@ export const stepperFrame = "flex min-h-12 items-center rounded-pill border bord
  * stays in place, and its sign turns dust. A finger has no pointer to hover, so a press washes it khadi too.
  */
 export const stepButton =
-  "flex size-11 items-center justify-center rounded-pill text-h3 not-aria-disabled:hover:bg-khadi not-aria-disabled:active:bg-khadi aria-disabled:text-dust [&_svg]:size-5"
+  "press press-icon flex size-11 items-center justify-center rounded-pill text-h3 answer:bg-khadi off:text-dust [&_svg]:size-5"
 
 // The lightbox's controls, on its kajal ground (DESIGN.md, Colors). Their words and icons are
 // cotton there, and so is the focus line. Each one's own ground is kajal too: it shows once a
 // zoomed photograph fills the screen under them.
-const ON_KAJAL = "focus-visible:outline-cotton"
+const ON_KAJAL =
+  "focus-visible:outline-cotton focus-visible:outline-offset-3 focus-visible:[--halo:none]"
 
 /**
  * The lightbox's Close: a 44 px ring round a cotton cross on a phone, then the word beside it from
  * 768 px. Its jute edge is the one light edge on the dark ground, the one control drawn in jute.
  */
-export const lightboxClose = `${BASE} ${ON_KAJAL} border-jute bg-kajal text-cotton hover:bg-khadi hover:text-kajal size-11 p-0 md:w-auto md:px-5`
+export const lightboxClose = `${BASE} ${ON_KAJAL} press border border-jute bg-kajal text-cotton answer:bg-khadi answer:text-kajal size-11 p-0 md:w-auto md:px-5`
 
 /**
  * Previous and Next beside the lightbox's photograph on a wide screen: 56 px cotton circles with 24 px
  * kajal chevrons, khadi under the pointer. At either end, an empty sutli ring round a sutli
  * chevron, so it never reads as a live arrow. The lightbox places them and shows them.
  */
-export const lightboxStep = `${ON_KAJAL} size-14 items-center justify-center rounded-pill border border-transparent bg-cotton text-kajal transition-[color,background-color,border-color] not-aria-disabled:hover:bg-khadi aria-disabled:border-sutli aria-disabled:bg-kajal aria-disabled:text-sutli [&_svg]:size-6`
+export const lightboxStep = `${ON_KAJAL} size-14 items-center justify-center rounded-pill border border-transparent bg-cotton text-kajal press press-icon answer:bg-khadi off:border-sutli off:bg-kajal off:text-sutli [&_svg]:size-6`

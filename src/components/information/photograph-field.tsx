@@ -53,7 +53,7 @@ const columnsOnLaptop = (count: number) => Math.ceil(count / Math.ceil(count / 3
 const FIELD =
   "relative aspect-(--phone-shape) w-(--phone-share) sm:aspect-(--shape) sm:w-(--share) lg:ml-auto"
 const PRINT =
-  "absolute top-(--phone-top) left-(--phone-left) aspect-piece w-(--phone-print) overflow-hidden rounded-thumb bg-khadi shadow-print-small sm:top-(--top) sm:left-(--left) sm:w-(--print) md:shadow-print"
+  "absolute top-(--phone-top) left-(--phone-left) aspect-piece w-(--phone-print) rounded-thumb bg-khadi shadow-print-small sm:top-(--top) sm:left-(--left) sm:w-(--print) md:shadow-print"
 
 /** The photographs beside a page's first words, in the order of the admin panel, or nothing without one. */
 export function PhotographField({ photographs }: Readonly<Pick<Page["hero"], "photographs">>) {
@@ -91,7 +91,7 @@ export function PhotographField({ photographs }: Readonly<Pick<Page["hero"], "ph
               media={photograph}
               sizes={`(min-width: 64rem) ${px}px, (min-width: 40rem) ${tablet}vw, ${screen}vw`}
               fetch={at === 0 ? "first" : later}
-              className="size-full object-cover"
+              className="size-full rounded-thumb object-cover hairline"
             />
           </div>
         )

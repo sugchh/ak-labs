@@ -188,7 +188,7 @@ test("keeps an edge round the band and round the statements in forced colours", 
         const [width, look, colour] = (["Width", "Style", "Color"] as const).map(
           (what) => style[`border${name as "Top"}${what}`]
         )
-        return parseFloat(width!) >= 1 && look === "solid" && !/, 0\)$/.test(colour!)
+        return parseFloat(width!) > 0 && look === "solid" && !/^rgba\(.*, 0\)$/.test(colour!)
       })
     }, sides)
     expect(edges).toEqual(sides.map(() => true))

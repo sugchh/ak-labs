@@ -35,7 +35,7 @@ describe("the submit button that is off", () => {
   })
 
   it("draws itself in the variant's colours, never faded", () => {
-    expect(markup).toContain("aria-disabled:bg-khadi")
+    expect(markup).toContain("off:bg-khadi")
     expect(markup).not.toMatch(/opacity/)
   })
 })
