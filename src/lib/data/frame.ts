@@ -9,6 +9,8 @@ import { OWN_LINKS, OWN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
 
+import { categoriesForSale } from "./for-sale"
+
 // What the store's frame shows around each page: the links and the words that the store owner edits in
 // the Header, Footer and Business details settings. Each setting is read as a visitor may read it, so a
 // link to a page that isn't published comes without the page, and shows nowhere.
@@ -63,11 +65,21 @@ async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string
   ])
 }
 
+/** Whether a link leads to a category with nothing for sale, which no shopper needs. */
+const isToEmptyCategory = ({ type, reference }: FrameLink, forSale: Set<number>) =>
+  type === "reference" &&
+  reference?.relationTo === "categories" &&
+  typeof reference.value === "object" &&
+  !forSale.has(reference.value.id)
+
 /** The rows of a setting as the frame draws them: a link that leads nowhere is left out. */
-function itemsOf<Row extends { link: FrameLink }>(rows: Row[] | null | undefined) {
+function itemsOf<Row extends { link: FrameLink }>(
+  rows: Row[] | null | undefined,
+  forSale: Set<number>
+) {
   return (rows ?? []).flatMap((row) => {
     const address = addressOfLink(row.link)
-    if (!address) return []
+    if (!address || isToEmptyCategory(row.link, forSale)) return []
     const { label, newTab } = row.link
     return [{ row, item: { label, href: hrefOf(address), ...(newTab && { newTab }) } }]
   })
@@ -80,20 +92,21 @@ const wordsOf = (field: string | null | undefined) => field?.trim() || null
 export const readFrame = cache(async () => {
   const payload = await getPayload({ config: configPromise })
   const asVisitor = { depth: 1, overrideAccess: false }
-  const [header, footer, business] = await Promise.all([
+  const [header, footer, business, forSale] = await Promise.all([
     payload.findGlobal({ slug: "header", ...asVisitor }),
     payload.findGlobal({ slug: "footer", ...asVisitor }),
     payload.findGlobal({ slug: "business", ...asVisitor }),
+    categoriesForSale(payload),
   ])
 
-  const links = itemsOf(header.links)
-  const menu = itemsOf(header.menuLinks)
-  const menuHelp = itemsOf(header.helpLinks)
+  const links = itemsOf(header.links, forSale)
+  const menu = itemsOf(header.menuLinks, forSale)
+  const menuHelp = itemsOf(header.helpLinks, forSale)
   const columns = (footer.columns ?? []).map((column) => ({
     heading: column.heading,
-    links: itemsOf(column.links),
+    links: itemsOf(column.links, forSale),
   }))
-  const legal = itemsOf(footer.legalLinks)
+  const legal = itemsOf(footer.legalLinks, forSale)
 
   const all = [links, menu, menuHelp, legal, ...columns.map((column) => column.links)].flat()
   const paths = all.flatMap(({ item }) => pathOf(item) ?? [])
