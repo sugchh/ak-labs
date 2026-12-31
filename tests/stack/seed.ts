@@ -158,6 +158,24 @@ await payload.create({
   },
   context,
 })
+// A page and a category that a case of admin.e2e.spec.ts takes away, with the links to them, and no other
+// case reads.
+const fairDates = await payload.create({
+  collection: "pages",
+  data: {
+    title: "Fair dates",
+    slug: "fair-dates",
+    _status: "published",
+    hero: { type: "lowImpact", richText: richText(heading("h1", "Fair dates")) },
+    layout: [{ blockType: "content" }],
+  },
+  context,
+})
+const fairFinds = await payload.create({
+  collection: "categories",
+  data: { title: "Fair finds", slug: "fair-finds" },
+  context,
+})
 const interior = await savePhotograph(20, "A loom by a window")
 const about = await payload.create({
   collection: "pages",
@@ -321,6 +339,13 @@ await payload.updateGlobal({
         links: [
           chosen("About us", "pages", about.id),
           typed("New this week", "/shop?sort=-createdAt"),
+        ],
+      },
+      {
+        heading: "The fair",
+        links: [
+          chosen("Fair dates", "pages", fairDates.id),
+          chosen("Fair finds", "categories", fairFinds.id),
         ],
       },
     ],
