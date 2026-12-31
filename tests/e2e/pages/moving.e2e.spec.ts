@@ -1,5 +1,5 @@
 import { expect, signIn, test, WAYS_BACK, type Page } from "../fixtures"
-import { waitForStillPage } from "./checks"
+import { openMenu, waitForStillPage } from "./checks"
 import { PAGES } from "./pages"
 
 // Moving between pages (docs/spec/01-store-frame.md, FRM-5 to 9): where the focus goes, what a screen
@@ -466,10 +466,7 @@ test.describe("a finger", () => {
     test.skip(!isMobile, "a laptop has no finger")
     await page.goto("/find-order")
     await page.goto("/about")
-    const menu = page.getByRole("dialog", { name: "Menu" })
-    const opener = buttonIn(page, "Open menu")
-    await opener.click()
-    await waitForStillPage(page)
+    const menu = await openMenu(page)
     const x = async () => (await menu.boundingBox())!.x
     expect(await x()).toBe(0)
 
@@ -482,12 +479,11 @@ test.describe("a finger", () => {
 
     await move(page, "drag", [280, 200], [90, 204])
     await expect(menu).toBeHidden()
-    await expect(opener).toBeFocused()
+    await expect(buttonIn(page, "Open menu")).toBeFocused()
     await expect(page).toHaveURL("/about")
 
     // A flick needs no long way.
-    await opener.click()
-    await waitForStillPage(page)
+    await openMenu(page)
     await move(page, "flick", [250, 200], [130, 204])
     await expect(menu).toBeHidden()
     await page.goBack()
@@ -498,9 +494,7 @@ test.describe("a finger", () => {
     test.skip(!isMobile, "a laptop has no finger")
     await page.setViewportSize({ width: 360, height: 400 })
     await page.goto("/about")
-    await buttonIn(page, "Open menu").click()
-    await waitForStillPage(page)
-    const menu = page.getByRole("dialog", { name: "Menu" })
+    const menu = await openMenu(page)
     await move(page, "flick", [150, 350], [140, 150])
     const rows = menu.getByRole("navigation", { name: "Menu" }).locator("..")
     await expect.poll(() => rows.evaluate((each) => each.scrollTop)).toBeGreaterThan(50)

@@ -123,6 +123,19 @@ test("the checks wait until nothing fades in any more", async ({ page }) => {
   expect(await faultsOf(page)).toEqual([])
 })
 
+test("the checks wait for what stands in the page and is about to fade in", async ({ page }) => {
+  await page.setContent(
+    pageOf(
+      `<p data-starting-style>Words that fade in</p>
+      <script>
+        setTimeout(() => document.querySelector("p").removeAttribute("data-starting-style"), 1000)
+      </script>`,
+      styled("p { transition: opacity 1s } p[data-starting-style] { opacity: 0.1 }")
+    )
+  )
+  expect(await faultsOf(page)).toEqual([])
+})
+
 // React sends a late section in a hidden element, behind a marker, and shows it a moment after the page
 // has loaded. Until then the page is its loader, where a fault of the section can't be found.
 test("the checks wait for a section that streams in late", async ({ page }) => {

@@ -5,7 +5,7 @@ import type { Locator } from "@playwright/test"
 import { buttonVariants, stepButton } from "@/components/ui/button-variants"
 
 import { expect, signIn, test, type Page } from "../fixtures"
-import { enlargeText, faultsOf, openAbout, storeFaultsOf, waitForStillPage } from "./checks"
+import { enlargeText, faultsOf, openAbout, openMenu, storeFaultsOf } from "./checks"
 
 // The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
 // phone menu and the footer, on About, whose words and links tests/stack/seed.ts writes. The rows of
@@ -19,14 +19,6 @@ const header = (page: Page) => page.getByRole("banner")
 const nav = (page: Page) => header(page).getByRole("navigation", { name: "Primary" })
 const announcement = (page: Page) => page.getByRole("region", { name: "Announcements" })
 const menuButton = (page: Page) => header(page).getByRole("button", { name: "Open menu" })
-
-async function openMenu(page: Page) {
-  await menuButton(page).click()
-  const menu = page.getByRole("dialog", { name: "Menu" })
-  await expect(menu).toBeVisible()
-  await waitForStillPage(page)
-  return menu
-}
 
 const linksIn = (scope: Locator) =>
   scope
@@ -192,6 +184,8 @@ test.describe("the phone menu", () => {
       await menuButton(page).click()
       const menu = page.getByRole("dialog", { name: "Menu" })
       await menu.waitFor({ state: "attached" })
+      // It stands where it starts from for a frame, with nothing under way yet.
+      await expect(menu).not.toHaveAttribute("data-starting-style")
       const first = await menu.evaluate((element) => {
         const [opening] = element.getAnimations()
         if (!opening) throw new Error("the menu opened without an animation")

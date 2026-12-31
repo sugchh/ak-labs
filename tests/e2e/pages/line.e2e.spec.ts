@@ -13,32 +13,32 @@ test.describe.configure({ timeout: 90_000 })
 
 const OFFLINE = "You're offline. Try again."
 
-/** Loses the store's answer to each page change until it is called: the store has acted by then. */
-async function loseAnswers(page: Page) {
-  let lost = 0
-  await page.route("**/*", async (route) => {
-    const isPageChange = await route.request().headerValue("rsc")
-    if (!isPageChange || (await route.request().headerValue("next-router-prefetch"))) {
-      return route.continue()
-    }
-    await route.fetch({ maxRedirects: 0 })
-    lost += 1
-    await route.abort("connectionreset")
-  })
-  return async () => {
-    await page.unroute("**/*")
-    return lost
-  }
-}
+/** The words for a lost press. They stand for some seconds, and the template's frame shows one line for all. */
+const said = (page: Page) => page.getByText(OFFLINE)
 
+/** Cuts the line until it is told to mend it, which says that both presses found it cut. */
 const CUTS = {
   "before the press": async (page: Page) => {
     await page.context().setOffline(true)
     return () => page.context().setOffline(false)
   },
+  // The store has acted by then, and its answer to the page change is lost.
   "after the store has answered": async (page: Page) => {
-    const mend = await loseAnswers(page)
-    return async () => expect(await mend()).toBeGreaterThan(0)
+    let lost = 0
+    await page.route("**/*", async (route) => {
+      const isPageChange = await route.request().headerValue("rsc")
+      if (!isPageChange || (await route.request().headerValue("next-router-prefetch"))) {
+        return route.continue()
+      }
+      await route.fetch({ maxRedirects: 0 })
+      await route.abort("connectionreset")
+      lost += 1
+    })
+    return async () => {
+      // A route that goes while it still answers a request would fail the case.
+      await page.unrouteAll({ behavior: "wait" })
+      expect(lost).toBe(2)
+    }
   },
 }
 
@@ -74,10 +74,13 @@ for (const [when, cut] of Object.entries(CUTS)) {
 
       const mend = await cut(page)
       for (let time = 1; time <= 2; time += 1) {
+        // The words for the press before go first, so that these are for this one.
+        await expect(said(page)).toBeHidden()
         await pressed.click()
-        await expect(page.getByText(OFFLINE)).toBeVisible()
+        await expect(said(page)).toBeVisible()
         await expect(page).toHaveURL(from)
-        expect(await page.getByRole("main").innerText()).toBe(before)
+        // A loader that took the page's place gives it back a moment after the address.
+        await expect.poll(() => page.getByRole("main").innerText()).toBe(before)
       }
       expect(await page.evaluate(() => "isSamePage" in window)).toBe(true)
 
@@ -147,6 +150,8 @@ test.describe("the menu's code", () => {
       test.skip(!isMobile, "a laptop has no menu")
       await cut(page)
       for (let time = 1; time <= 2; time += 1) {
+        // The words for the press before go first, so that these are for this one.
+        await expect(said(page)).toBeHidden()
         await menuButton(page).click()
         await expect(page.getByRole("status")).toHaveText(OFFLINE)
         await expect(menuButton(page)).toBeFocused()
@@ -155,7 +160,7 @@ test.describe("the menu's code", () => {
       await expect(menu(page)).toBeHidden()
       expect(await isSamePage(page)).toBe(true)
 
-      await page.unroute("**/_next/static/**")
+      await page.unrouteAll({ behavior: "wait" })
       await page.context().setOffline(false)
       await menuButton(page).click()
       await expect(menu(page)).toBeVisible()
