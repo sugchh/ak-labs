@@ -1,4 +1,5 @@
 import { act, useEffect, useState, type Dispatch, type SetStateAction } from "react"
+import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -15,20 +16,22 @@ let currentlyOpen: string[]
 let setOpen: Dispatch<SetStateAction<string[]>>
 
 function Overlay({ name, isOpen, close }: { name: string; isOpen: boolean; close: () => void }) {
-  useCloseOnBack(isOpen, close)
+  useCloseOnBack(isOpen, close, { hasWatcher: name === "drawer" })
   return isOpen ? <a href="https://store.invalid/next">{name}</a> : null
 }
 function Page() {
   const [open, set] = useState<string[]>([])
   useEffect(() => {
-    currentlyOpen = open
     setOpen = set
-  })
+  }, [])
+  useEffect(() => {
+    currentlyOpen = open
+  }, [open])
   const close = (name: string) => {
     closed.push(name)
     set((names) => names.filter((each) => each !== name))
   }
-  return ["menu", "dialog"].map((name) => (
+  return ["menu", "dialog", "drawer"].map((name) => (
     <Overlay key={name} name={name} isOpen={open.includes(name)} close={() => close(name)} />
   ))
 }
@@ -115,9 +118,27 @@ describe("a change of the page with something open", () => {
     await act(async () => {
       setOpen([])
       go("/next")
+      // The router can write the new page's place again before the browser has got there.
+      history.replaceState({ __NA: true }, "", "/next")
     })
     await settled()
     expect(at()).toBe("/next")
+    await back()
+    expect(at()).toBe("/page")
+    await back()
+    expect(at()).toBe("/before")
+  })
+
+  it("leaves no step when only the top of two was closed first", async () => {
+    await show("menu", "dialog")
+    await act(async () => {
+      flushSync(() => setOpen(["menu"]))
+      // The browser is on its way back over the top one's step by then, and not there yet.
+      await Promise.resolve()
+      go("/next")
+    })
+    await settled()
+    expect([closed, currentlyOpen, at()]).toEqual([["menu"], [], "/next"])
     await back()
     expect(at()).toBe("/page")
     await back()
@@ -148,8 +169,11 @@ describe("a change of the page with something open", () => {
   it("keeps the step when the router only writes what it knows of the page again", async () => {
     await show("menu")
     history.replaceState({ __NA: true, tree: "new" }, "", "/page")
+    await show("menu", "dialog")
     await back()
-    expect([closed, at()]).toEqual([["menu"], "/page"])
+    expect([closed, currentlyOpen]).toEqual([["dialog"], ["menu"]])
+    await back()
+    expect([currentlyOpen, at()]).toEqual([[], "/page"])
     await back()
     expect(at()).toBe("/before")
   })
@@ -233,5 +257,11 @@ describe("in a browser that has a CloseWatcher", () => {
     expect(watchers).toHaveLength(1)
     await show()
     expect(watchers).toEqual([])
+  })
+
+  it("a part with a watcher of its own gets no second one, and no step either", async () => {
+    const { length } = history
+    await show("drawer")
+    expect([watchers, history.length]).toEqual([[], length])
   })
 })

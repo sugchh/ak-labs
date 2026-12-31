@@ -16,7 +16,7 @@ declare global {
 
 /** What is open, the lowest first. */
 const open: { close: () => void }[] = []
-/** How many of our steps lie under the browser's place in the history. */
+/** How many of our steps lie under the browser's place in the history, until it has left them. */
 let steps = 0
 /** The address of the page under them. */
 let page = ""
@@ -45,7 +45,7 @@ function settle() {
 
 /** Does something that leaves the page, from the page itself, so that no step is left behind. */
 function leave(go: () => void) {
-  if (steps === 0 && !isGoingBack) return go()
+  if (steps === 0) return go()
   waiting.push(go)
   if (!isGoingBack) goBack(steps)
 }
@@ -68,7 +68,7 @@ function onPopState(event: PopStateEvent) {
 /** A link in what is open is pressed again once the page itself is there to be left. */
 function onPress(event: MouseEvent) {
   const link = event.target instanceof Element && event.target.closest("a")
-  if (!link || (steps === 0 && !isGoingBack)) return
+  if (!link || steps === 0) return
   const { button, metaKey, ctrlKey, shiftKey, altKey } = event
   const opensElsewhere = button !== 0 || metaKey || ctrlKey || shiftKey || altKey || link.target
   // An address such as tel: leaves the page where it is.
