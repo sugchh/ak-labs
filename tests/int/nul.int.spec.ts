@@ -72,7 +72,12 @@ describe("a NUL character that is sent to the store", () => {
 
     const address = await call(POST, "addresses", {
       token,
-      body: { firstName: "Asha", addressLine1: `12 Lake${NUL} Road`, city: "Kolkata", country: "GB" },
+      body: {
+        firstName: "Asha",
+        addressLine1: `12 Lake${NUL} Road`,
+        city: "Kolkata",
+        country: "GB",
+      },
     })
     expect(address.status).toBe(201)
     expect(address.body.doc.addressLine1).toBe("12 Lake Road")

@@ -9,7 +9,7 @@ import { AccountForm } from "@/components/forms/AccountForm"
 import { Order } from "@/payload-types"
 import { OrderItem } from "@/components/OrderItem"
 import { getPayload } from "payload"
-import { redirect } from "next/navigation"
+import { signInFirst } from "@/lib/sign-in-first"
 
 export default async function AccountPage() {
   const headers = await getHeaders()
@@ -19,9 +19,7 @@ export default async function AccountPage() {
   let orders: Order[] | null = null
 
   if (!user) {
-    redirect(
-      `/login?warning=${encodeURIComponent("Please login to access your account settings.")}`
-    )
+    signInFirst("/account", "Please login to access your account settings.")
   }
 
   try {

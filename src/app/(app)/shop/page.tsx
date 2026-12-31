@@ -15,8 +15,13 @@ type Props = {
   searchParams: Promise<SearchParams>
 }
 
+/** What an address asks for by a name, the first time it does, without a NUL character (FRM-40). */
+const wordsOf = (asked: string | string[] | undefined) =>
+  [asked].flat()[0]?.replaceAll("\0", "").trim()
+
 export default async function ShopPage({ searchParams }: Props) {
-  const { q: searchValue, sort, category } = await searchParams
+  const asked = await searchParams
+  const [searchValue, sort, category] = [asked.q, asked.sort, asked.category].map(wordsOf)
   const payload = await getPayload({ config: configPromise })
 
   const products = await payload.find({
@@ -30,7 +35,7 @@ export default async function ShopPage({ searchParams }: Props) {
       categories: true,
       priceInUSD: true,
     },
-    ...(sort ? { sort } : { sort: "title" }),
+    sort: sort || "title",
     ...(searchValue || category
       ? {
           where: {
@@ -40,24 +45,8 @@ export default async function ShopPage({ searchParams }: Props) {
                   equals: "published",
                 },
               },
-              ...(searchValue
-                ? [
-                    {
-                      or: [
-                        {
-                          title: {
-                            like: searchValue,
-                          },
-                        },
-                        {
-                          description: {
-                            like: searchValue,
-                          },
-                        },
-                      ],
-                    },
-                  ]
-                : []),
+              // By the title alone: a description isn't kept as text, so a search in it always failed.
+              ...(searchValue ? [{ title: { like: searchValue } }] : []),
               ...(category
                 ? [
                     {
