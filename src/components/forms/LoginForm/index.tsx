@@ -1,6 +1,6 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -36,10 +36,10 @@ export const LoginForm: React.FC = () => {
   const [isLeaving, leave] = useTransition()
 
   const {
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-  } = useForm<FormData>()
+  } = useForm<FormData>({ shouldFocusError: false })
 
   const onSubmit = useCallback(
     async (data: FormData) => {
@@ -55,27 +55,25 @@ export const LoginForm: React.FC = () => {
   )
 
   return (
-    <form className="" onSubmit={handleSubmit(onSubmit)}>
+    <Form className="" presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
       <Message className="classes.message" error={failure} />
       <div className="flex flex-col gap-8">
-        <FormItem>
+        <FormItem error={errors.email?.message}>
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
             type="email"
             {...register("email", { required: "Email is required." })}
           />
-          {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.password?.message}>
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
             type="password"
             {...register("password", { required: "Please provide a password." })}
           />
-          {errors.password && <FormError message={errors.password.message} />}
         </FormItem>
 
         <div className="text-primary/70 mb-6 prose prose-a:hover:text-primary dark:prose-invert">
@@ -100,6 +98,6 @@ export const LoginForm: React.FC = () => {
           Continue
         </SubmitButton>
       </div>
-    </form>
+    </Form>
   )
 }

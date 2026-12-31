@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { answerOf, reasonOf, Refused, wordsFor } from "./answers"
-import { NoAnswer, send } from "./send"
+import { answerOf, failureOf, reasonOf, Refused, wordsFor } from "./answers"
+import { NoAnswer, send, StoreFault } from "./send"
 
 // What a form's press comes to. forms.e2e.spec.ts presses the forms in a browser with the line cut; here
 // are a line that goes quiet, an answer cut off halfway, and an answer that isn't the store's.
@@ -90,4 +90,11 @@ describe("the answer of a server action", () => {
     await expect(moved).rejects.toThrow("NEXT_REDIRECT")
     await expect(moved).rejects.not.toBeInstanceOf(NoAnswer)
   })
+})
+
+// The reason of a refusal takes the focus, and anything else is read out where it stands (Message).
+it("a form tells a refusal from a press that nobody refused", () => {
+  const isRefusal = (error: unknown) => failureOf(error, "The store refused").isRefusal
+  expect([new Refused(), new Error()].map(isRefusal)).toEqual([true, true])
+  expect([new NoAnswer(), new StoreFault()].map(isRefusal)).toEqual([false, false])
 })

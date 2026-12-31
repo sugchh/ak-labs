@@ -1,7 +1,7 @@
 import type { Route } from "@playwright/test"
 
 import { expect, type Page, test, WAYS_BACK } from "../fixtures"
-import { waitForStillPage } from "./checks"
+import { openMenu, waitForStillPage } from "./checks"
 
 // A press that finds the line cut (docs/spec/01-store-frame.md, "When the line drops or the store fails"):
 // before the press, when the browser knows that it is offline, and after the store has acted, when only
@@ -103,9 +103,7 @@ for (const [way, prepare] of Object.entries(WAYS_BACK)) {
     test.skip(!isMobile, "a laptop's links are in the header")
     await prepare(page)
     await page.goto("/about")
-    await menuButton(page).click()
-    const menu = page.getByRole("dialog", { name: "Menu" })
-    await expect(menu).toBeVisible()
+    const menu = await openMenu(page)
     await page.context().setOffline(true)
     await menu.getByRole("link", { name: "All pieces" }).click()
     // By its role, as a screen reader finds it: an open menu hides the rest of the page from one.

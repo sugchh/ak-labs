@@ -1,6 +1,7 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
+import { FormAnswer } from "@/components/forms/FormAnswer"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
@@ -29,10 +30,11 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
   const [success, setSuccess] = useState(false)
 
   const {
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
   } = useForm<FormData>({
+    shouldFocusError: false,
     defaultValues: {
       email: initialEmail || user?.email,
     },
@@ -55,7 +57,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
 
   if (success) {
     return (
-      <Fragment>
+      <FormAnswer>
         <h1 className="text-xl mb-4">Check your email</h1>
         <div className="prose dark:prose-invert">
           <p>
@@ -63,7 +65,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
           </p>
           {isUnanswered && <p>If two emails come, the link in either opens your order.</p>}
         </div>
-      </Fragment>
+      </FormAnswer>
     )
   }
 
@@ -73,8 +75,12 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
       <div className="prose dark:prose-invert mb-8">
         <p>{`Please enter your email and order ID below. We'll send you a link to view your order.`}</p>
       </div>
-      <form className="max-w-lg flex flex-col gap-8" onSubmit={handleSubmit(onSubmit)}>
-        <FormItem>
+      <Form
+        className="max-w-lg flex flex-col gap-8"
+        presses={submitCount}
+        onSubmit={handleSubmit(onSubmit)}
+      >
+        <FormItem error={errors.email?.message}>
           <Label htmlFor="email" className="mb-2">
             Email address
           </Label>
@@ -83,9 +89,8 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
             {...register("email", { required: "Email is required." })}
             type="email"
           />
-          {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
-        <FormItem>
+        <FormItem error={errors.orderID?.message}>
           <Label htmlFor="orderID" className="mb-2">
             Order ID
           </Label>
@@ -96,7 +101,6 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
             })}
             type="text"
           />
-          {errors.orderID && <FormError message={errors.orderID.message} />}
         </FormItem>
         <Message className="my-0" error={failure} />
         <SubmitButton
@@ -106,7 +110,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
         >
           Find order
         </SubmitButton>
-      </form>
+      </Form>
     </Fragment>
   )
 }

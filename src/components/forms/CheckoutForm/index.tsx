@@ -4,7 +4,7 @@ import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { paymentAnswer } from "@/components/checkout/paymentAnswer"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { wordsFor } from "@/lib/answers"
+import { failureOf, refusedWith, type Failure } from "@/lib/answers"
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useRouter } from "next/navigation"
 import React, { useCallback, useRef } from "react"
@@ -25,7 +25,7 @@ export const CheckoutForm: React.FC<Props> = ({
 }) => {
   const stripe = useStripe()
   const elements = useElements()
-  const [error, setError] = React.useState<null | string>(null)
+  const [error, setError] = React.useState<Failure | null>(null)
   const [isLoading, setIsLoading] = React.useState(false)
   const router = useRouter()
   const { clearCart } = useCart()
@@ -68,14 +68,14 @@ export const CheckoutForm: React.FC<Props> = ({
           })
 
           if (stripeError?.message) {
-            setError(stripeError.message)
+            setError(refusedWith(stripeError.message))
             setIsLoading(false)
           }
           if (paymentIntent?.status !== "succeeded") return
           paid.current = paymentIntent.id
         } catch (err) {
           const msg = err instanceof Error ? err.message : "Something went wrong."
-          setError(`Error while submitting payment: ${msg}`)
+          setError(refusedWith(`Error while submitting payment: ${msg}`))
           setIsLoading(false)
           setProcessingPayment(false)
           return
@@ -121,7 +121,7 @@ export const CheckoutForm: React.FC<Props> = ({
       } catch (err) {
         console.log({ err })
         const msg = err instanceof Error ? err.message : "Something went wrong."
-        setError(wordsFor(err, `Error while confirming order: ${msg}`))
+        setError(failureOf(err, `Error while confirming order: ${msg}`))
         setIsLoading(false)
       }
     },
@@ -145,7 +145,7 @@ export const CheckoutForm: React.FC<Props> = ({
 
   return (
     <form onSubmit={handleSubmit}>
-      {error && <Message error={error} />}
+      <Message error={error} />
       <PaymentElement />
       <div className="mt-8 flex gap-4">
         <SubmitButton className={buttonVariants()} busy={isLoading} off={!stripe} waiting="Paying">

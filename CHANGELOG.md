@@ -43,6 +43,8 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Fixed
 
+- A double press on the phone menu's button opens the menu. The second press landed in it, and took the shopper to another page or closed it again. A press on the page works as soon as the menu starts to close.
+- When a form is refused, its reason takes the keyboard's place, so a screen reader reads it, after a second refusal in the same words too. A refused field and its whole message are on the screen together. So do the words that a link is on its way, after Forgot password and Find my order.
 - The form for a new page opens in the admin panel. It stayed empty.
 - A link leaves the store's pages when you unpublish its page while a newer draft of it stands. It stayed for up to a day.
 - After a link, the keyboard goes on from the top of the new page, and a screen reader hears its heading. The focus stayed on the pressed link or was lost, and the shop's page had no heading. It is called "All pieces" now, as the menu calls it.
