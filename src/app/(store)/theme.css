@@ -13,11 +13,13 @@
 /* The colours are static: each is written on :root whether a class uses it or not, because
    Razorpay's window reads --color-primary from the page. */
 @theme static {
-  /* The grounds, the hairline and the edge of a control. Tailwind's own colours go. */
+  /* The grounds, the two hairlines and the edge of a control. Tailwind's own colours go. */
   --color-*: initial;
   --color-cotton: #fffbf4;
+  --color-cloth: #f9f2e5;
   --color-khadi: #f4e9d6;
   --color-jute: #e4d5bc;
+  --color-rule: #ede0ca;
   --color-sutli: #8c7f70;
   /* Words: dust for secondary ones, kajal for every other. */
   --color-dust: #6b6157;
@@ -26,6 +28,8 @@
   --color-haldi: #f2b035;
   --color-haldi-press: #e39b1b;
   --color-haldi-soft: #fce7b8;
+  /* What a shopper chose. */
+  --color-wash: #fef5e0;
   /* Neem for links and what is fine, rani for errors. */
   --color-neem: #2f5d3a;
   --color-neem-soft: #e3ecdf;
@@ -96,13 +100,42 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
   --default-border-width: 1.5px;
-  /* Flat: the one shadow is the sticker's hard offset, and nothing blurs or tilts in depth. */
+  /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and
+     a field, About's prints and its neem panel, and the sticker's hard offset. Nothing blurs or tilts in
+     depth. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
   --blur-*: initial;
   --perspective-*: initial;
+  --shadow-edge: 0 0 0 1px rgb(34 28 22 / 0.07);
+  --shadow-rest:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 1px 2px -1px rgb(34 28 22 / 0.1),
+    0 2px 6px rgb(34 28 22 / 0.05);
+  --shadow-lift:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 6px 12px -6px rgb(34 28 22 / 0.16),
+    0 18px 32px -12px rgb(34 28 22 / 0.2);
+  --shadow-float:
+    0 0 0 1px rgb(34 28 22 / 0.06), 0 12px 24px -8px rgb(34 28 22 / 0.18),
+    0 32px 64px -16px rgb(34 28 22 / 0.3);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12),
+    0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55);
+  --shadow-button-over:
+    inset 0 1px 0 rgb(255 251 244 / 0.4), inset 0 -1px 0 rgb(34 28 22 / 0.14),
+    0 2px 4px rgb(34 28 22 / 0.18), 0 8px 18px -6px rgb(227 155 27 / 0.7);
+  --shadow-outline: 0 1px 2px rgb(34 28 22 / 0.08);
+  --shadow-field: inset 0 1px 2px rgb(34 28 22 / 0.06);
+  --shadow-print:
+    0 0 0 6px var(--color-cotton), 0 0 0 7px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-print-small:
+    0 0 0 4px var(--color-cotton), 0 0 0 5px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 251 244 / 0.14), 0 1px 2px rgb(34 28 22 / 0.16),
+    0 12px 24px -16px rgb(34 28 22 / 0.4);
   --shadow-sticker: 3px 4px 0 var(--color-kajal);
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -121,15 +154,23 @@
   --aspect-hero: 3 / 4;
   --aspect-landscape: 4 / 3;
 
-  /* Motion: a hover or a press changes a colour over 120 ms. What arrives eases out, and what
-     leaves eases in. */
+  /* Motion: presses, menus, cards and messages answer, what is on the screen and moves to another place
+     travels, and drawers and sheets slide. A change of colour fades, which is what a transition does by
+     default. */
   --ease-*: initial;
-  --ease-out: cubic-bezier(0, 0, 0.58, 1);
-  --ease-in: cubic-bezier(0.42, 0, 1, 1);
-  --default-transition-duration: 120ms;
-  --default-transition-timing-function: var(--ease-out);
-  /* The bag's toast rises 8 px and fades in over 200 ms (DESIGN.md, Toast). */
-  --animate-toast-in: toast-in 200ms var(--ease-out);
+  --ease-answer: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: ease;
+  --default-transition-duration: 150ms;
+  --transition-duration-press: 160ms;
+  --transition-duration-answer: 200ms;
+  --transition-duration-travel: 250ms;
+  --transition-duration-slide-in: 360ms;
+  --transition-duration-slide-out: 240ms;
+  --transition-duration-less-motion: 120ms;
+  /* The bag's toast rises 8 px and fades in (DESIGN.md, Toast). */
+  --animate-toast-in: toast-in var(--transition-duration-answer) var(--ease-answer);
   /* Each of the payment-confirming page's three dots fades to a quarter and back over 1.2 s, at an
      even pace as the spinner turns (DESIGN.md, Confirming now). Opacity only, and a loop, so
      reduced motion keeps it. */
