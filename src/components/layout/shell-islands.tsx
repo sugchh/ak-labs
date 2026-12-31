@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { keepPage } from "@/lib/offline"
+import { ifLost, keepPage, sayOffline } from "@/lib/offline"
 import { followScroll } from "@/lib/scroll-way"
 
 // The header's top row, pinned to the top of the screen under the checkout's hold bar.
@@ -131,6 +131,11 @@ export function SearchForm({
       data-searching={searching || undefined}
       onInput={() => router.prefetch(action)}
       onSubmit={(event) => {
+        // Its word stays, and the browser's own error page never takes the store's place.
+        if (!navigator.onLine) {
+          event.preventDefault()
+          return sayOffline()
+        }
         const main = document.querySelector("main")!
         // An error, or a page of results that doesn't exist, takes the search page's place at its own
         // address. Next.js keeps it there until the path changes, so the form loads the results.
@@ -142,6 +147,10 @@ export function SearchForm({
         // A search empties its field, so a second press of Search while it waits has no word to send.
         if (searching && !term) return
         const query = String(new URLSearchParams({ q: term }))
+        const field = form.elements.namedItem("q") as HTMLInputElement
+        ifLost(() => {
+          if (field.value === field.defaultValue) field.value = term
+        })
         search(() => router.push(`${action}?${query}`))
         form.reset()
         // Where "Skip to content" leads: the results come in here, and a phone's keyboard closes.

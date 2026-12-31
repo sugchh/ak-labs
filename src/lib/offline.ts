@@ -17,6 +17,10 @@ let show = (_words: string) => {}
 /** Says in the frame's own way that a press came to nothing. Each frame shows one line at a time. */
 export const sayOffline = (words = OFFLINE) => show(words)
 
+let undoNext = () => {}
+/** What gives back what a press takes from the page, such as a search its word, if its page change is lost. */
+export const ifLost = (undo: () => void) => void (undoNext = undo)
+
 /** An address without the word that Next.js adds to its own requests, or a part of the page. */
 function plain(address: string) {
   const url = new URL(address, location.href)
@@ -42,8 +46,9 @@ export function keepPage(say: (words: string) => void) {
   let latest = 0
   const rememberPlace = () => void (from = plain(location.href))
 
-  const lose = (turn: number, asked: string, words?: string) => {
+  const lose = (turn: number, asked: string, undo: () => void, words?: string) => {
     if (turn !== latest) return
+    undo()
     sayOffline(words)
     const shown = plain(location.href)
     if (shown === from && asked !== from) {
@@ -66,10 +71,12 @@ export function keepPage(say: (words: string) => void) {
       return fetch(input, init)
     }
     const turn = (latest += 1)
+    const undo = undoNext
+    undoNext = () => {}
     const asked = plain(input instanceof Request ? input.url : String(input))
     const answer = await fetch(input, init).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
-      lose(turn, asked, answer ? NO_ANSWER : undefined)
+      lose(turn, asked, undo, answer ? NO_ANSWER : undefined)
       return never
     }
     // The line can drop halfway through the answer too.
@@ -77,7 +84,7 @@ export function keepPage(say: (words: string) => void) {
     const body = new ReadableStream<Uint8Array>({
       async pull(rest) {
         const part = await reader.read().catch(() => null)
-        if (!part) lose(turn, asked)
+        if (!part) lose(turn, asked, undo)
         else if (part.done) rest.close()
         else rest.enqueue(part.value)
       },
