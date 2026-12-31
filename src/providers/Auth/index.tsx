@@ -52,7 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () =>
       untilAnswered(
         async () => (await send<{ user: User | null }>("users/me", { method: "GET" })).body,
-        (body) => setUser(body?.user ?? null)
+        // A sign-in or a sign-out meanwhile knows better.
+        (body) => setUser((known) => (known === undefined ? (body?.user ?? null) : known))
       ),
     []
   )

@@ -408,6 +408,31 @@ test.describe("after a sign-in by the form, with no page loaded since", () => {
     })
   }
 
+  test("an answer from before it, that nobody is signed in, comes too late to count", async ({
+    page,
+    newShopper,
+  }) => {
+    // The template's own question. The shop plugin asks one of its own, with a query.
+    const { promise: isSignedIn, resolve: answer } = Promise.withResolvers<void>()
+    let isAnswered = false
+    await page.route(/\/api\/users\/me$/, async (route) => {
+      await isSignedIn
+      await route.fulfill({ json: { user: null } })
+      isAnswered = true
+    })
+    await addApron(page)
+    await page.goto("/login")
+    await fill(page, { Email: newShopper.email, Password: newShopper.password })
+    await page.getByRole("button", { name: "Continue" }).click()
+    await expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible()
+    answer()
+    await expect.poll(() => isAnswered).toBe(true)
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL("/account")
+    await expect(page.getByLabel("Email Address")).toHaveValue(newShopper.email)
+    await expect(cart(page)).toHaveText("Cart•1")
+  })
+
   test("signing out takes the account's cart from the page", async ({
     page,
     newShopper,
