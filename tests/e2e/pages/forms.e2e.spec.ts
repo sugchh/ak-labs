@@ -2,6 +2,7 @@ import type { Route } from "@playwright/test"
 
 import { KEYS } from "../../stack/settings.mjs"
 import { expect, type Page, signIn, test } from "../fixtures"
+import { heard, listen } from "./checks"
 
 // A form's press (docs/spec/01-store-frame.md, "When the line drops or the store fails"): how it shows that
 // it is working, and what it keeps and says when no answer comes. The template's forms stand here for the
@@ -22,7 +23,11 @@ type Form = {
   asks: [method: string, path: RegExp]
   /** What the shopper reads once the press has worked. */
   done: (page: Page) => Promise<void>
+  /** Why the store wouldn't, once it has answered REFUSAL. Find my order never says so. */
+  refused?: string
 }
+/** What the store answers when it won't do what a form asks. */
+const REFUSAL = "The store says no."
 const fill = async (page: Page, typed: Record<string, string>) => {
   for (const [label, words] of Object.entries(typed)) {
     await page.getByLabel(label, { exact: true }).fill(words)
@@ -53,6 +58,7 @@ const FORMS: Form[] = [
     button: ["Continue", "Signing in"],
     asks: ["POST", /^\/api\/users\/login$/],
     done: (page) => expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible(),
+    refused: "There was an error with the credentials provided. Try again.",
   },
   {
     name: "Forgot password",
@@ -64,6 +70,7 @@ const FORMS: Form[] = [
     button: ["Forgot Password", "Sending the link"],
     asks: ["POST", /^\/api\/users\/forgot-password$/],
     done: (page) => expect(page.getByRole("heading", { name: "Request submitted" })).toBeVisible(),
+    refused: "There was a problem while attempting to send you a password reset email. Try again.",
   },
   {
     name: "Your details",
@@ -78,6 +85,7 @@ const FORMS: Form[] = [
     button: ["Update Account", "Updating account"],
     asks: ["PATCH", /^\/api\/users\/\d+$/],
     done: (page) => expect(page.getByText("Successfully updated account.")).toBeVisible(),
+    refused: "There was a problem updating your account.",
   },
   {
     name: "a new password",
@@ -95,6 +103,7 @@ const FORMS: Form[] = [
     button: ["Change Password", "Changing password"],
     asks: ["PATCH", /^\/api\/users\/\d+$/],
     done: (page) => expect(page.getByText("Successfully updated account.")).toBeVisible(),
+    refused: "There was a problem updating your account.",
   },
   {
     name: "a new address",
@@ -110,6 +119,7 @@ const FORMS: Form[] = [
       await expect(page.getByRole("dialog")).toBeHidden()
       await expect(page.getByText("12 Lake Road")).toBeVisible()
     },
+    refused: "There was a problem saving the address.",
   },
   {
     name: "Find my order",
@@ -135,6 +145,7 @@ const FORMS: Form[] = [
     button: ["Send", "Sending"],
     asks: ["POST", /^\/api\/form-submissions$/],
     done: (page) => expect(page.getByText("Your message is with us.")).toBeVisible(),
+    refused: REFUSAL,
   },
 ]
 const CREATE_ACCOUNT: Form = {
@@ -151,6 +162,7 @@ const CREATE_ACCOUNT: Form = {
   button: ["Create Account", "Creating account"],
   asks: ["POST", /^\/api\/users$/],
   done: (page) => expect(page.getByText("Account created successfully")).toBeVisible(),
+  refused: REFUSAL,
 }
 
 /** Answers what the form asks of the store, and nothing else. It counts how often the form asked. */
@@ -241,6 +253,192 @@ for (const form of [...FORMS, CREATE_ACCOUNT]) {
         await expect(page.getByText(NO_ANSWER)).toBeHidden()
       })
     }
+
+    // FRM-69
+    test("reads out once that no answer came, and leaves the focus alone", async ({
+      page,
+      newShopper,
+      admin,
+    }) => {
+      await listen(page)
+      await form.open(page, newShopper, admin)
+      await answerForm(page, form, (route) => route.abort("connectionreset"))
+      const button = page.getByRole("button", { name: label, exact: true })
+      const times = async () =>
+        (await heard(page)).filter((words) => words.includes(NO_ANSWER)).length
+      await button.press("Enter")
+      await expect(page.getByText(NO_ANSWER)).toBeVisible()
+      await expect.poll(times).toBe(1)
+      await expect(button).toBeFocused()
+    })
+
+    const { refused } = form
+    if (!refused) return
+    // FRM-68
+    test("gives the focus to the reason of a refusal, and once more when it is refused again", async ({
+      page,
+      newShopper,
+      admin,
+    }) => {
+      await listen(page)
+      await form.open(page, newShopper, admin)
+      let isTime = Promise.resolve()
+      await answerForm(page, form, async (route) => {
+        await isTime
+        await route.fulfill({ status: 400, json: { errors: [{ message: REFUSAL }] } })
+      })
+      const button = page.locator("button[type=submit]")
+      const reason = page.getByText(refused, { exact: true })
+      await button.click()
+      await expect(reason).toBeFocused()
+      await expect(reason).toBeInViewport({ ratio: 1 })
+
+      // Again in the same words, which come once the store has answered the second press too.
+      const { promise, resolve: answer } = Promise.withResolvers<void>()
+      isTime = promise
+      await button.press("Enter")
+      await expect(button).toBeFocused()
+      await expect(reason).toBeHidden()
+      answer()
+      await expect(reason).toBeFocused()
+      // The focus has it read out, so nothing else may.
+      expect(await heard(page)).not.toContain(refused)
+    })
+  })
+}
+
+// FRM-68. What a form refuses by itself, before it asks the store. Each opens with one field that it won't take.
+const REFUSED_FIELDS: {
+  form: string
+  open: (page: Page, shopper: Shopper) => Promise<void>
+  button: string
+  field: string
+  words: string
+}[] = [
+  {
+    form: "Sign in",
+    open: async (page) => {
+      await page.goto("/login")
+    },
+    button: "Continue",
+    field: "Email",
+    words: "Email is required.",
+  },
+  {
+    form: "Create account",
+    open: async (page) => {
+      await page.goto("/create-account")
+      const typed = { "Email Address": "asha@example.com", "New password": "not-for-production" }
+      await fill(page, { ...typed, "Confirm Password": "another" })
+    },
+    button: "Create Account",
+    field: "Confirm Password",
+    words: "The passwords do not match",
+  },
+  {
+    form: "Forgot password",
+    open: async (page) => {
+      await page.goto("/forgot-password")
+    },
+    button: "Forgot Password",
+    field: "Email address",
+    words: "Please provide your email.",
+  },
+  {
+    form: "Your details",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account")
+      await expect(page.getByLabel("Email Address")).toHaveValue(shopper.email)
+      await fill(page, { Name: "Asha", "Email Address": "" })
+    },
+    button: "Update Account",
+    field: "Email Address",
+    words: "Please provide an email.",
+  },
+  {
+    form: "a new address",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account/addresses")
+      await fillAddress(page)
+      await fill(page, { "City*": "" })
+    },
+    button: "Submit",
+    field: "City*",
+    words: "City is required.",
+  },
+  {
+    form: "a new address's country",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account/addresses")
+      await page.getByRole("button", { name: "Add a new address" }).click()
+      await fill(page, ADDRESS)
+    },
+    button: "Submit",
+    field: "Country*",
+    words: "Country is required.",
+  },
+  {
+    form: "Find my order",
+    open: async (page) => {
+      await page.goto("/find-order")
+      await fill(page, { "Email address": "asha@example.com" })
+    },
+    button: "Find order",
+    field: "Order ID",
+    words: "Order ID is required.",
+  },
+]
+for (const { form, open, button, field, words } of REFUSED_FIELDS) {
+  test(`a field that ${form} refuses has the focus and its words, both on the screen, after each press`, async ({
+    page,
+    newShopper,
+  }) => {
+    // So low that no form stands on the screen whole, as over a phone's keyboard.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 330 })
+    await open(page, newShopper)
+    const refused = page.getByLabel(field, { exact: true })
+    const expectRead = async () => {
+      await expect(refused).toBeFocused()
+      await expect(refused).toHaveAttribute("aria-invalid", "true")
+      await expect(refused).toHaveAccessibleDescription(words)
+      await expect(refused).toBeInViewport({ ratio: 1 })
+      await expect(page.getByText(words)).toBeInViewport({ ratio: 1 })
+    }
+    await expect(refused).not.toHaveAttribute("aria-invalid", "true")
+    await page.getByRole("button", { name: button, exact: true }).click()
+    await expectRead()
+
+    // By the keyboard, from the field itself at the screen's lower edge. It takes the focus once more.
+    await refused.evaluate((element) => {
+      element.scrollIntoView({ block: "end", behavior: "instant" })
+      element.addEventListener("focus", () => element.setAttribute("data-read-again", ""))
+      element.closest("form")!.requestSubmit()
+    })
+    await expect(refused).toHaveAttribute("data-read-again")
+    await expectRead()
+  })
+}
+
+// FRM-68. The pressed button goes with its form, so the words that take the form's place take the focus too.
+for (const [name, words] of [
+  ["Forgot password", "Check your email for a link"],
+  ["Find my order", "we've sent you an email with a link"],
+  ["a form on a written page", "Your message is with us."],
+] as const) {
+  test(`${name}: the words that it has gone take the focus`, async ({
+    page,
+    newShopper,
+    admin,
+  }) => {
+    const form = FORMS.find((each) => each.name === name)!
+    await form.open(page, newShopper, admin)
+    await page.getByRole("button", { name: form.button[0], exact: true }).click()
+    const answer = page.locator(":focus")
+    await expect(answer).toContainText(words)
+    await expect(answer).toBeInViewport({ ratio: 1 })
   })
 }
 
@@ -364,7 +562,7 @@ test.describe("a form sent again after its answer was lost", () => {
     await expectLost(page)
     await page.unrouteAll()
     await press(page, "Create Account")
-    await expect(page.getByRole("alert").getByText("already registered")).toBeVisible()
+    await expect(page.getByText("already registered")).toBeFocused()
     await expect(page).toHaveURL("/create-account")
   })
 })
@@ -495,9 +693,7 @@ test("a wrong password is refused in words of its own", async ({ page, newShoppe
   await page.goto("/login")
   await fill(page, { Email: newShopper.email, Password: "wrong-one" })
   await page.getByRole("button", { name: "Continue" }).click()
-  await expect(
-    page.getByRole("alert").getByText(/credentials provided\. Try again\./)
-  ).toBeVisible()
+  await expect(page.getByText(/credentials provided\. Try again\./)).toBeFocused()
   await expect(page.getByText(NO_ANSWER)).toBeHidden()
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("wrong-one")
 })

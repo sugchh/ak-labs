@@ -21,7 +21,7 @@ import { answerOf, Refused, useFailure } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import { deepMergeSimple } from "payload/shared"
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
 
 type AddressFormValues = {
@@ -72,9 +72,10 @@ export const AddressForm: React.FC<Props> = ({
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     setValue,
   } = useForm<AddressFormValues>({
+    shouldFocusError: false,
     defaultValues: initialData,
   })
 
@@ -107,10 +108,10 @@ export const AddressForm: React.FC<Props> = ({
   )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <Form presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
       <div className="flex flex-col gap-4 mb-8">
         <div className="flex flex-col md:flex-row gap-4">
-          <FormItem className="shrink">
+          <FormItem className="shrink" error={errors.title?.message}>
             <Label htmlFor="title">Title</Label>
 
             <Select
@@ -131,84 +132,74 @@ export const AddressForm: React.FC<Props> = ({
                 ))}
               </SelectContent>
             </Select>
-            {errors.title && <FormError message={errors.title.message} />}
           </FormItem>
 
-          <FormItem>
+          <FormItem error={errors.firstName?.message}>
             <Label htmlFor="firstName">First name*</Label>
             <Input
               id="firstName"
               autoComplete="given-name"
               {...register("firstName", { required: "First name is required." })}
             />
-            {errors.firstName && <FormError message={errors.firstName.message} />}
           </FormItem>
 
-          <FormItem>
+          <FormItem error={errors.lastName?.message}>
             <Label htmlFor="lastName">Last name*</Label>
             <Input
               autoComplete="family-name"
               id="lastName"
               {...register("lastName", { required: "Last name is required." })}
             />
-            {errors.lastName && <FormError message={errors.lastName.message} />}
           </FormItem>
         </div>
 
-        <FormItem>
+        <FormItem error={errors.phone?.message}>
           <Label htmlFor="phone">Phone</Label>
           <Input type="tel" id="phone" autoComplete="mobile tel" {...register("phone")} />
-          {errors.phone && <FormError message={errors.phone.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.company?.message}>
           <Label htmlFor="company">Company</Label>
           <Input id="company" autoComplete="organization" {...register("company")} />
-          {errors.company && <FormError message={errors.company.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.addressLine1?.message}>
           <Label htmlFor="addressLine1">Address line 1*</Label>
           <Input
             id="addressLine1"
             autoComplete="address-line1"
             {...register("addressLine1", { required: "Address line 1 is required." })}
           />
-          {errors.addressLine1 && <FormError message={errors.addressLine1.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.addressLine2?.message}>
           <Label htmlFor="addressLine2">Address line 2</Label>
           <Input id="addressLine2" autoComplete="address-line2" {...register("addressLine2")} />
-          {errors.addressLine2 && <FormError message={errors.addressLine2.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.city?.message}>
           <Label htmlFor="city">City*</Label>
           <Input
             id="city"
             autoComplete="address-level2"
             {...register("city", { required: "City is required." })}
           />
-          {errors.city && <FormError message={errors.city.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.state?.message}>
           <Label htmlFor="state">State</Label>
           <Input id="state" autoComplete="address-level1" {...register("state")} />
-          {errors.state && <FormError message={errors.state.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.postalCode?.message}>
           <Label htmlFor="postalCode">Zip Code*</Label>
           <Input
             id="postalCode"
             {...register("postalCode", { required: "Postal code is required." })}
           />
-          {errors.postalCode && <FormError message={errors.postalCode.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.country?.message}>
           <Label htmlFor="country">Country*</Label>
 
           <Select
@@ -218,10 +209,10 @@ export const AddressForm: React.FC<Props> = ({
             onValueChange={(value) => {
               setValue("country", value, { shouldValidate: true })
             }}
-            required
             defaultValue={initialData?.country || ""}
           >
-            <SelectTrigger id="country" className="w-full">
+            {/* Not `required` on the Select: the browser would refuse the form itself, with no words of ours. */}
+            <SelectTrigger id="country" className="w-full" aria-required>
               <SelectValue placeholder="Country" />
             </SelectTrigger>
             <SelectContent>
@@ -242,7 +233,6 @@ export const AddressForm: React.FC<Props> = ({
               })}
             </SelectContent>
           </Select>
-          {errors.country && <FormError message={errors.country.message} />}
         </FormItem>
       </div>
 
@@ -250,6 +240,6 @@ export const AddressForm: React.FC<Props> = ({
       <SubmitButton className={buttonVariants()} busy={isSubmitting} waiting="Saving">
         Submit
       </SubmitButton>
-    </form>
+    </Form>
   )
 }

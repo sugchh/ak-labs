@@ -1,5 +1,7 @@
+import type { Locator } from "@playwright/test"
+
 import { expect, signIn, test, WAYS_BACK, type Page } from "../fixtures"
-import { openMenu, waitForStillPage } from "./checks"
+import { enlargeText, heard, listen, openMenu, waitForStillPage } from "./checks"
 import { PAGES } from "./pages"
 
 // Moving between pages (docs/spec/01-store-frame.md, FRM-5 to 9): where the focus goes, what a screen
@@ -10,33 +12,6 @@ import { PAGES } from "./pages"
 test.describe.configure({ timeout: 90_000 })
 
 const main = (page: Page) => page.getByRole("main")
-
-/**
- * Notes what a screen reader says by itself from now on: each change of a live region that is on the page,
- * one of Next.js's own in a shadow root included.
- */
-async function listen(page: Page) {
-  await page.addInitScript(() => {
-    const heard: string[] = []
-    Object.assign(window, { heard })
-    const LIVE = "[aria-live]:not([aria-live=off]), [role=alert], [role=status]"
-    const follow = (root: Node) => {
-      const observer = new MutationObserver((changes) => {
-        for (const { target, addedNodes } of changes) {
-          for (const node of addedNodes)
-            if (node instanceof Element && node.shadowRoot) follow(node.shadowRoot)
-          const element = target instanceof Element ? target : target.parentElement
-          const region = element?.closest(LIVE)
-          const words = region?.checkVisibility() && region.textContent?.trim()
-          if (words && heard.at(-1) !== words) heard.push(words)
-        }
-      })
-      observer.observe(root, { subtree: true, childList: true, characterData: true })
-    }
-    follow(document)
-  })
-}
-const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
 
 /** Presses a link by the keyboard. */
 async function follow(page: Page, link: ReturnType<Page["getByRole"]>) {
@@ -423,45 +398,308 @@ test.describe("Back, by a history step", () => {
   })
 })
 
-// FRM-35
-test.describe("a finger", () => {
-  /**
-   * Moves a finger over the open menu from one point to another, and says where the menu is before it lifts.
-   * A drag rests there first, so that only its way counts. A flick is over in a tenth of a second.
-   */
-  async function move(
-    page: Page,
-    how: "drag" | "flick",
-    from: [number, number],
-    to: [number, number]
-  ) {
-    const screen = await page.context().newCDPSession(page)
-    const start = Date.now()
-    const FRAME = 16
-    const touch = (
-      type: "touchStart" | "touchMove" | "touchEnd",
-      x: number,
-      y: number,
-      ms: number
-    ) =>
-      screen.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: type === "touchEnd" ? [] : [{ x, y }],
-        // The finger's own time, whatever the machine's is.
-        timestamp: (start + ms) / 1_000,
-      })
-    await touch("touchStart", ...from, 0)
-    const moves = how === "drag" ? 20 : 5
-    for (let done = 1; done <= moves; done += 1) {
-      const at = (axis: 0 | 1) => from[axis] + ((to[axis] - from[axis]) * done) / moves
-      await touch("touchMove", at(0), at(1), done * FRAME)
-      await page.waitForTimeout(FRAME)
+/**
+ * Moves a finger over the open menu from one point to another, and says where the menu is before it lifts.
+ * A drag rests there first, so that only its way counts. A flick is over in a tenth of a second.
+ */
+async function move(
+  page: Page,
+  how: "drag" | "flick",
+  from: [number, number],
+  to: [number, number]
+) {
+  const screen = await page.context().newCDPSession(page)
+  const start = Date.now()
+  const FRAME = 16
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number, ms: number) =>
+    screen.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      // The finger's own time, whatever the machine's is.
+      timestamp: (start + ms) / 1_000,
+    })
+  await touch("touchStart", ...from, 0)
+  const moves = how === "drag" ? 20 : 5
+  for (let done = 1; done <= moves; done += 1) {
+    const at = (axis: 0 | 1) => from[axis] + ((to[axis] - from[axis]) * done) / moves
+    await touch("touchMove", at(0), at(1), done * FRAME)
+    await page.waitForTimeout(FRAME)
+  }
+  const held = await page.getByRole("dialog", { name: "Menu" }).boundingBox()
+  await touch("touchEnd", ...to, moves * FRAME + (how === "drag" ? 500 : FRAME))
+  return held!
+}
+
+// FRM-66. Many people press everything twice, some 0.2 s apart, and the second press lands on whatever has just
+// come under the finger. The page's clock stands still in these, so that no slow machine spreads the two.
+for (const way of ["a history step", "a CloseWatcher"] as const) {
+  test.describe(`right after something opens, where Back is ${way}`, () => {
+    const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
+    const close = (page: Page) => menu(page).getByRole("button", { name: "Close menu" })
+    type Place = readonly [x: number, y: number]
+    const middleOf = async (each: Locator): Promise<Place> => {
+      const { x, y, width, height } = (await each.boundingBox())!
+      return [x + width / 2, y + height / 2]
     }
-    const held = await page.getByRole("dialog", { name: "Menu" }).boundingBox()
-    await touch("touchEnd", ...to, moves * FRAME + (how === "drag" ? 500 : FRAME))
-    return held!
+    /** Beside the menu, on the scrim. */
+    const beside = async (page: Page): Promise<Place> => {
+      const { x, width } = (await menu(page).boundingBox())!
+      return [x + width + 20, 500]
+    }
+    /** Presses a place by a finger on a phone, and by a mouse elsewhere. */
+    const press = (page: Page, isMobile: boolean, [x, y]: Place) =>
+      isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
+    /** Lets the page's clock run on, and then what moves come to its end, which goes by the browser's own. */
+    async function pass(page: Page, ms: number) {
+      await page.clock.runFor(ms)
+      await waitForStillPage(page)
+    }
+
+    /** Opens the menu 0.2 s ago by a press, and gives where that was. Its code is there from an earlier press. */
+    async function openByPress(page: Page, isMobile: boolean) {
+      if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+      await WAYS_BACK[way](page)
+      await page.clock.install()
+      await page.goto("/find-order")
+      await page.goto("/about")
+      await openMenu(page)
+      await page.keyboard.press("Escape")
+      await expect(menu(page)).toHaveCount(0)
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
+      const place = await middleOf(buttonIn(page, "Open menu"))
+      await press(page, isMobile, place)
+      await pass(page, 200)
+      await expect(menu(page)).toBeVisible()
+      return place
+    }
+    /** Holds that the menu is as it was when it opened. */
+    async function expectUntouched(page: Page) {
+      await expect(menu(page)).toBeVisible()
+      await expect(page).toHaveURL("/about")
+      await expect(close(page)).toBeFocused()
+    }
+
+    test("a second press does nothing, wherever in the menu it lands", async ({
+      page,
+      isMobile,
+    }) => {
+      const same = await openByPress(page, isMobile)
+      // There is something in the menu for it to choose.
+      const under = ([x, y]: Place) =>
+        document.elementFromPoint(x, y)?.closest("a, button")?.localName
+      expect(await page.evaluate(under, same)).toMatch(/a|button/)
+      const link = await middleOf(menu(page).getByRole("link", { name: "All pieces" }))
+      for (const place of [same, link]) {
+        await press(page, isMobile, place)
+        await pass(page, 50)
+        await expectUntouched(page)
+      }
+
+      // From then on it counts.
+      await pass(page, 100)
+      await press(page, isMobile, link)
+      await expect(page).toHaveURL("/shop")
+    })
+
+    test("a second press on a link doesn't say that the line is cut either", async ({
+      page,
+      isMobile,
+    }) => {
+      await openByPress(page, isMobile)
+      await page.context().setOffline(true)
+      const link = await middleOf(menu(page).getByRole("link", { name: "All pieces" }))
+      await press(page, isMobile, link)
+      await pass(page, 50)
+      await expectUntouched(page)
+      await expect(page.getByRole("status")).toBeEmpty()
+
+      await pass(page, 200)
+      await press(page, isMobile, link)
+      await expect(page.getByRole("status")).toHaveText("You’re offline. Try again.")
+    })
+
+    test("a press beside the menu does nothing, and after 0.4 s it closes the menu", async ({
+      page,
+      isMobile,
+    }) => {
+      await openByPress(page, isMobile)
+      await press(page, isMobile, await beside(page))
+      await pass(page, 190)
+      await expectUntouched(page)
+
+      await pass(page, 20)
+      await press(page, isMobile, await beside(page))
+      await pass(page, 20)
+      await expect(menu(page)).toHaveCount(0)
+      await expect(buttonIn(page, "Open menu")).toBeFocused()
+      await expect(page).toHaveURL("/about")
+    })
+
+    test("a press that begins too soon does nothing either, however late it ends", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "a finger that rests is a long press, which presses nothing")
+      await openByPress(page, isMobile)
+      await page.mouse.move(
+        ...(await middleOf(menu(page).getByRole("link", { name: "All pieces" })))
+      )
+      await page.mouse.down()
+      await pass(page, 400)
+      await page.mouse.up()
+      await pass(page, 20)
+      await expectUntouched(page)
+    })
+
+    test("a key and Back work at once", async ({ page, isMobile }) => {
+      await openByPress(page, isMobile)
+      await page.keyboard.press("Enter")
+      await pass(page, 20)
+      await expect(menu(page)).toHaveCount(0)
+
+      await page.keyboard.press("Enter")
+      await pass(page, 20)
+      await expect(menu(page)).toBeVisible()
+      // A laptop's browser has no Back that asks a CloseWatcher. Escape does the same there.
+      if (isMobile || way === "a history step") await BACK[way](page)
+      else await page.keyboard.press("Escape")
+      await pass(page, 20)
+      await expect(menu(page)).toHaveCount(0)
+      await expect(page).toHaveURL("/about")
+
+      await page.keyboard.press("Enter")
+      await pass(page, 20)
+      await menu(page).getByRole("link", { name: "All pieces" }).focus()
+      await page.keyboard.press("Enter")
+      await expect(page).toHaveURL("/shop")
+    })
+
+    test("a finger drags the menu shut at once", async ({ page, isMobile }) => {
+      test.skip(!isMobile, "a laptop has no finger")
+      await openByPress(page, isMobile)
+      await move(page, "drag", [250, 200], [40, 204])
+      await pass(page, 20)
+      await expect(menu(page)).toHaveCount(0)
+      await expect(page).toHaveURL("/about")
+    })
+
+    test("a press reaches the page as soon as the menu starts to close", async ({
+      page,
+      isMobile,
+    }) => {
+      const opener = await openByPress(page, isMobile)
+      // Something on the page that keeps the focus of a press, where the scrim stands and where the menu does.
+      const { width } = (await menu(page).boundingBox())!
+      // By its tag, since an open menu hides the page from a screen reader.
+      await page.locator("main").evaluate((element, left) => {
+        for (const [name, x] of [
+          ["under the menu", 20],
+          ["beside the menu", left + 5],
+        ] as const) {
+          const field = document.createElement("input")
+          field.setAttribute("aria-label", name)
+          Object.assign(field.style, {
+            position: "fixed",
+            left: `${x}px`,
+            top: "300px",
+            width: "44px",
+          })
+          element.append(field)
+        }
+      }, width)
+      // What moves takes a hundred times as long, so the menu is still there after it was closed.
+      const slow = await page.context().newCDPSession(page)
+      await slow.send("Animation.enable")
+      await slow.send("Animation.setPlaybackRate", { playbackRate: 0.01 })
+      const reach = async (name: string) => {
+        await page.keyboard.press("Escape")
+        const field = page.getByLabel(name)
+        await press(page, isMobile, await middleOf(field))
+        await expect(menu(page)).toHaveCount(1)
+        await expect(field).toBeFocused()
+        return field
+      }
+      const field = await reach("beside the menu")
+      // It keeps the focus once the menu has gone.
+      await slow.send("Animation.setPlaybackRate", { playbackRate: 100 })
+      await pass(page, 100)
+      await expect(menu(page)).toHaveCount(0)
+      await expect(field).toBeFocused()
+
+      await press(page, isMobile, opener)
+      await pass(page, 500)
+      await slow.send("Animation.setPlaybackRate", { playbackRate: 0.01 })
+      await reach("under the menu")
+      // The menu's own button too, which opens it again.
+      await press(page, isMobile, opener)
+      await slow.send("Animation.setPlaybackRate", { playbackRate: 1 })
+      await pass(page, 100)
+      await expect(menu(page)).toBeVisible()
+      await expect(page.locator('[aria-label="Open menu"]')).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      )
+    })
+  })
+}
+
+// FRM-67. The menu is the only sheet of the store's own yet, and every later one is built from the same part.
+test.describe("on a phone held sideways, with its text at 200%", () => {
+  /** Opens the menu there. */
+  async function openSideways(page: Page) {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.goto("/about")
+    await enlargeText(page, 200)
+    return openMenu(page)
   }
 
+  test("a finger and the keyboard reach the menu's last link", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a laptop has no finger")
+    const menu = await openSideways(page)
+    const last = menu.getByRole("link").last()
+    await expect(last).not.toBeInViewport()
+    await expect(async () => {
+      await move(page, "drag", [200, 360], [204, 200])
+      await expect(last).toBeInViewport({ ratio: 1, timeout: 500 })
+    }).toPass()
+
+    const close = menu.getByRole("button", { name: "Close menu" })
+    await close.focus()
+    await expect(close).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.press("Shift+Tab")
+    await expect(last).toBeFocused()
+    await expect(last).toBeInViewport({ ratio: 1 })
+  })
+
+  test("a sheet whose fixed parts alone are taller than the screen scrolls to its last button", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has no finger")
+    const menu = await openSideways(page)
+    // As the foot of the filters, which stands under the part that scrolls.
+    await menu.evaluate((sheet) => {
+      const foot = document.createElement("div")
+      Object.assign(foot.style, { flex: "none", height: "600px", alignContent: "end" })
+      foot.append(document.createElement("button"))
+      foot.firstElementChild!.append("Show 14 pieces")
+      sheet.append(foot)
+    })
+    const last = menu.getByRole("button", { name: "Show 14 pieces" })
+    await expect(last).not.toBeInViewport()
+    await expect(async () => {
+      await move(page, "drag", [200, 360], [204, 160])
+      await expect(last).toBeInViewport({ ratio: 1, timeout: 500 })
+    }).toPass()
+    // Its own edge is where it was, and the page under it hasn't moved.
+    expect((await menu.boundingBox())!.x).toBe(0)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+})
+
+// FRM-35
+test.describe("a finger", () => {
   test("drags the menu shut, and a short drag lets it come back", async ({ page, isMobile }) => {
     test.skip(!isMobile, "a laptop has no finger")
     await page.goto("/find-order")

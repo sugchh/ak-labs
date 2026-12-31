@@ -7,7 +7,7 @@ import React from "react"
 
 import { Width } from "../Width"
 import { FormItem } from "@/components/forms/FormItem"
-import { FormError } from "@/components/forms/FormError"
+import { wordsAbout } from "../wordsAbout"
 import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
 
 export const Text: React.FC<
@@ -22,7 +22,7 @@ export const Text: React.FC<
 > = ({ name, defaultValue, errors, label, register, required: requiredFromProps, width }) => {
   return (
     <Width width={width}>
-      <FormItem>
+      <FormItem error={wordsAbout(errors[name])}>
         <Label htmlFor={name}>{label}</Label>
         <Input
           defaultValue={defaultValue}
@@ -34,10 +34,6 @@ export const Text: React.FC<
               : undefined,
           })}
         />
-
-        {errors?.[name]?.message && typeof errors?.[name]?.message === "string" && (
-          <FormError message={errors?.[name]?.message} />
-        )}
       </FormItem>
     </Width>
   )

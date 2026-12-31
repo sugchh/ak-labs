@@ -20,17 +20,40 @@ export function wordsFor(error: unknown, refused: string): string {
   return refused
 }
 
+/** What a form says of a press that came to nothing. Each press has one of its own, in the same words too. */
+export type Failure = {
+  words: string
+  /** Whether the store answered and wouldn't. A shopper has to read why, so the words take the focus. */
+  isRefusal: boolean
+}
+/** What a form says when the store answered and wouldn't. */
+export const refusedWith = (words: string): Failure => ({ words, isRefusal: true })
+/** Why a press came to nothing: `refused` when the store answered and wouldn't. */
+export const failureOf = (error: unknown, refused: string): Failure => ({
+  words: wordsFor(error, refused),
+  isRefusal: !(
+    error instanceof NoAnswer ||
+    error instanceof StoreFault ||
+    error instanceof OldPage
+  ),
+})
+
 /**
- * What a form keeps of its presses that came to nothing: the words for the last one, and whether any got no
+ * What a form keeps of its presses that came to nothing: why the last one did, and whether any got no
  * answer, since that one may have done its work all the same.
  */
 export function useFailure() {
-  const [failure, say] = useState<string | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
   const [isUnanswered, setIsUnanswered] = useState(false)
+  /** Says why the store wouldn't, or takes away what was said of the press before. */
+  const say = useCallback(
+    (words: string | null) => setFailure(words === null ? null : refusedWith(words)),
+    []
+  )
   /** Says why a press came to nothing: `refused` when the store answered and wouldn't. */
   const fail = useCallback((error: unknown, refused: string) => {
     setIsUnanswered((before) => before || error instanceof NoAnswer)
-    say(wordsFor(error, refused))
+    setFailure(failureOf(error, refused))
   }, [])
   return { failure, say, fail, isUnanswered }
 }

@@ -7,6 +7,7 @@ import { createContext, use, useRef, type RefObject } from "react"
 
 import { useCloseOnBack } from "@/lib/close-on-back"
 import { isFocusOnPage } from "@/lib/page-focus"
+import { useIgnoreSecondPress } from "@/lib/second-press"
 import { cn } from "@/lib/utils"
 
 // shadcn's Sheet as `npx shadcn add sheet` writes it, rewired by DESIGN.md's "Sheets and drawers":
@@ -20,8 +21,13 @@ import { cn } from "@/lib/utils"
 // - A finger drags it shut towards its edge, from anywhere on it: past half its size, or with a flick.
 //   Let go before that, it comes back. What it holds scrolls first. A mouse drags nothing.
 // - Back closes it before the page is left (lib/close-on-back.ts).
+// - For 0.4 s after it opens a press does nothing, so a double press on what opens it chooses nothing in it
+//   (lib/second-press.ts). As soon as it starts to close, a press reaches the page, and what was pressed there
+//   keeps the focus.
 // - It slides in from its edge over 360 ms and leaves over 240 ms, on DESIGN.md's slide. The scrim fades.
 //   With reduced motion it fades in place.
+// - One that is taller than the screen scrolls, so that its last button can always be reached. What stays in
+//   place, such as the menu's top row, is the part's own to keep, over a middle that scrolls.
 // - The page reaches under a phone's camera and its home indicator, so a sheet at the screen's edge keeps
 //   what it holds clear of them. What stands last in a bottom sheet and in the menu does so itself, since
 //   its ground reaches the foot.
@@ -39,6 +45,7 @@ function Sheet({
 }: Omit<SheetPrimitive.Root.Props, "swipeDirection" | "actionsRef"> & { side?: Side }) {
   const actions = useRef<SheetPrimitive.Root.Actions>(null)
   useCloseOnBack(open, () => actions.current?.close(), { hasWatcher: true })
+  useIgnoreSecondPress(open)
   return (
     <SideContext value={side}>
       <SheetPrimitive.Root
@@ -61,7 +68,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-answer ease-answer data-ending-style:opacity-0 data-starting-style:opacity-0",
+        "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-answer ease-answer data-ending-style:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -88,19 +95,20 @@ function SheetContent({
   finalFocus?: RefObject<HTMLElement | null>
 }) {
   const side = use(SideContext)
+  const popup = useRef<HTMLDivElement>(null)
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetOverlay />
       <SheetPrimitive.Viewport className="contents">
         <SheetPrimitive.Popup
+          ref={popup}
           data-slot="sheet-content"
           data-side={side}
-          // A page that a link led to has the focus by now.
-          finalFocus={() => (isFocusOnPage() ? false : (finalFocus?.current ?? true))}
+          finalFocus={() => (isFocusOnPage(popup.current) ? false : (finalFocus?.current ?? true))}
           className={cn(
             // Where the finger has it is a transform of Base UI's, apart from the slide's translate, so
             // that the slide starts from there.
-            "fixed z-50 flex transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col bg-cotton text-body text-kajal shadow-float forced-colors:border transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+            "fixed z-50 flex overflow-y-auto overscroll-contain transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col bg-cotton text-body text-kajal shadow-float forced-colors:border transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in data-ending-style:pointer-events-none motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
             SIDES[side],
             className
           )}

@@ -1,6 +1,6 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
@@ -32,11 +32,11 @@ export const CreateAccountForm: React.FC = () => {
   const { failure, say, fail, isUnanswered } = useFailure()
 
   const {
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
     watch,
-  } = useForm<FormData>()
+  } = useForm<FormData>({ shouldFocusError: false })
 
   const password = useRef({})
   password.current = watch("password", "")
@@ -65,7 +65,7 @@ export const CreateAccountForm: React.FC = () => {
   )
 
   return (
-    <form className="max-w-lg py-4" onSubmit={handleSubmit(onSubmit)}>
+    <Form className="max-w-lg py-4" presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
       <div className="prose dark:prose-invert mb-6">
         <p>
           {`This is where new customers can signup and create a new account. To manage all users, `}
@@ -76,7 +76,7 @@ export const CreateAccountForm: React.FC = () => {
       <Message error={failure} />
 
       <div className="flex flex-col gap-8 mb-8">
-        <FormItem>
+        <FormItem error={errors.email?.message}>
           <Label htmlFor="email" className="mb-2">
             Email Address
           </Label>
@@ -85,10 +85,9 @@ export const CreateAccountForm: React.FC = () => {
             {...register("email", { required: "Email is required." })}
             type="email"
           />
-          {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.password?.message}>
           <Label htmlFor="password" className="mb-2">
             New password
           </Label>
@@ -97,10 +96,9 @@ export const CreateAccountForm: React.FC = () => {
             {...register("password", { required: "Password is required." })}
             type="password"
           />
-          {errors.password && <FormError message={errors.password.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.passwordConfirm?.message}>
           <Label htmlFor="passwordConfirm" className="mb-2">
             Confirm Password
           </Label>
@@ -112,7 +110,6 @@ export const CreateAccountForm: React.FC = () => {
             })}
             type="password"
           />
-          {errors.passwordConfirm && <FormError message={errors.passwordConfirm.message} />}
         </FormItem>
       </div>
       <SubmitButton
@@ -129,6 +126,6 @@ export const CreateAccountForm: React.FC = () => {
           <Link href={`/login${allParams}`}>Login</Link>
         </p>
       </div>
-    </form>
+    </Form>
   )
 }

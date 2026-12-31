@@ -1,6 +1,7 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
+import { FormAnswer } from "@/components/forms/FormAnswer"
 import { FormItem } from "@/components/forms/FormItem"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
@@ -23,10 +24,10 @@ export const ForgotPasswordForm: React.FC = () => {
   const [success, setSuccess] = useState(false)
 
   const {
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-  } = useForm<FormData>()
+  } = useForm<FormData>({ shouldFocusError: false })
 
   const onSubmit = useCallback(
     async (data: FormData) => {
@@ -55,10 +56,10 @@ export const ForgotPasswordForm: React.FC = () => {
               <Link href="/admin/collections/users">login to the admin dashboard</Link>.
             </p>
           </div>
-          <form className="max-w-lg" onSubmit={handleSubmit(onSubmit)}>
+          <Form className="max-w-lg" presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
             <Message className="mb-8" error={failure} />
 
-            <FormItem className="mb-8">
+            <FormItem className="mb-8" error={errors.email?.message}>
               <Label htmlFor="email" className="mb-2">
                 Email address
               </Label>
@@ -67,7 +68,6 @@ export const ForgotPasswordForm: React.FC = () => {
                 {...register("email", { required: "Please provide your email." })}
                 type="email"
               />
-              {errors.email && <FormError message={errors.email.message} />}
             </FormItem>
 
             <SubmitButton
@@ -77,17 +77,17 @@ export const ForgotPasswordForm: React.FC = () => {
             >
               Forgot Password
             </SubmitButton>
-          </form>
+          </Form>
         </React.Fragment>
       )}
       {success && (
-        <React.Fragment>
+        <FormAnswer>
           <h1 className="text-xl mb-4">Request submitted</h1>
           <div className="prose dark:prose-invert">
             <p>Check your email for a link that will allow you to securely reset your password.</p>
             {isUnanswered && <p>If two emails come, use the link in the newer one.</p>}
           </div>
-        </React.Fragment>
+        </FormAnswer>
       )}
     </Fragment>
   )

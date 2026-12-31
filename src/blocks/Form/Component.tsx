@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import React, { useCallback, useState } from "react"
 import { useForm, FormProvider } from "react-hook-form"
 import { RichText } from "@/components/RichText"
+import { Form } from "@/components/forms/Form"
+import { FormAnswer } from "@/components/forms/FormAnswer"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
@@ -47,11 +49,12 @@ export const FormBlock: React.FC<
   } = props
 
   const formMethods = useForm({
+    shouldFocusError: false,
     defaultValues: buildInitialFormState(formFromProps.fields),
   })
   const {
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
   } = formMethods
@@ -87,10 +90,12 @@ export const FormBlock: React.FC<
       <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
         <FormProvider {...formMethods}>
           {hasSubmitted && confirmationType === "message" && (
-            <RichText data={confirmationMessage} />
+            <FormAnswer>
+              <RichText data={confirmationMessage} />
+            </FormAnswer>
           )}
           {!hasSubmitted && (
-            <form id={formID} onSubmit={handleSubmit(onSubmit)}>
+            <Form id={formID} presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
               <div className="mb-4 last:mb-0">
                 {formFromProps &&
                   formFromProps.fields &&
@@ -125,7 +130,7 @@ export const FormBlock: React.FC<
               >
                 {submitButtonLabel}
               </SubmitButton>
-            </form>
+            </Form>
           )}
         </FormProvider>
       </div>

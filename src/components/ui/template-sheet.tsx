@@ -63,7 +63,9 @@ function SheetContent({
           className
         )}
         // A page that a link led to has the focus by now, so the button that opened this doesn't take it.
-        onCloseAutoFocus={(event) => isFocusOnPage() && event.preventDefault()}
+        onCloseAutoFocus={(event) =>
+          isFocusOnPage(event.currentTarget as Element) && event.preventDefault()
+        }
         {...props}
       >
         {children}

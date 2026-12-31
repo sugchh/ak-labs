@@ -8,7 +8,7 @@ import React from "react"
 import { Width } from "../Width"
 import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
 import { FormItem } from "@/components/forms/FormItem"
-import { FormError } from "@/components/forms/FormError"
+import { wordsAbout } from "../wordsAbout"
 
 export const Textarea: React.FC<
   TextField & {
@@ -32,7 +32,7 @@ export const Textarea: React.FC<
 }) => {
   return (
     <Width width={width}>
-      <FormItem>
+      <FormItem error={wordsAbout(errors[name])}>
         <Label htmlFor={name}>{label}</Label>
 
         <TextAreaComponent
@@ -45,10 +45,6 @@ export const Textarea: React.FC<
               : undefined,
           })}
         />
-
-        {errors?.[name]?.message && typeof errors?.[name]?.message === "string" && (
-          <FormError message={errors?.[name]?.message} />
-        )}
       </FormItem>
     </Width>
   )

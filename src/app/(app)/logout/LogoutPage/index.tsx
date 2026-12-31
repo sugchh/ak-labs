@@ -3,13 +3,13 @@
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { Refused, wordsFor } from "@/lib/answers"
+import { failureOf, Refused, type Failure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import React, { useEffect, useEffectEvent, useState } from "react"
 
 /** What became of signing out: that nobody is signed in now, or why the press came to nothing. */
-type Outcome = { done: string } | { failed: string }
+type Outcome = { done: string } | { failed: Failure }
 
 export const LogoutPage: React.FC = () => {
   const { logout } = useAuth()
@@ -23,7 +23,7 @@ export const LogoutPage: React.FC = () => {
       (error): Outcome =>
         error instanceof Refused
           ? { done: "You are already logged out." }
-          : { failed: wordsFor(error, "") }
+          : { failed: failureOf(error, "") }
     )
     setOutcome(became)
     setIsTrying(false)
@@ -45,7 +45,7 @@ export const LogoutPage: React.FC = () => {
         }}
       >
         <h1 className="text-xl mb-4">Sign out</h1>
-        <Message error={!isTrying && outcome.failed} />
+        <Message error={isTrying ? null : outcome.failed} />
         <SubmitButton className={buttonVariants()} busy={isTrying} waiting="Signing out">
           Sign out
         </SubmitButton>
