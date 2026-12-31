@@ -33,7 +33,7 @@ describe("a route's error page", () => {
   it("says what happened in plain words and that it was nothing the shopper did", () => {
     expect(drawn()).toMatch(/<h1[^>]*>Something went wrong on our side<\/h1>/)
     expect(text(drawn())).toContain(
-      "This page didn't load, and it's nothing you did. Try again in a moment."
+      "This page didn’t load, and it’s nothing you did. Try again in a moment."
     )
   })
 

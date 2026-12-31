@@ -11,7 +11,7 @@ import { waitForStillPage } from "./checks"
 // for a busy runner (CODING_STANDARDS.md).
 test.describe.configure({ timeout: 90_000 })
 
-const OFFLINE = "You're offline. Try again."
+const OFFLINE = "You’re offline. Try again."
 
 /** The words for a lost press. They stand for some seconds, and the template's frame shows one line for all. */
 const said = (page: Page) => page.getByText(OFFLINE)

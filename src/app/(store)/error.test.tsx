@@ -15,7 +15,7 @@ import StoreError from "./error"
 
 const QUESTION = "Were you paying?"
 const ANSWER =
-  "Check your email before you pay again. If your payment reached us, we'll email you about it."
+  "Check your email before you pay again. If your payment reached us, we’ll email you about it."
 
 // The error page as Next.js draws it: inside Next.js's own error boundary, which clears an error only when
 // the path changes. Two searches share /search, so there the error page itself has to give way.
@@ -74,7 +74,7 @@ describe.each([
   it("says what happened in plain words, with another try and a way home", async () => {
     await goTo("jute")
     expect(document.body.textContent).toContain(
-      "This page didn't load, and it's nothing you did. Try again in a moment."
+      "This page didn’t load, and it’s nothing you did. Try again in a moment."
     )
     expect(document.querySelector("button")!.textContent).toBe("Try again")
     const home = document.querySelector("a")!
