@@ -122,6 +122,7 @@ export function CartModal() {
                                 alt={image?.alt || product?.title || ""}
                                 className="h-full w-full object-cover"
                                 height={94}
+                                quality={90}
                                 src={image.url}
                                 width={94}
                               />

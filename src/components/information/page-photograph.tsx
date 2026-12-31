@@ -20,6 +20,7 @@ export function PagePhotograph({
     width: media.width,
     height: media.height,
     sizes,
+    quality: 75,
     loading: isFirst ? "eager" : "lazy",
     fetchPriority: isFirst ? "high" : undefined,
   })
