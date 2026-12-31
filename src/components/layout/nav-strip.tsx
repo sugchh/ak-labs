@@ -16,14 +16,28 @@ const EDGE =
   "pointer-events-none absolute inset-y-0 flex w-8 items-center justify-center border-jute bg-cotton text-dust lg:hidden"
 
 /**
- * The navigation's strip on a tablet, whose edge shows when more links lie past it. Every page loads this
- * island, so the server draws the arrows of its two edges.
+ * Lucide's chevron, 20 px, drawn here so that its library stays out of every page's first load. The server
+ * doesn't hand it over, as it does the account's icons: React sends an icon that the page's trail draws too
+ * as a part of the page's own answer, and the header must stand without that (errors.e2e.spec.ts).
  */
-export function NavStrip({
-  before,
-  after,
-  children,
-}: Readonly<{ before: ReactNode; after: ReactNode; children: ReactNode }>) {
+function Chevron({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
+
+/** The navigation's strip on a tablet, whose edge shows when more links lie past it. */
+export function NavStrip({ children }: { children: ReactNode }) {
   const strip = useRef<HTMLDivElement>(null)
   const first = useRef<HTMLSpanElement>(null)
   const last = useRef<HTMLSpanElement>(null)
@@ -60,12 +74,12 @@ export function NavStrip({
       </div>
       {more.before && (
         <span aria-hidden="true" data-more="before" className={`${EDGE} left-0 border-r-1`}>
-          {before}
+          <Chevron d="m15 18-6-6 6-6" />
         </span>
       )}
       {more.after && (
         <span aria-hidden="true" data-more="after" className={`${EDGE} right-0 border-l-1`}>
-          {after}
+          <Chevron d="m9 18 6-6-6-6" />
         </span>
       )}
     </div>

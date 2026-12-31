@@ -1,11 +1,4 @@
-import {
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CircleHelpIcon,
-  MenuIcon,
-  UserRoundIcon,
-} from "lucide-react"
+import { CheckIcon, CircleHelpIcon, MenuIcon, UserRoundIcon } from "lucide-react"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { AccountLink } from "@/components/layout/account-link"
@@ -111,10 +104,7 @@ export function SiteHeader({ frame }: { frame: Frame }) {
           className={`hidden border-b-1 border-jute md:block ${OFF_CHECKOUT}`}
         >
           <div className={pageContainer}>
-            <NavStrip
-              before={<ChevronLeftIcon size={20} className="size-5" focusable="false" />}
-              after={<ChevronRightIcon size={20} className="size-5" focusable="false" />}
-            >
+            <NavStrip>
               <NavLinks items={header} />
             </NavStrip>
           </div>
