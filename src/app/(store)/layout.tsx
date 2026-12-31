@@ -9,6 +9,7 @@ import "./theme.css"
 import { ErrorHelp } from "@/components/feedback/error-help"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
 import { NeedsScript, NoScript } from "@/components/layout/no-script"
+import { OfflineLine } from "@/components/layout/shell-islands"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
@@ -61,6 +62,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
         </main>
         <SiteFooter frame={frame} />
+        <OfflineLine />
       </body>
     </html>
   )

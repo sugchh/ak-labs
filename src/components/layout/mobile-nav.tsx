@@ -4,6 +4,7 @@
 import { useRef, useState, type ReactNode } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
+import { Spinner } from "@/components/ui/spinner"
 import { headerIcon } from "@/lib/layout"
 import { useOnDemand } from "@/lib/on-demand"
 
@@ -43,12 +44,13 @@ export function MobileNav({
         aria-label="Open menu"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-busy={drawer.isWaiting || undefined}
         onPointerEnter={drawer.warm}
         onFocus={drawer.warm}
         onClick={async () => setOpen(await drawer.fetch())}
         className={headerIcon}
       >
-        {children}
+        {drawer.isWaiting ? <Spinner size={24} /> : children}
       </button>
       {drawer.module ? (
         <drawer.module.MenuDrawer
