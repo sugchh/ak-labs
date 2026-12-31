@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+
 import type { Locator } from "@playwright/test"
 
 import { buttonVariants, stepButton } from "@/components/ui/button-variants"
@@ -276,6 +278,34 @@ test.describe("the navigation's row", () => {
     await page.setViewportSize({ width: 1024, height: 900 })
     await expect(edges().filter({ visible: true })).toHaveCount(0)
   })
+})
+
+// DESIGN.md's front matter gives each part of the frame its size, and theme.test.ts its colours, type and
+// corners.
+test("the frame's parts have the sizes that DESIGN.md gives them", async ({ page, isMobile }) => {
+  const design = readFileSync("DESIGN.md", "utf8")
+  const sizeOf = (part: string) => {
+    const block = new RegExp(`^  ${part}:\\n((?:    .*\\n)+)`, "m").exec(design)?.[1]
+    const size = /^    (?:height|size): "(.+)"$/m.exec(block ?? "")?.[1]
+    const step = /^\{spacing\.(\d+)\}$/.exec(size ?? "")?.[1]
+    return parseFloat(step ? new RegExp(`^  "${step}": "(.+)"$`, "m").exec(design)![1]! : size!)
+  }
+  await openAbout(page)
+  const row = header(page).locator(":scope > div > div > div").first()
+  const lockup = header(page).getByRole("link", { name: "artisankatha, home" })
+  const parts: Record<string, Locator> = {
+    "header-icon": header(page).getByRole("link", { name: "Sign in" }),
+    ...(isMobile
+      ? { "header-phone": row }
+      : {
+          "announcement-bar": announcement(page),
+          "header-mark": lockup.locator("svg"),
+          "header-nav-link": nav(page).getByRole("link").first(),
+        }),
+  }
+  for (const [part, drawn] of Object.entries(parts)) {
+    expect((await box(drawn)).height, part).toBe(sizeOf(part))
+  }
 })
 
 test.describe("the announcement bar", () => {

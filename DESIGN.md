@@ -356,7 +356,7 @@ components:
     backgroundColor: "{colors.haldi}"
     textColor: "{colors.kajal}"
     rounded: "{rounded.pill}"
-    size: "44px"
+    size: "40px"
   header-wordmark:
     textColor: "{colors.kajal}"
     typography: "{typography.h3}"

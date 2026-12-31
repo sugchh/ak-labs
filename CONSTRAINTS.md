@@ -26,6 +26,8 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | No type error                                                                                                                    | `pnpm typecheck`                                   | `pnpm check`                         |
 | No lint error, and no more than 35 warnings                                                                                      | `pnpm lint`                                        | `pnpm check`                         |
 | No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                        | `pnpm check`                         |
+| The store's own files name no class that its design doesn't make, and never say "Please try again"                               | `pnpm lint`                                        | `pnpm check`                         |
+| `DESIGN.md` and the store's stylesheet give the same values, and `cn` knows every class of theirs                                | the unit tests                                     | `pnpm check`                         |
 | Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                                   | `pnpm check`                         |
 | The store compiles, with no database and no settings (see below)                                                                 | `pnpm build:check`                                 | `pnpm check`                         |
 | No page loads more script than its row allows, or 290 KB until its step comes, and each page has a row                           | `node tests/lhci/first-load.mjs`                   | `pnpm check`                         |
@@ -48,6 +50,7 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | The store's own entry points work on Payload with a real Postgres                                                                | `pnpm test:int`                                    | `integration`                        |
 | The store builds whole, and every page opens at 360 and at 1,280 px                                                              | `pnpm test:e2e`                                    | `browser`                            |
 | axe finds no fault of the WCAG 2.2 AA rules, no page scrolls sideways, and forced colours take no edge or focus line away        | `pnpm test:e2e`                                    | `browser`                            |
+| A page in the store's own frame has targets of 44 px, and at 200% no broken word and no line out of its box                      | `pnpm test:e2e`                                    | `browser`                            |
 | What shoppers and the store owner do works in a browser                                                                          | `pnpm test:e2e`                                    | `browser`                            |
 | Each page stays within its row on a simulated slow phone: bytes, script, fonts, images, shifts, blocking and paint               | `pnpm test:speed`                                  | `speed`                              |
 

@@ -25,12 +25,10 @@ import { addressOfTextLink } from "@/lib/link-address"
 // 16 px apart and list items 8 px, an h2 48 px below what comes before it, and an h3 24 px. A page has its
 // one h1 in its opening, so an h1 further down is drawn as an h2.
 const TEXT = "mt-4 max-w-reading first:mt-0"
-const LEADS = {
-  /** The first words of a page: its h1 in Display, and what follows as its one lead. */
-  opening: { h1: "text-display", p: "text-lead" },
-  body: { h1: "text-h2", p: "text-body" },
-} as const
+/** A paragraph of the page's opening, its one lead, and of the page's body. */
+const PARAGRAPHS = { opening: "text-lead", body: "text-body" } as const
 const HEADINGS = {
+  h1: "text-display",
   h2: "mt-12 text-h2 first:mt-0",
   h3: "mt-6 text-h3 first:mt-0",
   h4: "mt-6 text-lead font-bold first:mt-0",
@@ -53,6 +51,7 @@ function inside({
 /** What a part of the page says, without its looks. */
 export function textOf(node: SerializedLexicalNode | null | undefined): string {
   if (!node) return ""
+  if (node.type === "linebreak") return "\n"
   if ("text" in node) return String(node.text)
   const children = "children" in node ? (node.children as SerializedLexicalNode[]) : []
   return children.map(textOf).join("")
@@ -129,22 +128,20 @@ function tableCell(args: Args<SerializedTableCellNode>) {
 export function Prose({
   words,
   as = "body",
-}: Readonly<{ words: Words | null | undefined; as?: keyof typeof LEADS }>) {
+}: Readonly<{ words: Words | null | undefined; as?: keyof typeof PARAGRAPHS }>) {
   if (!words) return null
   const heading = (args: Args<SerializedHeadingNode>) => {
     const { tag } = args.node
-    const isOwn = tag === "h1" && as === "opening"
-    const Heading = tag === "h1" && !isOwn ? "h2" : tag
-    const look = isOwn ? LEADS.opening.h1 : HEADINGS[Heading as keyof typeof HEADINGS]
+    const Heading = tag === "h1" && as !== "opening" ? "h2" : (tag as keyof typeof HEADINGS)
     return (
-      <Heading className={look}>
+      <Heading className={HEADINGS[Heading]}>
         <WholeWords text={textOf(args.node)}>{inside(args)}</WholeWords>
       </Heading>
     )
   }
   const paragraph = (args: Args<SerializedParagraphNode>) =>
     // An empty line in the editor is no paragraph: the space between two is the store's own.
-    textOf(args.node).trim() && <p className={`${TEXT} ${LEADS[as].p}`}>{inside(args)}</p>
+    textOf(args.node).trim() && <p className={`${TEXT} ${PARAGRAPHS[as]}`}>{inside(args)}</p>
   return (
     <RichText
       data={words}

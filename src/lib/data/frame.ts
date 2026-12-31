@@ -3,8 +3,8 @@ import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
-import { OWN_PAGES } from "@/lib/own-pages"
 import { addressOfLink } from "@/lib/link-address"
+import { OWN_PAGES } from "@/lib/own-pages"
 import type { Header } from "@/payload-types"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
@@ -22,7 +22,8 @@ function hrefOf(address: string): NavItem["href"] {
     return [key, values.length > 1 ? values : values[0]] as const
   })
   return {
-    pathname,
+    // The store answers a path with a slash at its end at the one without.
+    pathname: pathname.replace(/(?<=.)\/$/, ""),
     ...(query.length > 0 && { query: Object.fromEntries(query) }),
     ...(hash && { hash: hash.slice(1) }),
   }
@@ -33,7 +34,10 @@ const OWN_LINKS = ["/search", "/login", "/account", "/help", "/bag"]
 
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : href.pathname!)
 
-/** The paths among these that a page answers. */
+/**
+ * The paths among these that a page answers. A link follows a page or a category as it is published, moved
+ * or taken away (hooks/redrawFrame.ts), and a product within the day that a page is kept.
+ */
 async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
   const namesIn = (folder: RegExp) => paths.flatMap((path) => folder.exec(path)?.[1] ?? [])
   const published = async (collection: "pages" | "products", names: string[]) => {

@@ -18,7 +18,7 @@ const TICK =
   "absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-pill border border-transparent bg-neem text-cotton"
 
 /** The account's mark: the person outline signed out; signed in, the initial or a tick. */
-export function AccountMark({ account }: { account: HeaderAccount | null }) {
+function AccountMark({ account }: { account: HeaderAccount | null }) {
   return account?.initial ? (
     <span
       aria-hidden="true"
@@ -77,8 +77,7 @@ export function MenuAccount({ pages }: { pages: readonly string[] }) {
   )
 }
 
-/** The menu's row of the account. Exported for the test, which draws each of its states. */
-export function AccountRow({ account }: { account: HeaderAccount | null }) {
+function AccountRow({ account }: { account: HeaderAccount | null }) {
   return account ? (
     <Link href={{ pathname: pathFor(account) }} className={ROW}>
       <AccountMark account={account} />

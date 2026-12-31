@@ -121,6 +121,14 @@ describe("a written page", () => {
     expect(markup).toMatch(/<ol class="[^"]*list-decimal[^"]*"><li[^>]*>Silk<\/li><\/ol>/)
   })
 
+  it("reads the words on two lines of a heading as two, so neither is set smaller", () => {
+    const broken = part("heading", [say("Hand"), { type: "linebreak", version: 1 }, say("made")], {
+      tag: "h2",
+    })
+    const longest = (markup: string) => /--longest:([\d.]+)/.exec(markup.split("<h2")[1]!)?.[1]
+    expect(longest(body(broken))).toBe(longest(body(heading("h2", "made"))))
+  })
+
   // FRM-30: a page drops an address that isn't one a page may lead to. FRM-41: a link is bold.
   it("draws a link in its words bold, and its words alone when it leads nowhere", () => {
     expect(body(line(link({ linkType: "custom", url: "/shop" })))).toMatch(

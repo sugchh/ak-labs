@@ -62,6 +62,9 @@ describe("the settings of the store's frame", () => {
       typed("Gifts", "/shop?type=diary&type=saree&price=under-1000#cards"),
       typed("A museum", "https://museum.example.com/a?b=c"),
       typed("Write to us", "mailto:asha@example.com"),
+      // The store answers a path with a slash at its end at the one without.
+      typed("Pasted", "/care/"),
+      typed("Home", "/"),
     ])
 
     const { header } = await readFrame()
@@ -79,6 +82,8 @@ describe("the settings of the store's frame", () => {
       },
       { label: "A museum", href: "https://museum.example.com/a?b=c" },
       { label: "Write to us", href: "mailto:asha@example.com" },
+      { label: "Pasted", href: { pathname: "/care" } },
+      { label: "Home", href: { pathname: "/" } },
     ])
   })
 
