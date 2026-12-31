@@ -13,6 +13,17 @@ const STORED_CART = /^\/api\/carts\/\d+$/
 const SIGN_IN = /^\/api\/users\/login$/
 const ME = /^\/api\/users\/me$/
 
+/** What this case still holds back. */
+const held = new Set<() => void>()
+
+// The store may still be at work on a question as a case ends. Its answer is waited for then, since a
+// browser that is gone fails the whole run and no case. A case that ended well has read all it asks for.
+test.afterEach(async ({ page }) => {
+  for (const letGo of held) letGo()
+  held.clear()
+  await page.unrouteAll({ behavior: "wait" })
+})
+
 /**
  * Holds back the store's answers to a path, or its first few, each as the store gave it when asked. Or it
  * holds back what is asked, so that the store hears of it only then.
@@ -24,29 +35,30 @@ async function holdBack(
   { first = Infinity, what = "answer" }: { first?: number; what?: "answer" | "question" } = {}
 ) {
   let asked = 0
-  let held = 0
+  let holds = 0
   let isLost = false
   let isOver = false
   const { promise: isTime, resolve } = Promise.withResolvers<void>()
+  held.add(resolve)
   await page.route(
     (url) => path.test(url.pathname),
     async (route) => {
       if (route.request().method() !== method || asked === first || isOver) return route.fallback()
       asked += 1
       if (what === "question") {
-        held += 1
+        holds += 1
         await isTime
         return route.continue()
       }
       const answer = await route.fetch()
-      held += 1
+      holds += 1
       await isTime
       await (isLost ? route.abort("connectionreset") : route.fulfill({ response: answer }))
     }
   )
   return {
     times: () => asked,
-    isHeld: () => expect.poll(() => held).toBeGreaterThan(0),
+    isHeld: () => expect.poll(() => holds).toBeGreaterThan(0),
     /** Holds back nothing that is asked from now on. */
     stop: () => {
       isOver = true
