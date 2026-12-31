@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures"
-import { faultsOf } from "./checks"
+import { faultsOf, storeFaultsOf } from "./checks"
 
 // The checks themselves, on a page made with one of each fault, and on a page made with none. A check
 // that stops finding its fault would leave every page green, and so would one that never waits.
@@ -138,6 +138,29 @@ test("the checks wait for a section that streams in late", async ({ page }) => {
       </script>`)
   )
   expect((await faultsOf(page)).map(({ rule }) => rule)).toEqual(["image-alt"])
+})
+
+test("a word, a count and a date on two lines are found, and one that no line has room for isn't", async ({
+  page,
+}) => {
+  const lines = (width: number, words: string) =>
+    `<p style="width: ${width}ch; font: 1rem monospace; overflow-wrap: break-word">${words}</p>`
+  await page.setContent(
+    pageOf(
+      [
+        lines(12, "We hold 24 pieces."),
+        lines(16, "Open from 1 to 5 January."),
+        lines(9, "From 1 to 5 January."),
+        lines(6, "Embroidered"),
+      ].join("")
+    )
+  )
+  expect(await storeFaultsOf(page)).toEqual(
+    [100, 200].map((percent) => ({
+      rule: `broken-word at ${percent}%`,
+      where: ["24 pieces", "1 to 5 January", "Embroidered"],
+    }))
+  )
 })
 
 // Each browser of the tests starts with the same switch, the speed budget's too (DEV-13).

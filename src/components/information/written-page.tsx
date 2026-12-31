@@ -3,6 +3,7 @@ import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "l
 import { STORE_BLOCKS } from "@/blocks/storeBlocks"
 import { Prose, textOf } from "@/components/editorial/prose"
 import { WrittenLink } from "@/components/editorial/written-link"
+import { WrittenWords } from "@/components/editorial/written-words"
 import { PagePhotograph } from "@/components/information/page-photograph"
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
@@ -35,7 +36,10 @@ function ButtonLink({ link }: { link: WrittenLinkField }) {
       newTab={link.newTab}
       className={`${buttonVariants({ variant, size: "lg" })} ${phoneInset8} max-w-full`}
     >
-      {link.label}
+      {/* The button is a row of boxes, and its label is one of them. */}
+      <span>
+        <WrittenWords text={link.label} />
+      </span>
     </WrittenLink>
   )
 }
@@ -142,11 +146,14 @@ function Banner({ style, content }: BannerBlock) {
 
 /** A photograph across the page, with its caption under it. */
 function Photograph({ media }: MediaBlock) {
+  const caption = typeof media === "object" && textOf(media.caption?.root)
   return (
     <figure>
       <PagePhotograph media={media} sizes="(min-width: 90rem) 1312px, 92vw" />
-      {typeof media === "object" && textOf(media.caption?.root) && (
-        <figcaption className="mt-2 text-small text-dust">{textOf(media.caption?.root)}</figcaption>
+      {caption && (
+        <figcaption className="mt-2 text-small text-dust">
+          <WrittenWords text={caption} />
+        </figcaption>
       )}
     </figure>
   )

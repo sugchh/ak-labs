@@ -1,0 +1,43 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+
+import { WrittenWords } from "./written-words"
+
+// Words that the store owner typed, wherever they stand. frame.e2e.spec.ts reads their lines in a browser.
+const parts = (text: string) => {
+  const markup = renderToStaticMarkup(<WrittenWords text={text} />)
+  expect(markup.replace(/<[^>]*>/g, "")).toBe(text)
+  return [...markup.matchAll(/<span class="([^"]*)">(.*?)<\/span>/g)].map(([, how, part]) => [
+    part,
+    how!.includes("nowrap") ? "one line" : "a box",
+  ])
+}
+
+describe("words that someone wrote", () => {
+  // FRM-17
+  it.each([
+    ["24 pieces came in", ["24 pieces"]],
+    ["1 piece, or 1,200 pieces.", ["1 piece", "1,200 pieces"]],
+    ["Closed from 1 to 5 January", ["1 to 5 January"]],
+    ["On 15 September 2026, at 8 am", ["15 September", "8 am"]],
+    ["For ₹ 1,500 or more", ["₹ 1,500"]],
+  ])("keep each count, date and price in a box that a line takes whole: %s", (text, boxes) => {
+    expect(parts(text)).toEqual(boxes.map((box) => [box, "a box"]))
+  })
+
+  it.each(["Free delivery from ₹1,500", "In 2026.", "The covid19 years", "No count here"])(
+    "leave the rest as it was typed: %s",
+    (text) => {
+      expect(parts(text)).toEqual([])
+    }
+  )
+
+  // FRM-22 and FRM-38
+  it("keep a phone number on one line, and break an email address before its @", () => {
+    expect(parts("Call +91 98765 43210, or write to asha@example.com")).toEqual([
+      ["+91 98765 43210", "one line"],
+      ["asha", "a box"],
+      ["@example.com", "a box"],
+    ])
+  })
+})

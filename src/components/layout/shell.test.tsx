@@ -167,6 +167,14 @@ describe("the shell", () => {
     expect(html).toContain("© 2027 Nanritam. GSTIN 19ACZFS8610F1ZG (SPECTRA). Prices in rupees.")
   })
 
+  // FRM-38
+  it("never breaks a phone number in what the footer says of the store", () => {
+    const business = { ...FRAME.business, blurb: "Call the stall on +91 98765 43210." }
+    expect(renderToStaticMarkup(<SiteFooter frame={{ ...FRAME, business }} />)).toContain(
+      'Call the stall on <span class="whitespace-nowrap">+91 98765 43210</span>.</p>'
+    )
+  })
+
   it("says nothing in the footer of a detail that Business details leaves empty", () => {
     const none = {
       projectOf: null,

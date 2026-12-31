@@ -24,6 +24,14 @@ describe("the announcement bar", () => {
     expect(html).toMatch(/<div class="[^"]*\bflex-col\b[^"]*\bmd:flex-row\b/)
   })
 
+  // FRM-38
+  it("never breaks a phone number that a sentence holds", () => {
+    const sentences = ["WhatsApp us on +91 98765 43210"]
+    expect(renderToStaticMarkup(<AnnouncementBar sentences={sentences} />)).toContain(
+      'WhatsApp us on <span class="whitespace-nowrap">+91 98765 43210</span></p>'
+    )
+  })
+
   it("is not there without a sentence", () => {
     expect(renderToStaticMarkup(<AnnouncementBar sentences={[]} />)).toBe("")
   })

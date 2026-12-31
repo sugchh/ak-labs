@@ -210,7 +210,10 @@ const about = await payload.create({
             size: "half",
             richText: richText(
               heading("h2", "Handembroidered tablecloths"),
-              line(say("Kantha is a running stitch over old cloth."))
+              line(say("Kantha is a running stitch over old cloth.")),
+              line(
+                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+              )
             ),
           },
           {

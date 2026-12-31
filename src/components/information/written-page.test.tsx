@@ -139,6 +139,20 @@ describe("a written page", () => {
     )
   })
 
+  // FRM-38
+  it("never breaks a phone number on a button or under a photograph", () => {
+    const whole = '<span class="whitespace-nowrap">+91 98765 43210</span>'
+    const call = { type: "custom", label: "Call +91 98765 43210", url: "tel:+919876543210" }
+    const hero = { type: "lowImpact", links: [{ id: "1", link: call }] }
+    // In a box of its own, since the button is a row of boxes.
+    expect(draw({ hero })).toContain(`><span>Call ${whole}</span></a>`)
+    const caption = words(line(say("Ask on +91 98765 43210")))
+    const media = { ...PHOTOGRAPH, caption }
+    expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media }] })).toContain(
+      `>Ask on ${whole}</figcaption>`
+    )
+  })
+
   it("draws the opening's links as buttons, and none for a page that isn't published", () => {
     const to = (_status: string) => ({
       id: _status,
@@ -149,7 +163,7 @@ describe("a written page", () => {
       },
     })
     const markup = draw({ hero: { type: "lowImpact", links: [to("published"), to("draft")] } })
-    expect(markup).toMatch(/<a href="\/care" class="[^"]*bg-haldi[^"]*">To a published page<\/a>/)
+    expect(markup).toMatch(/<a href="\/care" class="[^"]*bg-haldi[^"]*"><span>To a published page<\/span><\/a>/)
     expect(markup).not.toContain("draft")
   })
 
