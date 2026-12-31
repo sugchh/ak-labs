@@ -1,4 +1,11 @@
-import { CircleHelpIcon, MenuIcon } from "lucide-react"
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleHelpIcon,
+  MenuIcon,
+  UserRoundIcon,
+} from "lucide-react"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { AccountLink } from "@/components/layout/account-link"
@@ -85,7 +92,13 @@ export function SiteHeader({ frame }: { frame: Frame }) {
                 </span>
               </Link>
             )}
-            <AccountLink ownLinks={ownLinks} />
+            <AccountLink
+              ownLinks={ownLinks}
+              icons={{
+                person: <UserRoundIcon size={24} className={headerGlyph} focusable="false" />,
+                tick: <CheckIcon size={10} className="size-2.5" focusable="false" />,
+              }}
+            />
             {/* The count comes with the bag, at step 10. */}
             {ownLinks.includes("/bag") && <BagLink count={0} />}
           </div>
@@ -98,7 +111,10 @@ export function SiteHeader({ frame }: { frame: Frame }) {
           className={`hidden border-b-1 border-jute md:block ${OFF_CHECKOUT}`}
         >
           <div className={pageContainer}>
-            <NavStrip>
+            <NavStrip
+              before={<ChevronLeftIcon size={20} className="size-5" focusable="false" />}
+              after={<ChevronRightIcon size={20} className="size-5" focusable="false" />}
+            >
               <NavLinks items={header} />
             </NavStrip>
           </div>

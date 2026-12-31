@@ -1,7 +1,6 @@
 "use client"
 // Which end of the strip has more links past it is known in the browser alone.
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 // Until 1,024 px the strip reaches over the page's 32 px margins to the screen's edges and scrolls
@@ -16,8 +15,15 @@ const END = "absolute top-1/2 size-px"
 const EDGE =
   "pointer-events-none absolute inset-y-0 flex w-8 items-center justify-center border-jute bg-cotton text-dust lg:hidden"
 
-/** The navigation's strip on a tablet, whose edge shows when more links lie past it. */
-export function NavStrip({ children }: { children: ReactNode }) {
+/**
+ * The navigation's strip on a tablet, whose edge shows when more links lie past it. Every page loads this
+ * island, so the server draws the arrows of its two edges.
+ */
+export function NavStrip({
+  before,
+  after,
+  children,
+}: Readonly<{ before: ReactNode; after: ReactNode; children: ReactNode }>) {
   const strip = useRef<HTMLDivElement>(null)
   const first = useRef<HTMLSpanElement>(null)
   const last = useRef<HTMLSpanElement>(null)
@@ -54,12 +60,12 @@ export function NavStrip({ children }: { children: ReactNode }) {
       </div>
       {more.before && (
         <span aria-hidden="true" data-more="before" className={`${EDGE} left-0 border-r-1`}>
-          <ChevronLeftIcon size={20} className="size-5" focusable="false" />
+          {before}
         </span>
       )}
       {more.after && (
         <span aria-hidden="true" data-more="after" className={`${EDGE} right-0 border-l-1`}>
-          <ChevronRightIcon size={20} className="size-5" focusable="false" />
+          {after}
         </span>
       )}
     </div>

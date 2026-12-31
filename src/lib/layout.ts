@@ -75,7 +75,7 @@ export const headerGlyph = "size-6 worded:my-px worded:size-5.5"
 
 /** Its word. The link has a name of its own, so a screen reader passes over it. */
 export const headerWord =
-  "hidden text-label font-semibold whitespace-nowrap [letter-spacing:0] worded:block"
+  "hidden text-label leading-4 font-semibold whitespace-nowrap [letter-spacing:0] worded:block"
 
 // A panel's side padding on a phone, and a large button's inside one, at 16, 24 and 32 px: the step
 // at the default text size, and with the text enlarged no more than the step's share of a 360 px

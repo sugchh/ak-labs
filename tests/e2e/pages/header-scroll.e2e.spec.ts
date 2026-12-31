@@ -125,6 +125,7 @@ test("a scroll of less than 6 px neither hides the header's row nor brings it ba
     await page.evaluate(
       () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
     )
+    await waitForStillPage(page)
   }
   await scrollBy(700)
   await expectTop(row, -rowHeight)

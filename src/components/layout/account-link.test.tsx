@@ -30,7 +30,14 @@ const ASHA = { id: 1, email: "asha@example.com", name: "Asha Devi" }
 /** The two parts, afresh: each page asks once who is signed in, and keeps the answer. */
 async function parts() {
   vi.resetModules()
-  return import("./account-link")
+  const { AccountLink: Link } = await import("./account-link")
+  const { MenuAccount } = await import("./menu-account")
+  // The server draws the header's icons, and hands them over.
+  const icons = { person: <svg data-icon="person" />, tick: <svg data-icon="check" /> }
+  const AccountLink = (props: Omit<ComponentProps<typeof Link>, "icons">) => (
+    <Link {...props} icons={icons} />
+  )
+  return { AccountLink, MenuAccount }
 }
 
 /** What a browser shows of a part once Payload has answered with this user. */

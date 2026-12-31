@@ -650,6 +650,32 @@
   }
 }
 
+/* Words that change in place, as a button's do while it waits: the old ones lift away as the new ones come
+   up from below them, with a little blur that hides the seam. */
+@utility label-in {
+  transition:
+    opacity 160ms var(--ease-answer) 40ms,
+    translate 160ms var(--ease-answer) 40ms,
+    filter 160ms ease 40ms;
+}
+@utility label-out {
+  opacity: 0;
+  translate: 0 var(--label-goes, -6px);
+  filter: blur(2px);
+  transition:
+    opacity 110ms var(--ease-answer),
+    translate 110ms var(--ease-answer),
+    filter 110ms ease,
+    visibility 0s linear 110ms;
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+    filter: none;
+  }
+}
+@utility label-below {
+  --label-goes: 6px;
+}
+
 /* An arrow leans 4 px the way it goes under a mouse pointer. The words beside it stay still. */
 @utility leans {
   & > svg {

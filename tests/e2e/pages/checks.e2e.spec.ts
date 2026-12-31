@@ -153,7 +153,7 @@ test("the checks wait for a section that streams in late", async ({ page }) => {
   expect((await faultsOf(page)).map(({ rule }) => rule)).toEqual(["image-alt"])
 })
 
-test("a word, a count and a date on two lines are found, and one that no line has room for isn't", async ({
+test("a word, a count, a date and an order number on two lines are found, and one that no line has room for isn't", async ({
   page,
 }) => {
   const lines = (width: number, words: string) =>
@@ -165,13 +165,14 @@ test("a word, a count and a date on two lines are found, and one that no line ha
         lines(16, "Open from 1 to 5 January."),
         lines(9, "From 1 to 5 January."),
         lines(6, "Embroidered"),
+        lines(10, "Order AK-1042 came."),
       ].join("")
     )
   )
   expect(await storeFaultsOf(page)).toEqual(
     [100, 200].map((percent) => ({
       rule: `broken-word at ${percent}%`,
-      where: ["24 pieces", "1 to 5 January", "Embroidered"],
+      where: ["24 pieces", "1 to 5 January", "Embroidered", "AK-1042"],
     }))
   )
 })

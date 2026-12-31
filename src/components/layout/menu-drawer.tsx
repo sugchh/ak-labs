@@ -2,7 +2,7 @@ import { ChevronRightIcon, XIcon } from "lucide-react"
 import { StoreLink as Link } from "@/components/layout/store-link"
 import { useRef, type ReactNode, type RefObject } from "react"
 
-import { MenuAccount } from "@/components/layout/account-link"
+import { MenuAccount } from "@/components/layout/menu-account"
 import { useCurrentNavItem } from "@/components/layout/nav-links"
 import { linkOf, type NavItem } from "@/components/layout/navigation"
 import { buttonVariants } from "@/components/ui/button-variants"

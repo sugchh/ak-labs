@@ -18,7 +18,8 @@ type Props = Omit<ComponentProps<"button">, "type" | "disabled"> & {
 // The label and its progressive form share one grid cell, the one not shown hidden, so the button
 // is as wide as the wider of the two either way and keeps its width as it is pressed. A hidden
 // form is out of the button's name as well as out of sight. Before the press an empty 20 px box
-// holds the spinner's place, so no spinner turns unseen.
+// holds the spinner's place, so no spinner turns unseen. In the store's design the old words lift away as
+// the new ones come up (theme.css's label-in and label-out).
 const FORM_CELL = "inline-flex items-center justify-center gap-2 [grid-area:1/1]"
 
 /**
@@ -41,8 +42,12 @@ export function SubmitButton({ waiting, busy, off, onClick, children, ...button 
       {...button}
     >
       <span className="inline-grid">
-        <span className={isWaiting ? `${FORM_CELL} invisible` : FORM_CELL}>{children}</span>
-        <span className={isWaiting ? FORM_CELL : `${FORM_CELL} invisible`}>
+        <span className={`${FORM_CELL} ${isWaiting ? "invisible label-out" : "label-in"}`}>
+          {children}
+        </span>
+        <span
+          className={`${FORM_CELL} label-below ${isWaiting ? "label-in" : "invisible label-out"}`}
+        >
           {isWaiting ? <Spinner /> : <span className="size-5 shrink-0" />}
           {waiting}
         </span>

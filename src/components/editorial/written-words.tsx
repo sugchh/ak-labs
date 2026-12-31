@@ -7,8 +7,11 @@ const EMAIL = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`
 /** At least ten digits, with the spaces that people write in them. */
 const PHONE = String.raw`\+?\d(?:[ -]?\d){9,}`
 const NUMBER = String.raw`\d+(?:[,.:]\d+)*`
-/** A number with the word after it, as in "24 pieces" or "1 to 5 January", and a price as in "₹ 1,500". */
-const COUNT = `(?<![\\p{L}\\d,.])(?:₹ ${NUMBER}|${NUMBER}(?: (?:to|or) ${NUMBER})? \\p{L}+)`
+/**
+ * A number with the word after it, as in "24 pieces" or "1 to 5 January", a price as in "₹ 1,500", and an
+ * order's number as in "AK-1042".
+ */
+const COUNT = `(?<![\\p{L}\\d,.])(?:₹ ${NUMBER}|${NUMBER}(?: (?:to|or) ${NUMBER})? \\p{L}+|\\p{Lu}{2,}-\\d+)`
 const KEPT_WHOLE = new RegExp(`(${EMAIL}|${PHONE}|${COUNT})`, "u")
 
 /**

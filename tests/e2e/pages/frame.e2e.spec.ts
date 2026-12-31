@@ -222,7 +222,9 @@ test.describe("the phone menu", () => {
     if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
     await openAbout(page)
     await page.emulateMedia({ forcedColors: "active" })
-    await expect(await openMenu(page)).toHaveCSS("border-right-style", "solid")
+    const menu = await openMenu(page)
+    await expect(menu).toHaveCSS("border-right-style", "solid")
+    await expect(menu).toHaveCSS("border-right-width", /^1(\.5)?px$/)
   })
 
   test("holds no fault, at the default size, at 200% and in forced colours", async ({
