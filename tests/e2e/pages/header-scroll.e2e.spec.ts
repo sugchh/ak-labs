@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures"
-import { enlargeText, openAbout as openPage, overflowFaults } from "./checks"
+import { enlargeText, openAbout as openPage, openMenu, overflowFaults } from "./checks"
 import type { Locator } from "@playwright/test"
 
 // The header's top row leaves on the way down the page and comes back alone on the way up. The whole
@@ -247,8 +247,7 @@ test("opening the menu leaves the pinned row where it was", async ({ page, isMob
   const row = headerRow(page)
   const before = (await row.boundingBox())!
   expect(before.y).toBe(0)
-  await page.getByRole("button", { name: "Open menu" }).click()
-  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible()
+  await openMenu(page)
   await expect(row).toBeVisible()
   expect(await row.boundingBox()).toEqual(before)
 })

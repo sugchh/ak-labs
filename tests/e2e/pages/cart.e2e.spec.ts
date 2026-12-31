@@ -75,8 +75,11 @@ async function expectOnePress(
 
 async function expectLostPress(page: Page, button: Locator, path: RegExp) {
   const lost = await answerLate(page, path, "lose")
+  const words = page.getByText(NO_ANSWER)
+  // The words for a press before it go first, so that these are for this one.
+  await expect(words).toHaveCount(0)
   await button.click()
-  await expect(page.getByText(NO_ANSWER).first()).toBeVisible()
+  await expect(words.first()).toBeVisible()
   await expect(button).toBeFocused()
   await expect(button).not.toHaveAttribute("aria-disabled")
   await expect.poll(lost.times).toBe(1)

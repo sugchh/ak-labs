@@ -20,7 +20,8 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 /**
  * Waits until a check can read the page: every section has streamed in, its title is there, and nothing
- * fades or moves any more.
+ * fades or moves any more. What a press opens has to be in the page before this is asked, since nothing here
+ * knows that it is coming.
  */
 export async function waitForStillPage(page: Page) {
   // React shows its late sections together, some 300 ms after the page has loaded. Until then a marker
@@ -29,6 +30,11 @@ export async function waitForStillPage(page: Page) {
   await page.waitForFunction(() => !document.querySelector("template[id^='B:']"))
   // A title can stream in just after its page. A page that never gets one fails axe's own rule.
   await page.waitForFunction(() => document.title !== "", null, { timeout: 5_000 }).catch(() => {})
+  // What opens stands in the page for a frame before it moves, and a busy page draws that frame late. Base UI
+  // marks it until then, and marks what closes until it has gone.
+  await page.waitForFunction(
+    () => !document.querySelector("[data-starting-style], [data-ending-style]")
+  )
   // axe reads the colours as drawn. A spinner turns for ever, so it is left out.
   await page.evaluate(async () => {
     const ending = document
@@ -130,6 +136,15 @@ export async function openAbout(page: Page) {
   await waitForStillPage(page)
   const account = page.getByRole("banner").getByRole("link", { name: /^(Sign in|Account)$/ })
   await expect(account).toBeVisible()
+}
+
+/** Opens the menu of the store's own frame, and gives it once it has slid in. Its code comes at the press. */
+export async function openMenu(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "Open menu" }).click()
+  const menu = page.getByRole("dialog", { name: "Menu" })
+  await expect(menu).toBeVisible()
+  await waitForStillPage(page)
+  return menu
 }
 
 /** Enlarges the text, as a browser's own setting for its size does. */
