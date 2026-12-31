@@ -227,7 +227,9 @@ test.describe("a guest's cart goes to the account", () => {
         }
       )
       await signInByForm(page, newShopper)
-      await expect.poll(() => lost).toBe(1)
+      await expect.poll(() => lost).toBeGreaterThan(0)
+      // Closed before the line is back, since the page asks again as soon as a read of its own ends.
+      await page.goto("about:blank")
       await page.unrouteAll({ behavior: "wait" })
       // The page's own reads of the carts end while the store takes this one, and it isn't given twice.
       const gift = await holdBack(page, pieces === 1 ? "PATCH" : "POST", GIVE)
