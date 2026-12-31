@@ -169,6 +169,46 @@ describe("a written page", () => {
     expect(markup).not.toContain("draft")
   })
 
+  // DESIGN.md, The One Haldi Rule. The admin panel gives each link the look "default".
+  it("draws the page's first link as its one haldi button, and every other in outline", () => {
+    const to = (label: string, more: Part = {}) => ({
+      id: label,
+      link: { type: "custom", label, url: "/shop", appearance: "default", ...more },
+    })
+    const content = {
+      id: "1",
+      blockType: "content",
+      columns: [
+        { ...to("hidden"), enableLink: false },
+        { ...to("in a column"), enableLink: true },
+      ],
+    }
+    const cta = { id: "2", blockType: "cta", links: [to("in a panel")] }
+    /** Each button of a page by its label: the one action, or an outline one. */
+    const looks = (page: Part) =>
+      [...draw(page).matchAll(/<a href="\/shop" class="([^"]*)"><span>(.*?)<\/span>/g)].map(
+        ([, classes, label]) => [label, classes!.includes("bg-haldi ") ? "haldi" : "outline"]
+      )
+
+    const links = [to("asks for outline", { appearance: "outline" }), to("first"), to("second")]
+    expect(looks({ hero: { type: "lowImpact", links }, layout: [content, cta] })).toEqual([
+      ["asks for outline", "outline"],
+      ["first", "haldi"],
+      ["second", "outline"],
+      ["in a column", "outline"],
+      ["in a panel", "outline"],
+    ])
+    expect(looks({ layout: [content, cta] })).toEqual([
+      ["in a column", "haldi"],
+      ["in a panel", "outline"],
+    ])
+    // One that leads nowhere isn't drawn, so it takes no other's place.
+    const nowhere = to("nowhere", { url: "javascript:alert(1)" })
+    expect(looks({ hero: { type: "lowImpact", links: [nowhere] }, layout: [cta] })).toEqual([
+      ["in a panel", "haldi"],
+    ])
+  })
+
   it("holds a table that is wider than its column in a box of its own that the keyboard can scroll", () => {
     const cell = (text: string, headerState: number) =>
       part("tablecell", [line(say(text))], { headerState })
