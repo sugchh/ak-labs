@@ -18,7 +18,7 @@ For each craft its names, its summary, its place, its story with sources, and it
 
 These come from the review of the old store's interface on 31 December 2026, and from the design drawn from it. Interface gap 105 names one of its 255 gaps.
 
-- **CRF-8** Jewellery wound in thread and strung with beads, shells and clay is a craft of its own, "Thread and bead jewellery", from Birbhum. Its summary reads "Bangles, necklaces and sets wound in thread and strung with beads, shells and clay." Its SKUs start with THREAD, as in THREAD-HPN-004, and no longer with DOKRA. Dokra is for cast metal alone, and shows once the store sells a piece of it (CRF-6). Interface gap 32.
+- **CRF-8** Jewellery wound in thread and strung with beads, shells and clay is a craft of its own, "Thread and bead jewellery", from Bankura. The store owner buys all 43 products of it in Bishnupur, a town there, by their word of 1 January 2027. Its story is on the canvas with its sources, and says "Where we buy it", since no source calls this jewellery a craft of that town. Its summary reads "Bangles, necklaces and sets wound in thread and strung with beads, shells and clay." Its SKUs start with THREAD, as in THREAD-HPN-004, and no longer with DOKRA. Dokra is for cast metal alone, and shows once the store sells a piece of it (CRF-6). Interface gap 32.
 
 ## The list of crafts
 

@@ -8,8 +8,8 @@ The whole design of this store is drawn. The working store follows it closely. W
 
 - It holds every page's layout, sizes, type, colours, words, states, components and movements, on a laptop and on a phone, and in some places on a tablet, on a phone held sideways and with large text.
 - It has 302 boards. 276 are screens of the store and 12 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
-- It is private: only the store owner's Claude account opens it. A Claude session on that account reads a drawing as the file `project/<Drawing>.dc.html` of that artifact.
-- This list was made from version `1798752310-7f99`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
+- It is private: it opens for the store owner's Claude account, and for whom they invite. A Claude session on that account reads a drawing as the file `project/<Drawing>.dc.html` of that artifact.
+- This list was made from version `1798752854-751f`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
 - The festival homes are on a canvas of their own and wait for later, as [their rules](../later/festival-heroes.md) do.
 
 ## The rules
@@ -155,7 +155,7 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `CraftsPhone`         | Crafts of India, on a phone                         | 390 × 1,941   | `/crafts`                           |
 | `KanthaLaptop`        | Kantha's page, on a laptop                          | 1,440 × 2,445 | `/crafts/kantha`                    |
 | `KanthaPhone`         | Kantha's page, on a phone                           | 390 × 3,058   | `/crafts/kantha`                    |
-| `ThreadAndBeadLaptop` | Thread and bead jewellery's page, on a laptop       | 1,440 × 2,369 | `/crafts/thread-and-bead-jewellery` |
+| `ThreadAndBeadLaptop` | Thread and bead jewellery's page, on a laptop       | 1,440 × 2,394 | `/crafts/thread-and-bead-jewellery` |
 | `ThreadAndBeadPhone`  | Thread and bead jewellery's page, on a phone        | 390 × 2,712   | `/crafts/thread-and-bead-jewellery` |
 | `CraftsManyLaptop`    | Suppose twelve crafts: Crafts of India, on a laptop | 1,440 × 1,724 | –                                   |
 | `CraftsManyPhone`     | Suppose twelve crafts: Crafts of India, on a phone  | 390 × 2,623   | –                                   |

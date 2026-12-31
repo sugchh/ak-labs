@@ -128,7 +128,7 @@ These need the store owner or the accountant. The build doesn't wait for them.
 2. The real materials of each product, so a search for "cotton", "silk" or "brass" finds it. The old catalogue says only "textile" or "metal" for most.
 3. The accountant's word on the GST class of sarees, which the old catalogue has at 5%, and on giving consumer care's name and address in the invoice's declaration.
 4. A real iPhone, a screen reader and the keyboard alone, tried by a person (FRM-24, FIN-13), and a payment inside Instagram's and Facebook's apps (PAY-12).
-5. The story of Thread and bead jewellery, with its sources (CRF-8).
+5. The story of Thread and bead jewellery, read and corrected by the store owner. It is written, with its sources (CRF-8).
 6. The sizes of the products that have none. Until then their pages say "Ask us for the measurements" (PRD-37).
 
 ## Kept as the old store has them

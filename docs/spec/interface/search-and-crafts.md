@@ -82,6 +82,7 @@ The 21 gaps on these pages, from the review of the old store's interface on 31 D
 - **Why it matters:** The sentence says where a craft belongs but fills in where the piece was bought, so the store gives one craft two homes. On a store that sells by place, that costs trust.
 - **In the old store:** Crafts of India and Dokra's page: "Bankura, West Bengal". Every Dokra piece: "Dokra, a craft of Birbhum, West Bengal."
 - **Change:** Write a piece's line as where the piece is from, as it already does when a village is named: "Dokra from Birbhum, West Bengal." The craft's home then stays on the craft's own page.
+- **In the new store:** This jewellery is a craft of its own from Bankura, and so is each of its products. Dokra shows once the store sells a piece of cast metal (CRF-8).
 - **Drawings:** `CraftsLaptop`, `CraftsPhone`, `SearchNoMatchLaptop`, `SearchNoMatchPhone`, `ThreadAndBeadLaptop`, `ThreadAndBeadPhone`
 - **How it was seen:** Live: 43 of 43 Dokra pieces say "a craft of Birbhum", while the crafts index and the Dokra page say Bankura. A live search for "bankura" answers "Nothing in the stall matches bankura". ADR 0120 means this line to say where the craft is at home, but provenance() reads the piece's own district.
 - **Pages:** Crafts of India, Dokra's page, A piece's page, A craft's page. **Widths:** 320, 390, 768, 1024, 1440 px.

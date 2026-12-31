@@ -118,7 +118,7 @@ What Google and WhatsApp show for a page is written by the code from the page's 
 
 ## The seed
 
-- **CAT-39** The seed button adds the 73 products and their 182 photographs, the crafts, Thread and bead jewellery among them (CRF-8), the item types, the categories, the written pages, the header, the footer, the home page, Crafts of India, and the patterns and the picture of Search engines.
+- **CAT-39** The seed button adds the 73 products and their 182 photographs, the crafts, Thread and bead jewellery among them with Bankura as the district of its 43 products, where the old catalogue says Birbhum (CRF-8), the item types, the categories, the written pages, the header, the footer, the home page, Crafts of India, and the patterns and the picture of Search engines.
 - **CAT-40** It leaves out the old catalogue's SKUs, its confirmation notes, its confidence marks, its original file names and anything else that isn't for shoppers or for selling.
 - **CAT-41** It adds no customer, address or order.
 - **CAT-42** It refuses to run unless the store is in development and its database is on this machine. The refusal happens before anything is deleted.
