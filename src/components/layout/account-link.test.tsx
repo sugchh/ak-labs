@@ -34,8 +34,8 @@ async function parts() {
 }
 
 /** What a browser shows of a part once Payload has answered with this user. */
-async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount", ok = true) {
-  const answer = { ok, json: async () => ({ user }) }
+async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount") {
+  const answer = { ok: true, json: async () => ({ user }) }
   const asked = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer as unknown as Response)
   const { [part]: Part } = await parts()
   const box = document.body.appendChild(document.createElement("div"))
@@ -53,7 +53,10 @@ const words = (markup: string) =>
 const drawn = (part: ReactNode) => renderToStaticMarkup(part)
 
 beforeEach(() => vi.restoreAllMocks())
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+  vi.useRealTimers()
+  document.body.replaceChildren()
+})
 
 describe("the header's account link", () => {
   it("is the person outline, named Sign in, to Sign in, without a session", async () => {
@@ -96,10 +99,31 @@ describe("the header's account link", () => {
     expect(words(markup)).toEqual([])
   })
 
-  it("is Sign in when the store can't say who is signed in", async () => {
-    const { markup } = await shownTo(ASHA, "AccountLink", false)
-    expect(markup).toContain('aria-label="Sign in"')
-  })
+  it.each([
+    ["answers with an error", async () => new Response("", { status: 500 })],
+    ["doesn't answer", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])(
+    "stays an empty place while the store %s, and asks again until it says who is signed in",
+    async (_, failure) => {
+      vi.useFakeTimers()
+      const asked = vi.spyOn(globalThis, "fetch").mockImplementation(failure)
+      const { AccountLink } = await parts()
+      const box = document.body.appendChild(document.createElement("div"))
+      const root = createRoot(box)
+      await act(async () => root.render(<AccountLink pages={PAGES} />))
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(box.innerHTML).toBe(drawn(<AccountLink pages={PAGES} />))
+      expect(box.querySelector("a")).toBeNull()
+
+      asked.mockImplementation(async () => Response.json({ user: ASHA }))
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(box.querySelector("a")!.getAttribute("aria-label")).toBe("Account")
+      asked.mockClear()
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(asked).not.toHaveBeenCalled()
+      await act(async () => root.unmount())
+    }
+  )
 
   it("shows only while its page exists", async () => {
     const answer = { ok: true, json: async () => ({ user: null }) }
