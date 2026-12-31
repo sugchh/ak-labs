@@ -52,7 +52,9 @@ describe("theme.css and DESIGN.md", () => {
 
   it("give each shadow, curve and time the same value, and theme.css has no other", () => {
     const front = readFileSync(DESIGN, "utf8").split(/^---$/m)[1] ?? ""
-    const theme = readFileSync(new URL("theme.css", APP), "utf8").replace(/\/\*[^]*?\*\//g, "")
+    // The tokens come first. Less motion gives the times another value further down.
+    const [tokens = ""] = readFileSync(new URL("theme.css", APP), "utf8").split(/^:root/m)
+    const theme = tokens.replace(/\/\*[^]*?\*\//g, "")
     // The stylesheet names a colour where the document writes it, and Prettier breaks a long value.
     const hexOf = (_: string, name: string) =>
       theme.match(new RegExp(`--color-${name}: (#\\w+);`))![1]!.toUpperCase()
@@ -69,7 +71,7 @@ describe("theme.css and DESIGN.md", () => {
       )
 
     const shadows = frontMap(front, "shadows")
-    expect(Object.keys(shadows)).toHaveLength(12)
+    expect(Object.keys(shadows)).toHaveLength(13)
     expect(written("shadow")).toEqual(shadows)
     const { colour, ...curves } = frontMap(front, "curves")
     expect(Object.keys(curves)).toHaveLength(3)

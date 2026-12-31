@@ -131,7 +131,7 @@ const bannedStyling = [
   // shared ones instead. Jute stays legal on its own for hairlines, rules, fact tags, panels and
   // cards, and for the lightbox's Close, the one light edge on the dark backdrop.
   [
-    String.raw`\b(?:aria-disabled|disabled|data-\[disabled\]|aria-\[disabled=true\])(?::[\w-]+)*:(?:bg|text|border(?:-[xysetrbl])?|ring|outline|fill|stroke)-jute\b|\brounded-pill\b.*\bborder-jute\b|\bborder-jute\b.*\brounded-pill\b`,
+    String.raw`\b(?:off|aria-disabled|disabled|data-\[disabled\]|aria-\[disabled=true\])(?::[\w-]+)*:(?:bg|text|border(?:-[xysetrbl])?|ring|outline|fill|stroke)-jute\b|\brounded-pill\b.*\bborder-jute\b|\bborder-jute\b.*\brounded-pill\b`,
     "A control is never jute (DESIGN.md, Colors): a pill or ring takes border-sutli, and a disabled control is text-dust on bg-khadi inside border-sutli. Jute is for hairlines, rules, fact tags, panels and cards; the lightbox's Close on its dark backdrop is the one jute edge on a control.",
   ],
 ]

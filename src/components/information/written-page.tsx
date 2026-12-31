@@ -11,7 +11,7 @@ import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
 import { WholeWords } from "@/components/ui/whole-words"
-import { pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
+import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
 import type {
   BannerBlock,
@@ -191,7 +191,7 @@ const isDrawn = (block: Block): block is StoreBlock => block.blockType in BLOCKS
 export function WrittenPage({ page }: { page: Page }) {
   const action = actionOf(page)
   return (
-    <div className={`${pageFrame} lg:pb-16 xl:pb-24`}>
+    <div className={`${pageContainer} ${pageFrame}`}>
       <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: page.title, path: `/${page.slug}` }} />
       <Opening title={page.title} hero={page.hero} action={action} />
       {page.layout.filter(isDrawn).map((block) => {

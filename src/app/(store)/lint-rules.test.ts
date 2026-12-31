@@ -102,6 +102,7 @@ const decided: Case[] = [
   { rejected: "drop-shadow-[0_1px_0_var(--color-kajal)]", names: "shadow-rest" },
   { rejected: "aria-disabled:text-jute", names: "text-dust" },
   { rejected: "disabled:bg-jute", names: "bg-khadi" },
+  { rejected: "off:text-jute", names: "text-dust" },
   { rejected: "aria-disabled:border-jute", names: "border-sutli" },
   { rejected: "aria-disabled:hover:bg-jute", names: "bg-khadi" },
   { rejected: "data-[disabled]:border-jute", names: "border-sutli" },

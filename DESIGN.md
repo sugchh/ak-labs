@@ -144,6 +144,7 @@ shadows:
   float: "0 0 0 1px rgb(34 28 22 / 0.06), 0 12px 24px -8px rgb(34 28 22 / 0.18), 0 32px 64px -16px rgb(34 28 22 / 0.3)"
   button: "inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12), 0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55)"
   button-over: "inset 0 1px 0 rgb(255 251 244 / 0.4), inset 0 -1px 0 rgb(34 28 22 / 0.14), 0 2px 4px rgb(34 28 22 / 0.18), 0 8px 18px -6px rgb(227 155 27 / 0.7)"
+  button-off: "inset 0 0 0 1.5px #8C7F70"
   outline: "0 1px 2px rgb(34 28 22 / 0.08)"
   field: "inset 0 1px 2px rgb(34 28 22 / 0.06)"
   print: "0 0 0 6px #FFFBF4, 0 0 0 7px rgb(34 28 22 / 0.1), 0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34)"
@@ -319,26 +320,26 @@ components:
     backgroundColor: "{colors.neem-soft}"
     textColor: "{colors.neem}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-info:
     backgroundColor: "{colors.khadi}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-warning:
     backgroundColor: "{colors.haldi-soft}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   notice-error:
     backgroundColor: "{colors.rani-soft}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "16px"
+    rounded: "{rounded.thumb}"
+    padding: "14px 16px"
   piece-card-photo:
     backgroundColor: "{colors.khadi}"
     rounded: "{rounded.md}"
@@ -677,7 +678,7 @@ The front matter gives each value. All are made from the stall's own kajal, and 
 - **Rest** (`shadows.rest`): a sheet that lies on the cloth.
 - **Lift** (`shadows.lift`): a card under a pointer.
 - **Float** (`shadows.float`): what opens over the page, such as a menu, a drawer, a dialog or a message.
-- **The small ones of three controls:** a haldi button (`shadows.button`, and `shadows.button-over` under a pointer), an outline or a ringed one (`shadows.outline`) and a field (`shadows.field`).
+- **The small ones of three controls:** a haldi button (`shadows.button`, `shadows.button-over` under a pointer, and `shadows.button-off` for its sutli edge while it is off), an outline or a ringed one (`shadows.outline`) and a field (`shadows.field`).
 - **Print** (`shadows.print`, and `shadows.print-small` on a phone): About's photographs alone, each a print with a cotton border on the page.
 - **Panel** (`shadows.panel`): the neem band of statements alone, which carries light words, so a hairline of cotton lights its top.
 - **Sticker** (`shadows.sticker`): a hard kajal offset with no blur, under the one tilted sticker a page may carry, and nowhere else.
@@ -692,7 +693,7 @@ The front matter gives each value. All are made from the stall's own kajal, and 
 
 ## Shapes
 
-The bigger the thing, the softer its corner, and everything a person presses is a pill. Six radii: 8px (`rounded.sm`) for fields, checkboxes, tags and badges, notices, the error summary, small panels and menu rows; 12px (`rounded.thumb`) for thumbnails, About's six photographs, the sort menu, the sort sheet's rows and the toast; 16px (`rounded.md`) for piece cards' photo wells, the tiles of Shop by type and of the home's type rail, the gallery's photographs, panels and the bag drawer's open corners; 20px (`rounded.tile`) for the plate's pair and a card's focus ring; 24px (`rounded.lg`) for hero photographs, large panels and empty states, dialogs, a bottom sheet's top corners and the phone menu's open corners; 999px (`rounded.pill`) for buttons, filter pills, the search field, the stepper, icon buttons, the bag's count badge and the header's initial, the mark's disc, radios, the last-few dot and the sticker. Where one corner stands inside another, the outer one is the inner one plus the space between them, so the two curves run side by side.
+The bigger the thing, the softer its corner, and everything a person presses is a pill. Six radii: 8px (`rounded.sm`) for fields, checkboxes, tags and badges, the error summary, small panels and the rows of an open menu; 12px (`rounded.thumb`) for thumbnails, a photograph inside a card, About's six photographs, notices, a header button with its word, the sort menu, the sort sheet's rows and the toast; 16px (`rounded.md`) for a phone's sheets and cards, the tiles of Shop by type and of the home's type rail, the gallery's photographs, panels and the bag drawer's open corners; 20px (`rounded.tile`) for a card from 768px and the plate's pair; 24px (`rounded.lg`) for a sheet from 768px, hero photographs, large panels and empty states, dialogs, a bottom sheet's top corners and the phone menu's open corners; 999px (`rounded.pill`) for buttons, filter pills, the search field, the stepper, icon buttons, the bag's count badge and the header's initial, the mark's disc, radios, the last-few dot and the sticker. Where one corner stands inside another, the outer one is the inner one plus the space between them, so the two curves run side by side.
 
 Edges are 1.5px by default: sutli on every control a person types into, ticks or presses (an unselected pill and a disabled control too), kajal on an outline button or a selected pill, jute between panels and round a fact tag, rani on an invalid field. One pixel is for rules that separate rather than edge (the header's nav rule, the footer's legal row, rows of comparable data). Two pixels is for the focus line, the marked type's ring, the selected thumbnail, a focused field's edge and the error summary's rani edge. Dashed jute marks the end panel and the delivery check's waiting box (1.5px) and the order timeline's connectors (2px). An invalid field changes its edge's colour and its fill, never its width, so nothing shifts. Forced colours take fills and shadows away, so there every button, sheet, card, menu and choice has an edge: a filled control and a sheet carry a transparent one that the browser paints. One label tilts, statically: the sticker at -6 degrees; a chalk aside stands straight.
 
@@ -805,7 +806,7 @@ The order summary and the delivery check are sheets (see Elevation & Depth). The
 
 ### Notices
 
-Inline, in the page's flow: a 20px icon, then a title in Body 700 and a line in Small, 12px from the icon, `rounded.sm`, 16px padding, at most the measure wide. With the text enlarged on a phone the side padding stays near its share of the screen, and the words go under the icon when they have no room beside it. Success is neem-soft with neem words and icon; information is khadi with kajal; a warning (a heads-up, a reserved piece, a changed bag) is haldi-soft with kajal and `triangle-alert`, and the pause notice carries its `pause`; an error is rani-soft with kajal words and a rani icon. Kajal words on every wash except neem's own. Made to order is a fact, never a warning. On Sign in, once the store has dropped a session it refused, an information notice above the form says "You've been signed out." over "Sign in again to carry on."; a shopper who was signed out while paying reads "We're checking your payment." over "Sign in to see your order, and don't pay again." there instead; a refusal's notice takes the place of either. A failed Google sign-in is an error notice above Continue with Google, and inside Instagram's or Facebook's browser a warning notice naming the app stands in its place. At checkout, inside those two apps, the same notice stands 16px under the Payment heading and above the ways to pay while paying online is open: "Paying online may not open inside Instagram. Open this page in your browser, or choose cash on delivery.", with cash named only where the bag can have it. What a press of Pay or Place order came to stands 16px under the button in the region a screen reader follows. Each answer there, a refusal and the payment window's words alike, comes into view whole as it appears, at every width: the page moves no further than it has to, in one step with no slide, and the focus stays where it was, but for the words of a press that got no answer, which take it. A press that leaves no way to pay has the focus on the reasons, in the button's place, and after it another PIN code moves neither the page nor the focus. Once the shopper is back from the payment window the focus is on Pay, and "Your bag changed while you paid", whose money goes back, is a warning notice that also describes Pay.
+Inline, in the page's flow: a 20px icon, then a title in Body 700 and a line in Small, 12px from the icon, `rounded.thumb`, 14px by 16px padding, at most the measure wide. With the text enlarged on a phone the side padding stays near its share of the screen, and the words go under the icon when they have no room beside it. Success is neem-soft with neem words and icon; information is khadi with kajal; a warning (a heads-up, a reserved piece, a changed bag) is haldi-soft with kajal and `triangle-alert`, and the pause notice carries its `pause`; an error is rani-soft with kajal words and a rani icon. Kajal words on every wash except neem's own. Made to order is a fact, never a warning. On Sign in, once the store has dropped a session it refused, an information notice above the form says "You've been signed out." over "Sign in again to carry on."; a shopper who was signed out while paying reads "We're checking your payment." over "Sign in to see your order, and don't pay again." there instead; a refusal's notice takes the place of either. A failed Google sign-in is an error notice above Continue with Google, and inside Instagram's or Facebook's browser a warning notice naming the app stands in its place. At checkout, inside those two apps, the same notice stands 16px under the Payment heading and above the ways to pay while paying online is open: "Paying online may not open inside Instagram. Open this page in your browser, or choose cash on delivery.", with cash named only where the bag can have it. What a press of Pay or Place order came to stands 16px under the button in the region a screen reader follows. Each answer there, a refusal and the payment window's words alike, comes into view whole as it appears, at every width: the page moves no further than it has to, in one step with no slide, and the focus stays where it was, but for the words of a press that got no answer, which take it. A press that leaves no way to pay has the focus on the reasons, in the button's place, and after it another PIN code moves neither the page nor the focus. Once the shopper is back from the payment window the focus is on Pay, and "Your bag changed while you paid", whose money goes back, is a warning notice that also describes Pay.
 
 ### Price
 
