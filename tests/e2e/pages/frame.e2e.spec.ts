@@ -482,6 +482,16 @@ test.describe("a phone's own screen", () => {
     await expect(says("format-detection")).toHaveAttribute("content", "telephone=no")
   })
 
+  // A page that still has the template's frame.
+  test("makes no phone link of a plain number on an order", async ({ page, shopper }) => {
+    await signIn(page, shopper)
+    await page.goto(`/orders/${shopper.order}`)
+    await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute(
+      "content",
+      "telephone=no"
+    )
+  })
+
   test("keeps the header clear of its camera when it is held sideways", async ({
     page,
     isMobile,
