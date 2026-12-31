@@ -9,7 +9,7 @@ const WIDE = "w-full md:w-auto"
 
 /**
  * What a page shows when it couldn't load: what happened in plain words, that it was nothing the shopper
- * did, then "Try again" and the way home, then what its own error page adds, such as payment-question.tsx.
+ * did, then "Try again" and the way home, then what its own error page adds, such as a question about a payment.
  * The page's one centred stack. Its marker takes the announcement bar off the page, and shows the ways to
  * someone under it (lib/layout.ts).
  */
