@@ -29,12 +29,12 @@ const linksIn = (scope: Locator) =>
 
 const box = async (part: Locator) => (await part.boundingBox())!
 
-// The settings' links, as the seed writes them: the shop, the four categories and About.
+// The settings' links, as the seed writes them: the shop, the four categories but for Art, which has
+// nothing for sale, and About.
 const SHOP_LINKS = [
   ["All pieces", "/shop"],
   ["Textiles", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Home and living", expect.stringMatching(/^\/shop\?category=\d+$/)],
-  ["Art", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Jewellery", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["About us", "/about"],
 ]
@@ -256,7 +256,7 @@ test.describe("the navigation's row", () => {
     // The mark stands over the strip's end, on the screen's edge.
     const mark = await box(edges())
     expect(mark.x + mark.width).toBeCloseTo(await page.evaluate(() => document.body.clientWidth), 0)
-    await nav(page).getByRole("link", { name: "Art" }).focus()
+    await nav(page).getByRole("link", { name: "Home and living" }).focus()
     await nav(page)
       .locator("ul")
       .evaluate((list) => (list.parentElement!.parentElement!.scrollLeft = 200))

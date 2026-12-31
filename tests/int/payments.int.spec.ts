@@ -38,6 +38,9 @@ async function payAtStripe({ clientSecret, paymentIntentID }: Record<string, str
   expect(answer.status).toBe(200)
 }
 
+/** No page is drawn here, so there is none to draw again. */
+const context = { disableRevalidate: true }
+
 const newProduct = (title: string): Promise<Product> =>
   payload.create({
     collection: "products",
@@ -50,6 +53,7 @@ const newProduct = (title: string): Promise<Product> =>
       priceInUSD: 1250,
       layout: [],
     },
+    context,
   })
 
 /** What a guest's checkout sends for a new cart that holds that many of each product. */
@@ -116,7 +120,8 @@ describe("paying for a cart", () => {
 
   it("starts no payment once a product in the cart has sold out", async () => {
     const { product, guest } = await cartOf(1, "Sabai basket")
-    await payload.update({ collection: "products", id: product.id, data: { inventory: 0 } })
+    const sold = { inventory: 0 }
+    await payload.update({ collection: "products", id: product.id, data: sold, context })
     const started = await post("payments/stripe/initiate", guest)
     expect(started.status).toBe(400)
     expect(started.body.cause.code).toBe("OutOfStock")

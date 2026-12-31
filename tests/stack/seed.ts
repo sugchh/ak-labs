@@ -28,18 +28,27 @@ const shared = {
   priceInUSDEnabled: true,
 }
 
+// Art has nothing for sale, so its link shows nowhere.
+const categories = new Map<string, number>()
+for (const title of ["Textiles", "Home and living", "Art", "Jewellery", "Fair finds"]) {
+  const slug = title.toLowerCase().replaceAll(" ", "-")
+  const { id } = await payload.create({ collection: "categories", data: { title, slug }, context })
+  categories.set(title, id)
+}
+const of = (title: string) => [categories.get(title)!]
+
 const products: Product[] = []
-for (const [title, inventory, priceInUSD] of [
-  ["Apron", 100, 3000],
-  ["Hoodie", 100, 500],
-  ["Sky Blue Floral Diary", 100, 1000],
-  ["Test Product", 100, 1000],
-  ["No Inventory Product", 0, 1000],
+for (const [title, inventory, priceInUSD, category] of [
+  ["Apron", 100, 3000, "Textiles"],
+  ["Hoodie", 100, 500, "Textiles"],
+  ["Sky Blue Floral Diary", 100, 1000, "Home and living"],
+  ["Test Product", 100, 1000, "Jewellery"],
+  ["No Inventory Product", 0, 1000, "Art"],
   // A test sells it out while a shopper has it in the cart.
-  ["Last One Product", 1, 1000],
+  ["Last One Product", 1, 1000, "Home and living"],
 ] as const) {
   const slug = title.toLowerCase().replaceAll(" ", "-")
-  const data = { ...shared, title, slug, inventory, priceInUSD }
+  const data = { ...shared, title, slug, inventory, priceInUSD, categories: of(category) }
   products.push(await payload.create({ collection: "products", data, context }))
 }
 
@@ -62,13 +71,6 @@ for (let slot = 0; slot < SLOTS; slot += 1) {
     },
   })
   if (id !== order) throw new Error(`The order of ${shopper.email} is ${id}, not ${order}`)
-}
-
-const categories = new Map<string, number>()
-for (const title of ["Textiles", "Home and living", "Art", "Jewellery"]) {
-  const slug = title.toLowerCase().replaceAll(" ", "-")
-  const { id } = await payload.create({ collection: "categories", data: { title, slug }, context })
-  categories.set(title, id)
 }
 
 // Two pages of the kind that the store owner writes in the admin panel: one in the template's design, and
@@ -115,8 +117,8 @@ await payload.create({
   },
   context,
 })
-// A page and a category that a case of admin.e2e.spec.ts takes away, with the links to them, and no other
-// case reads.
+// A page, a category (above) and a product (below) that two cases of admin.e2e.spec.ts take away, with the
+// links to them, and no other case reads.
 const fairDates = await payload.create({
   collection: "pages",
   data: {
@@ -126,11 +128,6 @@ const fairDates = await payload.create({
     hero: { type: "lowImpact", richText: richText(heading("h1", "Fair dates")) },
     layout: [{ blockType: "content" }],
   },
-  context,
-})
-const fairFinds = await payload.create({
-  collection: "categories",
-  data: { title: "Fair finds", slug: "fair-finds" },
   context,
 })
 const interior = await savePhotograph(20, "A loom by a window")
@@ -228,34 +225,56 @@ const brand = await payload.create({
   collection: "variantTypes",
   data: { name: "brand", label: "Brand" },
 })
-const withVariants = await payload.create({
-  collection: "products",
-  data: {
-    ...shared,
-    title: "Test Product With Variants",
-    slug: "test-product-variants",
-    enableVariants: true,
-    variantTypes: [brand.id],
-    priceInUSD: 1000,
-  },
-  context,
-})
+const brands = new Map<string, number>()
 for (const label of ["Payload", "Figma"]) {
-  const option = await payload.create({
+  const { id } = await payload.create({
     collection: "variantOptions",
     data: { label, value: label.toLowerCase(), variantType: brand.id },
   })
-  await payload.create({
-    collection: "variants",
+  brands.set(label, id)
+}
+// Two products that are sold as options, each with stock of its own.
+for (const { options, inventory, ...product } of [
+  {
+    title: "Test Product With Variants",
+    slug: "test-product-variants",
+    categories: of("Jewellery"),
+    options: ["Payload", "Figma"],
+    inventory: 50,
+  },
+  {
+    title: "Fair lamp",
+    slug: "fair-lamp",
+    categories: of("Fair finds"),
+    options: ["Payload"],
+    inventory: 1,
+  },
+]) {
+  const { id } = await payload.create({
+    collection: "products",
     data: {
-      product: withVariants.id,
-      options: [option.id],
-      inventory: 50,
-      priceInUSDEnabled: true,
+      ...shared,
+      ...product,
+      enableVariants: true,
+      variantTypes: [brand.id],
       priceInUSD: 1000,
-      _status: "published",
     },
+    context,
   })
+  for (const option of options) {
+    await payload.create({
+      collection: "variants",
+      data: {
+        product: id,
+        options: [brands.get(option)!],
+        inventory,
+        priceInUSDEnabled: true,
+        priceInUSD: 1000,
+        _status: "published",
+      },
+      context,
+    })
+  }
 }
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
@@ -264,7 +283,9 @@ const chosen = (label: string, relationTo: "pages" | "categories", value: number
 })
 const shopLinks = [
   typed("All pieces", "/shop"),
-  ...[...categories].map(([title, id]) => chosen(title, "categories", id)),
+  ...["Textiles", "Home and living", "Art", "Jewellery"].map((title) =>
+    chosen(title, "categories", categories.get(title)!)
+  ),
   chosen("About us", "pages", about.id),
 ]
 await payload.updateGlobal({
@@ -302,7 +323,7 @@ await payload.updateGlobal({
         heading: "The fair",
         links: [
           chosen("Fair dates", "pages", fairDates.id),
-          chosen("Fair finds", "categories", fairFinds.id),
+          chosen("Fair finds", "categories", categories.get("Fair finds")!),
         ],
       },
     ],

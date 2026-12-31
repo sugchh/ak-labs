@@ -22,14 +22,18 @@ export const redrawFrame: GlobalAfterChangeHook = ({ doc, global, req: { context
   return doc
 }
 
-/** After a change to a page or a category that moves it, shows it or hides it: a link follows it. */
-export const redrawLinks: CollectionAfterChangeHook = ({ doc, previousDoc, req: { context } }) => {
-  const isMoved = doc.slug !== previousDoc?.slug || doc._status !== previousDoc?._status
-  if (isMoved && !context.disableRevalidate) redraw()
+/**
+ * After a change to a page, a category, a product or one of its options, any of which can bring a link or
+ * take it away. A draft's own saves, which the admin panel makes by itself and names in the address, change
+ * nothing that a visitor sees.
+ */
+export const redrawLinks: CollectionAfterChangeHook = ({ doc, req: { context, query } }) => {
+  const isDraftsOwn = doc._status === "draft" && String(query?.draft) === "true"
+  if (!isDraftsOwn && !context.disableRevalidate) redraw()
   return doc
 }
 
-/** After a page or a category is deleted. */
+/** After one of them is deleted. */
 export const redrawLinksWithout: CollectionAfterDeleteHook = ({ doc, req: { context } }) => {
   if (!context.disableRevalidate) redraw()
   return doc

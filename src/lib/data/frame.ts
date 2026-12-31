@@ -37,8 +37,9 @@ function hrefOf(address: string): NavItem["href"] {
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : href.pathname!)
 
 /**
- * The paths among these that a page answers. A link follows a page or a category as it is published, moved
- * or taken away (hooks/redrawFrame.ts), and a product within the day that a page is kept.
+ * The paths among these that a page answers. A link follows a page, a category and a product as each is
+ * published, moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order takes stock
+ * off with no hook of Payload's, so after one a link follows within the day that a page is kept.
  */
 async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
   const namesIn = (folder: RegExp) => paths.flatMap((path) => folder.exec(path)?.[1] ?? [])

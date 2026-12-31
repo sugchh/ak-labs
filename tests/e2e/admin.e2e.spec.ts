@@ -162,32 +162,64 @@ test.describe("Admin Panel", () => {
     })
   }
 
-  // The seed gives this case a page, a category and a column of links of its own too.
+  // The links of a column that the seed keeps for the two cases below, with a page, a category and a product.
+  /** The names of the fair's links, as a visitor's next page shows them. */
+  const fairLinks = async (visitor: Page) => {
+    await visitor.goto("/about")
+    const fair = visitor.getByRole("contentinfo").getByRole("navigation", { name: "The fair" })
+    return fair.getByRole("link").allTextContents()
+  }
+  const addressOf = async (page: Page, collection: string, slug: string) => {
+    const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}&depth=1`)
+    const [doc] = (await found.json()).docs
+    return { doc, address: `/api/${collection}/${doc.id}` }
+  }
+
+  // FRM-3: the one product of Fair finds is sold as options, so its stock is theirs.
+  test("a link to a category leaves the store's pages at the next visit once nothing of it can be bought, and comes back", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const { doc, address } = await addressOf(page, "products", "fair-lamp")
+    const option = `/api/variants/${doc.variants.docs[0].id}`
+    const save = async (at: string, data: object) =>
+      expect(await page.request.patch(at, { data })).toBeOK()
+
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
+    await save(option, { inventory: 0 })
+    expect(await fairLinks(visitor)).toEqual(["Fair dates"])
+    await save(option, { inventory: 1 })
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
+    // With a draft over it, as the form keeps one by itself while the store owner types.
+    await save(`${address}?draft=true`, { title: "Fair lamp, a draft" })
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
+    await save(address, { _status: "draft" })
+    expect(await fairLinks(visitor)).toEqual(["Fair dates"])
+    await save(address, { _status: "published" })
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
+  })
+
   test("a link leaves the store's pages at the next visit once its page is unpublished or its category deleted, and comes back", async ({
     page,
     browser,
   }) => {
     const visitor = await (await browser.newContext()).newPage()
-    const linksShown = async () => {
-      await visitor.goto("/about")
-      const fair = visitor.getByRole("contentinfo").getByRole("navigation", { name: "The fair" })
-      return fair.getByRole("link").allTextContents()
-    }
-    const idOf = async (collection: string, slug: string) => {
-      const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}`)
-      return (await found.json()).docs[0].id
-    }
-    const dates = `/api/pages/${await idOf("pages", "fair-dates")}`
+    const { address: dates } = await addressOf(page, "pages", "fair-dates")
     const publish = async (_status: "draft" | "published") =>
       expect(await page.request.patch(dates, { data: { _status } })).toBeOK()
 
-    expect(await linksShown()).toEqual(["Fair dates", "Fair finds"])
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
+    // With a draft over it, as the form keeps one by itself while the store owner types.
+    const draft = await page.request.patch(`${dates}?draft=true`, { data: { title: "Fairs" } })
+    expect(draft).toBeOK()
+    expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
     await publish("draft")
-    expect(await linksShown()).toEqual(["Fair finds"])
-    const finds = `/api/categories/${await idOf("categories", "fair-finds")}`
+    expect(await fairLinks(visitor)).toEqual(["Fair finds"])
+    const { address: finds } = await addressOf(page, "categories", "fair-finds")
     expect(await page.request.delete(finds)).toBeOK()
-    expect(await linksShown()).toEqual([])
+    expect(await fairLinks(visitor)).toEqual([])
     await publish("published")
-    expect(await linksShown()).toEqual(["Fair dates"])
+    expect(await fairLinks(visitor)).toEqual(["Fair dates"])
   })
 })

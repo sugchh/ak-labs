@@ -47,6 +47,8 @@ describe("a NUL character that is sent to the store", () => {
         inventory: 1,
         layout: [],
       },
+      // No page is drawn here, so there is none to draw again.
+      context: { disableRevalidate: true },
     })
   })
 
