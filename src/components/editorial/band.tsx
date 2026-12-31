@@ -1,5 +1,6 @@
 import { Prose, textOf } from "@/components/editorial/prose"
 import { WholeWords } from "@/components/ui/whole-words"
+import { curly } from "@/lib/curly"
 import { pageContainer } from "@/lib/layout"
 import type { BandBlock } from "@/payload-types"
 
@@ -24,7 +25,7 @@ export function Band({
         {heading?.trim() && (
           <div className="@container lg:col-span-4">
             <h2 className="text-h2">
-              <WholeWords>{heading}</WholeWords>
+              <WholeWords>{curly(heading)}</WholeWords>
             </h2>
           </div>
         )}

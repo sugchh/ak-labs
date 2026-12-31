@@ -4,6 +4,7 @@ import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
 import { HERE } from "@/lib/address"
+import { curly } from "@/lib/curly"
 import { addressOfLink } from "@/lib/link-address"
 import { OWN_LINKS, OWN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
@@ -82,12 +83,16 @@ function itemsOf<Row extends { link: FrameLink }>(
     const address = addressOfLink(row.link)
     if (!address || isToEmptyCategory(row.link, forSale)) return []
     const { label, newTab } = row.link
-    return [{ row, item: { label, href: hrefOf(address), ...(newTab && { newTab }) } }]
+    return [
+      { row, item: { label: curly(label), href: hrefOf(address), ...(newTab && { newTab }) } },
+    ]
   })
 }
 
-/** An emptied field, which the admin panel keeps as no words or as nothing. */
-const wordsOf = (field: string | null | undefined) => field?.trim() || null
+/** A field as it was typed. An emptied one is kept in the admin panel as no words or as nothing. */
+const typedIn = (field: string | null | undefined) => field?.trim() || null
+/** A field that a shopper reads. */
+const wordsOf = (field: string | null | undefined) => curly(typedIn(field) ?? "") || null
 
 /** The frame's links and words. A page reads them once, however many of its parts ask. */
 export const readFrame = cache(async () => {
@@ -104,7 +109,7 @@ export const readFrame = cache(async () => {
   const menu = itemsOf(header.menuLinks, forSale)
   const menuHelp = itemsOf(header.helpLinks, forSale)
   const columns = (footer.columns ?? []).map((column) => ({
-    heading: column.heading,
+    heading: curly(column.heading),
     links: itemsOf(column.links, forSale),
   }))
   const legal = itemsOf(footer.legalLinks, forSale)
@@ -118,7 +123,7 @@ export const readFrame = cache(async () => {
     shown(rows).map(({ item }) => item)
 
   return {
-    announcement: (header.announcement ?? []).map(({ sentence }) => sentence),
+    announcement: (header.announcement ?? []).map(({ sentence }) => curly(sentence)),
     header: itemsShown(links),
     menu: itemsShown(menu),
     menuHelp: shown(menuHelp).map(({ row, item }) => ({ ...item, icon: row.icon })),
@@ -129,10 +134,10 @@ export const readFrame = cache(async () => {
     business: {
       projectOf: wordsOf(business.projectOf),
       legalName: wordsOf(business.legalName),
-      gstin: wordsOf(business.gstin),
+      gstin: typedIn(business.gstin),
       blurb: wordsOf(business.blurb),
       supportHours: wordsOf(business.supportHours),
-      whatsApp: wordsOf(business.whatsApp),
+      whatsApp: typedIn(business.whatsApp),
     },
     /** Which of the links that the frame places by itself have a page. */
     ownLinks: OWN_LINKS.filter((path) => answered.has(path)),

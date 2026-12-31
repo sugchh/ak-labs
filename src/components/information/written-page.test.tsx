@@ -184,6 +184,31 @@ describe("a written page", () => {
     )
   })
 
+  // FRM-60
+  it("reads the owner's straight quotes as curly ones, in the trail, a heading, a statement and a photograph", () => {
+    const row = { id: "1", icon: "hand", title: "The makers' own", text: 'We call it "fair"' }
+    const markup = draw({
+      title: "What's fair",
+      hero: { type: "photographs", photographs: [{ ...PHOTOGRAPH, alt: "Asha's loom" }] },
+      layout: [
+        { id: "1", blockType: "statements", heading: "How we're paid", statements: [row] },
+        {
+          id: "2",
+          blockType: "band",
+          heading: "Who's here",
+          richText: words(line(say("It's us"))),
+        },
+      ],
+    })
+    // What a search engine reads of the trail keeps the quotes of its own language.
+    const shown = markup.replace(/<script.*?<\/script>/g, "")
+    expect(shown).not.toMatch(/&#x27;|(?<!\w=)&quot;/)
+    for (const read of ["What’s fair", "Asha’s loom", "How we’re paid", "The makers’ own"]) {
+      expect(shown).toContain(read)
+    }
+    expect(shown).toContain("We call it “fair”")
+  })
+
   // FRM-38
   it("never breaks a phone number on a button or under a photograph", () => {
     const whole = '<span class="whitespace-nowrap">+91 98765 43210</span>'

@@ -2,6 +2,7 @@ import config from "@payload-config"
 import { getPayload, type Payload } from "payload"
 import { beforeAll, describe, expect, it } from "vitest"
 
+import { FOOTER_START } from "@/globals/Footer"
 import { readFrame } from "@/lib/data/frame"
 import type { Page, Product } from "@/payload-types"
 
@@ -213,6 +214,29 @@ describe("the settings of the store's frame", () => {
     expect((await readFrame()).announcement).toEqual([])
   })
 
+  // FRM-60. The address stays as it was typed.
+  it("read the owner's straight quotes as curly ones, in a label, a sentence and a heading", async () => {
+    await payload.updateGlobal({
+      slug: "header",
+      data: {
+        announcement: [{ sentence: "We're at the fair" }],
+        links: [typed('The "Kantha" fair', "https://example.com/it's-here")],
+      },
+      context,
+    })
+    await payload.updateGlobal({
+      slug: "footer",
+      data: { columns: [{ heading: "What's on", links: [typed("Shop", "/shop")] }] },
+      context,
+    })
+    const { announcement, header, footer } = await readFrame()
+    expect(announcement).toEqual(["We’re at the fair"])
+    expect(header).toEqual([{ label: "The “Kantha” fair", href: "https://example.com/it's-here" }])
+    expect(footer.map(({ heading }) => heading)).toEqual(["What’s on"])
+    // As a new store starts again, for the cases below.
+    await payload.updateGlobal({ slug: "footer", data: { columns: FOOTER_START.columns }, context })
+  })
+
   it("give each help link in the menu its icon, the question mark when none is chosen", async () => {
     const helpLinks = [
       { ...typed("Where's my order?", "/find-order"), icon: "order" as const },
@@ -220,7 +244,8 @@ describe("the settings of the store's frame", () => {
     ]
     await payload.updateGlobal({ slug: "header", data: { helpLinks, links: [] }, context })
     expect((await readFrame()).menuHelp).toEqual([
-      { label: "Where's my order?", href: { pathname: "/find-order" }, icon: "order" },
+      // FRM-60: typed with a straight apostrophe, and read with a curly one.
+      { label: "Where’s my order?", href: { pathname: "/find-order" }, icon: "order" },
       { label: "Sign in", href: { pathname: "/login" }, icon: "help" },
     ])
   })
@@ -244,7 +269,13 @@ describe("the settings of the store's frame", () => {
     const about = { label: "About the stall", href: { pathname: "/about" } }
     expect((await readFrame()).footer).toEqual([{ heading: "The stall", links: [about] }])
 
-    const data = { blurb: "", gstin: null }
+    const typed = { blurb: "The makers' own stall", legalName: 'Asha & "Sons"', whatsApp: null }
+    await payload.updateGlobal({ slug: "business", data: typed, context })
+    expect((await readFrame()).business).toMatchObject({
+      blurb: "The makers’ own stall",
+      legalName: "Asha & “Sons”",
+    })
+    const data = { blurb: "", gstin: null, legalName: "SPECTRA" }
     await payload.updateGlobal({ slug: "business", data, context })
     const emptied = await readFrame()
     expect(emptied.business).toMatchObject({ blurb: null, gstin: null, legalName: "SPECTRA" })

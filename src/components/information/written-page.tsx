@@ -15,6 +15,7 @@ import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
 import { WholeWords } from "@/components/ui/whole-words"
+import { curly } from "@/lib/curly"
 import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
 import type {
@@ -243,12 +244,13 @@ const isDrawn = (block: Block): block is StoreBlock => block.blockType in BLOCKS
 /** A page from the admin panel, by its document. */
 export function WrittenPage({ page }: { page: Page }) {
   const action = actionOf(page)
+  const title = curly(page.title)
   const PageOpening = page.hero.type === "photographs" ? OpeningWithPhotographs : Opening
   return (
     <div className={pageFrame}>
       <div className={pageContainer}>
-        <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: page.title, path: `/${page.slug}` }} />
-        <PageOpening title={page.title} hero={page.hero} action={action} />
+        <PageBreadcrumb trail={[HOME_CRUMB]} page={{ name: title, path: `/${page.slug}` }} />
+        <PageOpening title={title} hero={page.hero} action={action} />
       </div>
       {page.layout.filter(isDrawn).map((block, at) => {
         // Each part takes its own block's fields, and TypeScript can't tie the two.

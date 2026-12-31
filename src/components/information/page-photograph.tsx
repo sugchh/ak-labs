@@ -1,5 +1,6 @@
 import { getImageProps } from "next/image"
 
+import { curly } from "@/lib/curly"
 import type { Media } from "@/payload-types"
 
 /** A photograph with a size, which a file that is no picture, such as a film, has none of. */
@@ -32,9 +33,10 @@ export function PagePhotograph({
   className?: string
 }>) {
   if (!isPhotograph(media)) return null
+  const alt = curly(media.alt)
   const { props } = getImageProps({
     src: media.url,
-    alt: media.alt,
+    alt,
     width: media.width,
     height: media.height,
     sizes,
@@ -44,6 +46,6 @@ export function PagePhotograph({
   })
   return (
     // eslint-disable-next-line @next/next/no-img-element -- getImageProps wrote this img's attributes
-    <img {...props} alt={media.alt} className={className} />
+    <img {...props} alt={alt} className={className} />
   )
 }

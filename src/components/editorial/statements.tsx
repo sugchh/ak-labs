@@ -10,6 +10,7 @@ import {
 
 import { WrittenWords } from "@/components/editorial/written-words"
 import { WholeWords } from "@/components/ui/whole-words"
+import { curly } from "@/lib/curly"
 import { pageContainer, phoneInset8 } from "@/lib/layout"
 import type { StatementsBlock } from "@/payload-types"
 
@@ -50,7 +51,7 @@ export function Statements({
         {heading?.trim() && (
           <div className="@container lg:col-span-3">
             <h2 className="text-h2">
-              <WholeWords>{heading}</WholeWords>
+              <WholeWords>{curly(heading)}</WholeWords>
             </h2>
           </div>
         )}
@@ -67,7 +68,7 @@ export function Statements({
                   <Icon size={24} className="size-6" aria-hidden="true" focusable="false" />
                 </span>
                 <h3 className="mt-3 text-lead font-bold">
-                  <WholeWords>{title}</WholeWords>
+                  <WholeWords>{curly(title)}</WholeWords>
                 </h3>
                 {text?.trim() && (
                   <p className="mt-2 text-body">

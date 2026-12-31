@@ -49,7 +49,7 @@ test.describe("the frame's links", () => {
       const menu = await openMenu(page)
       expect(await linksIn(menu.getByRole("navigation", { name: "Menu" }))).toEqual(SHOP_LINKS)
       const help = menu.getByRole("region", { name: "Help" })
-      expect(await linksIn(help)).toEqual([["Where's my order?", "/find-order"]])
+      expect(await linksIn(help)).toEqual([["Where’s my order?", "/find-order"]])
       await expect(help).toContainText("We answer from 8 am to 8 pm IST, every day.")
       await menu.getByRole("button", { name: "Close menu" }).click()
     } else {
@@ -58,7 +58,7 @@ test.describe("the frame's links", () => {
 
     const footer = page.getByRole("contentinfo")
     expect(await linksIn(footer.getByRole("navigation", { name: "Help" }))).toEqual([
-      ["Where's my order?", "/find-order"],
+      ["Where’s my order?", "/find-order"],
     ])
     expect(await linksIn(footer.getByRole("navigation", { name: "Legal" }))).toEqual([
       ["Care notes", "/care-notes"],
@@ -81,7 +81,7 @@ test.describe("the frame's links", () => {
     // A link is fetched ahead once it is on the screen, and Next.js asks again as the pointer reaches it.
     const footer = page.getByRole("contentinfo")
     await footer.scrollIntoViewIfNeeded()
-    for (const name of ["About the stall", "Where's my order?"]) {
+    for (const name of ["About the stall", "Where’s my order?"]) {
       await footer.getByRole("link", { name }).hover()
     }
     await expect.poll(() => asked.length).toBeGreaterThan(0)
