@@ -52,15 +52,13 @@ test.describe("Admin Panel", () => {
   // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
     await page.goto("/admin/collections/pages")
-    await page.getByRole("link", { name: "About", exact: true }).click()
+    await page.getByRole("link", { name: "About the stall", exact: true }).click()
     await page.getByRole("button", { name: "Live Preview" }).click()
     const preview = page.frameLocator("iframe#live-preview-iframe")
-    await expect(preview.getByRole("heading", { name: "About the store" })).toBeVisible()
+    await expect(preview.getByRole("heading", { name: "About the stall" })).toBeVisible()
 
-    await page.locator(".rich-text-lexical h1").first().click()
-    await page.keyboard.press("ControlOrMeta+A")
-    await page.keyboard.type("A draft about the store")
-    await expect(preview.getByText("A draft about the store")).toBeVisible()
+    await page.locator('input[name="title"]').fill("A draft about the stall")
+    await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
   })
 
   // The page is drawn ahead of its visits and kept, so a change has to have it drawn again. The seed gives
@@ -87,12 +85,12 @@ test.describe("Admin Panel", () => {
     const [old, changed] = ["New this week", `Today, ${randomUUID().slice(0, 8)}`]
 
     await visitor.goto("/about")
-    await expect(stall).toHaveText(["About us", old])
+    await expect(stall).toHaveText(["About the stall", old])
     await page.goto("/admin/globals/footer")
 
     expect(await save(changed, "/shop?sort=title")).toBe(200)
     await visitor.goto("/about")
-    await expect(stall).toHaveText(["About us", changed])
+    await expect(stall).toHaveText(["About the stall", changed])
     await expect(stall.last()).toHaveAttribute("href", "/shop?sort=title")
 
     // The form refuses an address that is no path of the store and no safe address, and says why.
@@ -101,7 +99,7 @@ test.describe("Admin Panel", () => {
 
     expect(await save(old, "/shop?sort=-createdAt")).toBe(200)
     await visitor.goto("/about")
-    await expect(stall).toHaveText(["About us", old])
+    await expect(stall).toHaveText(["About the stall", old])
   })
 
   // A moment after each change the form asks the store about its fields, and it gives a save no wait. So the

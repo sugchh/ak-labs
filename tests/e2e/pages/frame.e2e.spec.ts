@@ -36,7 +36,7 @@ const SHOP_LINKS = [
   ["Textiles", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Home and living", expect.stringMatching(/^\/shop\?category=\d+$/)],
   ["Jewellery", expect.stringMatching(/^\/shop\?category=\d+$/)],
-  ["About us", "/about"],
+  ["About the stall", "/about"],
 ]
 
 test.describe("the frame's links", () => {
@@ -81,7 +81,7 @@ test.describe("the frame's links", () => {
     // A link is fetched ahead once it is on the screen, and Next.js asks again as the pointer reaches it.
     const footer = page.getByRole("contentinfo")
     await footer.scrollIntoViewIfNeeded()
-    for (const name of ["About us", "Where's my order?"]) {
+    for (const name of ["About the stall", "Where's my order?"]) {
       await footer.getByRole("link", { name }).hover()
     }
     await expect.poll(() => asked.length).toBeGreaterThan(0)
@@ -99,14 +99,14 @@ test.describe("the page shown", () => {
     test.skip(isMobile, "below 768 px the links are in the menu")
     await openAbout(page)
     const marked = nav(page).locator('[aria-current="page"]')
-    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveText("About the stall")
     await expect(marked).toHaveCSS("font-weight", "700")
     await expect(marked).toHaveCSS("text-decoration-line", "underline")
     await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
     // The width of the words at the weight that they aren't drawn in is kept under them.
     const width = (await box(marked)).width
     await marked.evaluate((link) => link.removeAttribute("aria-current"))
-    expect((await box(nav(page).getByRole("link", { name: "About us" }))).width).toBeCloseTo(
+    expect((await box(nav(page).getByRole("link", { name: "About the stall" }))).width).toBeCloseTo(
       width,
       1
     )
@@ -118,7 +118,7 @@ test.describe("the page shown", () => {
     await openAbout(page)
     const rows = (await openMenu(page)).getByRole("navigation", { name: "Menu" })
     const marked = rows.locator('[aria-current="page"]')
-    await expect(marked).toHaveText("About us")
+    await expect(marked).toHaveText("About the stall")
     await expect(marked).toHaveCSS("font-weight", "700")
     await expect(marked).toHaveCSS("text-decoration-line", "underline")
     await expect(marked).toHaveCSS("text-decoration-thickness", "3px")

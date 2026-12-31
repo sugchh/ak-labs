@@ -99,7 +99,7 @@ test.describe("a link to another page", () => {
     await push(page, "/about?category=1")
     await expect(main(page)).toBeFocused()
     await expect(main(page)).toHaveCSS("outline-style", "none")
-    await expect.poll(() => heard(page)).toEqual(["About the store"])
+    await expect.poll(() => heard(page)).toEqual(["About the stall"])
     await page.keyboard.press("Tab")
     await expect(main(page).getByRole("link").first()).toBeFocused()
   })
@@ -505,7 +505,7 @@ test.describe("a finger", () => {
 // FRM-9
 test.describe("an address with capital letters", () => {
   for (const [typed, small, heading] of [
-    ["/About?from=Menu", "/about?from=Menu", "About the store"],
+    ["/About?from=Menu", "/about?from=Menu", "About the stall"],
     ["/CARE-NOTES", "/care-notes", "Care notes"],
     [
       "/Products/Sky-Blue-Floral-Diary?Colour=Red",

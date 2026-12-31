@@ -1,8 +1,10 @@
 import type { CollectionConfig } from "payload"
 
+import { Band } from "@/blocks/Band/config"
 import { Banner } from "@/blocks/Banner/config"
 import { Carousel } from "@/blocks/Carousel/config"
-import { STORE_BLOCKS } from "@/blocks/storeBlocks"
+import { Statements } from "@/blocks/Statements/config"
+import { STORE_BLOCKS, STORE_ONLY_BLOCKS } from "@/blocks/storeBlocks"
 import { ThreeItemGrid } from "@/blocks/ThreeItemGrid/config"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { adminOnly } from "@/access/adminOnly"
@@ -24,6 +26,19 @@ import {
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { isInStoreFrame } from "@/lib/store-pages"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
+
+const BLOCKS = [
+  Band,
+  Statements,
+  CallToAction,
+  Content,
+  MediaBlock,
+  Archive,
+  Carousel,
+  ThreeItemGrid,
+  Banner,
+  FormBlock,
+]
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -56,6 +71,10 @@ export const Pages: CollectionConfig = {
     {
       name: "title",
       type: "text",
+      admin: {
+        description:
+          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none.",
+      },
       required: true,
     },
     {
@@ -90,19 +109,16 @@ export const Pages: CollectionConfig = {
             {
               name: "layout",
               type: "blocks",
-              blocks: [
-                CallToAction,
-                Content,
-                MediaBlock,
-                Archive,
-                Carousel,
-                ThreeItemGrid,
-                Banner,
-                FormBlock,
-              ],
-              // The store's design draws some of them so far, and a page in it takes no other.
+              admin: { description: "The parts of the page under its opening, in this order." },
+              blocks: BLOCKS,
+              // The store's design draws some of them so far, and a page in it takes no other. A page in
+              // the template's takes none of the store's own.
               filterOptions: ({ data }) =>
-                isInStoreFrame(`/${data?.slug}`) ? [...STORE_BLOCKS] : true,
+                isInStoreFrame(`/${data?.slug}`)
+                  ? [...STORE_BLOCKS]
+                  : BLOCKS.map(({ slug }) => slug).filter(
+                      (slug) => !STORE_ONLY_BLOCKS.includes(slug)
+                    ),
               required: true,
             },
           ],

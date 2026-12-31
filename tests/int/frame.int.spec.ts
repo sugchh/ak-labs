@@ -5,7 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { readFrame } from "@/lib/data/frame"
 import type { Page, Product } from "@/payload-types"
 
-import { line, linkTo, richText } from "../stack/rich-text"
+import { photograph } from "../stack/photograph.mjs"
+import { line, linkTo, richText, say } from "../stack/rich-text"
 
 // The links and the words of the store's frame, as the store owner edits them in the Header, Footer and
 // Business details settings, and as a page reads them.
@@ -240,7 +241,7 @@ describe("the settings of the store's frame", () => {
     })
 
     await page("About", "published")
-    const about = { label: "About us", href: { pathname: "/about" } }
+    const about = { label: "About the stall", href: { pathname: "/about" } }
     expect((await readFrame()).footer).toEqual([{ heading: "The stall", links: [about] }])
 
     const data = { blurb: "", gstin: null }
@@ -317,7 +318,7 @@ describe("an address typed by hand", () => {
 // A page in the store's own frame takes the blocks that the store's design draws, and no other. A page that
 // still has the template's takes them all.
 describe("a page's blocks", () => {
-  const withBlock = (slug: string, blockType: "archive" | "cta") =>
+  const pageOf = (slug: string, more: Partial<Page>) =>
     payload.create({
       collection: "pages",
       data: {
@@ -325,15 +326,42 @@ describe("a page's blocks", () => {
         slug,
         _status: "published",
         hero: { type: "none" },
-        layout: [{ blockType }],
+        layout: [{ blockType: "content" }],
+        ...more,
       },
       context,
     })
+  const withBlock = (slug: string, blockType: "archive" | "cta") =>
+    pageOf(slug, { layout: [{ blockType }] })
 
   it("are those that the page's design draws", async () => {
     await payload.delete({ collection: "pages", where: { slug: { equals: "about" } }, context })
     await expect(withBlock("about", "archive")).rejects.toThrow(/invalid: Content > Layout/)
     await expect(withBlock("about", "cta")).resolves.toBeDefined()
     await expect(withBlock("a-page-of-the-template", "archive")).resolves.toBeDefined()
+  })
+
+  it("are the store's own on a page in its design alone, as its opening with photographs is", async () => {
+    await payload.delete({ collection: "pages", where: { slug: { equals: "about" } }, context })
+    const words = richText(line(say("A project of Nanritam.")))
+    const own: Page["layout"] = [
+      { blockType: "band", heading: "Who runs the stall", richText: words },
+      { blockType: "statements", heading: "How the stall works", statements: [] },
+    ]
+    const hero = { type: "photographs", greeting: "Namaskar!" } as const
+    await expect(pageOf("a-page-of-the-template", { layout: own })).rejects.toThrow(/Layout/)
+    await expect(pageOf("another-of-the-template", { hero })).rejects.toThrow(/Type/)
+    await expect(pageOf("about", { hero, layout: own })).resolves.toMatchObject({ hero })
+  })
+
+  it("leave no room for a seventh photograph beside the words", async () => {
+    await payload.delete({ collection: "pages", where: { slug: { equals: "about" } }, context })
+    const data = await photograph(28)
+    const file = { name: "print.webp", data, mimetype: "image/webp", size: data.length }
+    const { id } = await payload.create({ collection: "media", data: { alt: "A print" }, file })
+    const beside = (count: number) =>
+      pageOf("about", { hero: { type: "photographs", photographs: Array(count).fill(id) } })
+    await expect(beside(7)).rejects.toThrow(/Photographs/)
+    await expect(beside(6)).resolves.toBeDefined()
   })
 })

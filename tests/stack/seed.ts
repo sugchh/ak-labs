@@ -73,8 +73,7 @@ for (let slot = 0; slot < SLOTS; slot += 1) {
   if (id !== order) throw new Error(`The order of ${shopper.email} is ${id}, not ${order}`)
 }
 
-// Two pages of the kind that the store owner writes in the admin panel: one in the template's design, and
-// About in the store's own, with a part of each kind that its design draws.
+// A page of the kind that the store owner writes in the admin panel, in the template's design.
 const careNotes = await payload.create({
   collection: "pages",
   data: {
@@ -130,30 +129,84 @@ const fairDates = await payload.create({
   },
   context,
 })
-const interior = await savePhotograph(20, "A loom by a window")
+// About as AboutLaptop and AboutPhone draw it, then a block of words and a notice of the kinds that a page may
+// also hold: older cases read their long words, their addresses and their link.
+const prints: number[] = []
+for (const [hue, alt] of [
+  [10, "A necklace of red beads"],
+  [60, "A brass pendant"],
+  [110, "An embroidered case"],
+  [160, "A brass elephant"],
+  [210, "A cream saree"],
+  [260, "A pen holder"],
+] as const) {
+  prints.push((await savePhotograph(hue, alt)).id)
+}
 const about = await payload.create({
   collection: "pages",
   data: {
-    title: "About",
+    title: "About the stall",
     slug: "about",
     _status: "published",
     hero: {
-      type: "mediumImpact",
+      type: "photographs",
+      greeting: "Namaskar!",
       richText: richText(
-        heading("h1", "About the store"),
-        line(say("A stall of Indian craft, bought from the people who make each piece."))
+        line(
+          say(
+            "We sell pieces from the crafts of India, starting with West Bengal, and send them almost everywhere in the country."
+          )
+        )
       ),
-      links: [{ link: { type: "custom", label: "See all pieces", url: "/shop" } }],
-      media: interior.id,
+      links: [{ link: { type: "custom", label: "See what’s new", url: "/shop" } }],
+      photographs: prints,
     },
     layout: [
+      {
+        blockType: "band",
+        heading: "Who runs the stall",
+        richText: richText(
+          line(
+            say(
+              "ArtisanKatha is a project of Nanritam. It helps artisans from different regions of India earn a decent livelihood by selling their crafts."
+            )
+          ),
+          line(
+            say(
+              "Nanritam is an NGO founded in 2002. It began with weekend eye camps in a remote part of West Bengal, and today it runs an eye hospital and a school there."
+            )
+          ),
+          line(say("SPECTRA, under Nanritam, sells you the pieces and writes your invoice."))
+        ),
+      },
+      {
+        blockType: "statements",
+        heading: "How the stall works",
+        statements: [
+          {
+            icon: "hand",
+            title: "Bought from the makers",
+            text: "We buy every piece from the people who make it, or from those who work with them.",
+          },
+          {
+            icon: "camera",
+            title: "Photographed as it is",
+            text: "We take every photograph ourselves. Each one shows the piece, or the batch it comes from.",
+          },
+          {
+            icon: "box",
+            title: "Wrapped and boxed",
+            text: "Each piece goes out wrapped in paper, packed in a card box.",
+          },
+        ],
+      },
       {
         blockType: "content",
         columns: [
           {
-            size: "full",
+            size: "half",
             richText: richText(
-              heading("h2", "Made by hand"),
+              heading("h2", "Handembroidered tablecloths"),
               line(
                 say("Each piece comes from a workshop that we know by name. We pay when we buy, "),
                 say("never once it has sold", 1),
@@ -161,6 +214,15 @@ const about = await payload.create({
                 linkTo("care notes", "/care-notes"),
                 say(" before you wash a saree.")
               ),
+              line(
+                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+              )
+            ),
+          },
+          {
+            size: "half",
+            richText: richText(
+              heading("h2", "Cast metal"),
               line(
                 say(
                   "Write to asha.of.the.stall@example.com, or call us on +91 98765 43210. You can "
@@ -176,45 +238,9 @@ const about = await payload.create({
         ],
       },
       {
-        blockType: "content",
-        columns: [
-          {
-            size: "half",
-            richText: richText(
-              heading("h2", "Handembroidered tablecloths"),
-              line(say("Kantha is a running stitch over old cloth.")),
-              line(
-                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
-              )
-            ),
-          },
-          {
-            size: "half",
-            richText: richText(
-              heading("h2", "Cast metal"),
-              line(say("Dokra is cast from wax, so no two are alike."))
-            ),
-          },
-        ],
-      },
-      {
         blockType: "banner",
         style: "info",
         content: richText(line(say("We answer every message ourselves, in the order they come."))),
-      },
-      {
-        blockType: "cta",
-        richText: richText(heading("h2", "Looking for something?"), line(say("Ask us."))),
-        links: [
-          {
-            link: {
-              type: "custom",
-              label: "Find my order",
-              url: "/find-order",
-              appearance: "outline",
-            },
-          },
-        ],
       },
     ],
   },
@@ -286,7 +312,7 @@ const shopLinks = [
   ...["Textiles", "Home and living", "Art", "Jewellery"].map((title) =>
     chosen(title, "categories", categories.get(title)!)
   ),
-  chosen("About us", "pages", about.id),
+  chosen("About the stall", "pages", about.id),
 ]
 await payload.updateGlobal({
   slug: "header",
@@ -315,7 +341,7 @@ await payload.updateGlobal({
       {
         heading: "The stall",
         links: [
-          chosen("About us", "pages", about.id),
+          chosen("About the stall", "pages", about.id),
           typed("New this week", "/shop?sort=-createdAt"),
         ],
       },
