@@ -24,7 +24,7 @@
 
 ## Dates
 
-- **DEL-9** A delivery promise is one day: "Arrives by Tuesday 5 January." It is worked out from the courier the store would book for that PIN code and way to pay, not from the fastest and the slowest of all of them. Fixes: G60.
+- **DEL-9** A delivery promise is one day: "Arrives by Tuesday 5 January." It is worked out from the courier the store would book for that PIN code and way to pay, not from the fastest and the slowest of all of them. It is the courier's own day and one spare day, by the store owner's word of 1 January 2027, and every page, email and order gives that same day. A parcel is late only once it has passed (ORD-2). Fixes: G60.
 - **DEL-10** The courier is asked about the real weight of the bag. Fixes: G61.
 - **DEL-11** Working days skip Sundays and the holidays on a list in the admin panel. The list holds 2027's holidays before the store opens. The admin panel warns when the list ends within 60 days. Fixes: G87.
 

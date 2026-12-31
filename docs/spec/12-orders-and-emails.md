@@ -13,7 +13,7 @@
 - **ORD-1** The courier's last scan leads the page: "Out for delivery today", with no second line, or "The courier couldn't deliver. They'll try again, so keep your phone handy." Fixes: G8.
 - **ORD-2** After the promised day, the page says "Running late. We're asking the courier", with WhatsApp and the rule for a late parcel. The words about the delivery fee stand there only when a fee was paid. It never promises a day that has passed. Fixes: G50.
 - **ORD-3** Your orders and the order's page open with the same first line. An order that waits for its call says so in both. Fixes: G58.
-- **ORD-4** The sentence about the call is the same on the page, in the email and in Your orders: "We'll call or WhatsApp you from +91 … within a day to confirm. Your parcel leaves after that." Fixes: U28.
+- **ORD-4** The sentence about the call is the same on the page, in the email and in Your orders: "We'll call or WhatsApp you from +91 … within a day to confirm. Your parcel leaves after that." The day counts on Sundays and holidays too, by the store owner's word of 1 January 2027. Fixes: U28.
 - **ORD-5** After a cash order, the page offers "Wrong number? WhatsApp us", with the order's number filled in. Fixes: U38.
 - **ORD-6** What's inside reads "2 pieces. Each: one hat." For one, it reads "One hat." Fixes: G57.
 - **ORD-7** While the page says Packed, the current step is Packed. The step after it is read out as "next", never as "now". A refund has the same words and the same reference on the page as in its email. Fixes: G84. Interface gap 76.

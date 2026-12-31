@@ -6,9 +6,9 @@ About, Help, Delivery and returns, Cash on delivery, Terms of sale, Privacy and 
 
 ## Requirements
 
-- **WRT-1** The facts these pages repeat are kept once, in a Business details setting: the seller's names, the address, the GSTIN, the grievance officer, the support addresses and hours, delivery charges, the cash limit, the return days and the dispatch days. The pages, the footer, the emails and the invoices read them from there.
+- **WRT-1** The facts these pages repeat are kept once, in a Business details setting: the seller's names, the address, the GSTIN, the grievance officer, the support addresses and hours, delivery charges, the cash limit, the return days, the days to report a parcel that never came (WRT-16) and the dispatch days. The pages, the footer, the emails and the invoices read them from there.
 - **WRT-2** The support and grievance addresses are kept in Business details, so one edit there changes them on every page, email and invoice. For now they stay the old store's addresses, by the store owner's choice. They move to the store's own domain before the store opens. Fixes: G44.
-- **WRT-3** About says nothing about how the photographs were made. The old store's sentences about it are left out, and nothing takes their place. The home has the one sentence about it, in the words table, and no other page says anything. Fixes: G96. Interface gap 83.
+- **WRT-3** The home and About each have a card "Photographed as it is", with the same one sentence from the words table, by the store owner's word of 1 January 2027. The old store's other sentences about the photographs are left out, and no other page says how they were made. Fixes: G96. Interface gap 83.
 - **WRT-4** Delivery and returns says "We deliver almost everywhere in India. Check your PIN code on any piece's page." Fixes: G78.
 - **WRT-5** Help answers "How do I change my email?" and "How do I close my account?", each with a WhatsApp message ready to send. Your details links to both. Fixes: G77.
 - **WRT-6** Help says what happens when a delivery is missed, and how a cash order's refund arrives by UPI. Fixes: G8, U8.
@@ -27,7 +27,7 @@ These replace the old store's words wherever they appear.
 | Product in stock, when no date can be shown | We send it within 2 working days                                                                                                                           |
 | Product page                                | Your screen may show the colour a little differently.                                                                                                      |
 | Small-batch product                         | Yours will look almost the same, with small differences.                                                                                                   |
-| Home, How the stall works                   | We take every photograph ourselves. Each one shows the piece, or the batch it comes from.                                                                  |
+| Home and About, Photographed as it is       | We take every photograph ourselves. Each one shows the piece, or the batch it comes from.                                                                  |
 | About, Who runs the stall                   | ArtisanKatha is a project of Nanritam. It helps artisans from different regions of India earn a decent livelihood by selling their crafts.                 |
 | About, Who runs the stall                   | Nanritam is an NGO founded in 2002. It began with weekend eye camps in a remote part of West Bengal, and today it runs an eye hospital and a school there. |
 | Delivery and returns, opening               | Delivery is ₹99, or free from ₹1,500. Return a piece within 7 days and we collect it free.                                                                 |
@@ -65,3 +65,4 @@ These come from the review of the old store's interface on 31 December 2026, and
 - **WRT-13** Help also answers "Do I need an account to order?", "How can I pay online?", "Money left my account, but I have no order. What now?", "Can I change the address after I order?" (ORD-22) and "My parcel is late. What can I do?" (ORD-2). Interface gap 96.
 - **WRT-14** On a phone, Help's questions stand before the ways to reach the store. A link to one question opens Help at it, with its answer open. Interface gaps 170, 175, 176.
 - **WRT-15** One thing has one name on every page, in the footer, in the browser's tab and in the emails: "About the stall", "Set a new password", "Grievance redressal", "Update your bag", "Reload this page", and "ready to ship" for a product in stock. Interface gaps 144, 181.
+- **WRT-16** Help answers "My parcel is marked delivered, but it never came. What now?", after "What if I miss the delivery?": "Message us within 3 days of the day it was marked delivered, with your order number. We'll ask the courier for proof. If they can't show that it reached you, we refund everything you paid." The store owner set the 3 days and the refund on 1 January 2027. The 3 days are kept in Business details (CAT-65).
