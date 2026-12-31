@@ -63,7 +63,7 @@ const FRAME: Frame = {
     supportHours: "8 am to 8 pm IST, every day",
     whatsApp: "+919876543210",
   },
-  pages: ["/search", "/login", "/account", "/help", "/bag"],
+  ownLinks: ["/search", "/login", "/account", "/help", "/bag"],
 }
 
 const linksIn = (html: string) => html.match(/<a\b[^>]*>/g) ?? []
@@ -109,7 +109,7 @@ describe("the shell", () => {
   // FRM-3: a link shows only when its page exists. No step has built these pages yet.
   it("leaves out the search, Help and the bag until their pages are there, on the checkout too", () => {
     const html = renderToStaticMarkup(
-      <SiteHeader frame={{ ...FRAME, header: [], menu: [], pages: ["/login", "/account"] }} />
+      <SiteHeader frame={{ ...FRAME, header: [], menu: [], ownLinks: ["/login", "/account"] }} />
     )
 
     expect(linksIn(html)).toEqual([expect.stringMatching(/aria-label="artisankatha, home"/)])

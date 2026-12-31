@@ -64,7 +64,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             </div>
           </NoScript>
           {children}
-          <ErrorHelp hours={frame.business.supportHours} pages={frame.pages} />
+          <ErrorHelp hours={frame.business.supportHours} ownLinks={frame.ownLinks} />
         </main>
         <SiteFooter frame={frame} />
         <PageChange />

@@ -7,6 +7,7 @@ import type { NavItem } from "@/components/layout/navigation"
 import { Spinner } from "@/components/ui/spinner"
 import { headerIcon } from "@/lib/layout"
 import { useOnDemand } from "@/lib/on-demand"
+import type { OwnLink } from "@/lib/own-pages"
 
 // The phone menu's button, below 1,024 px. Every page carries the header, so the button is all that
 // the first load holds: the drawer, with Base UI's Dialog under it, is a module of its own, fetched
@@ -17,7 +18,7 @@ const loadDrawer = () => import("@/components/layout/menu-drawer")
 /** The header's menu button below 1,024 px, which fetches and opens the phone menu. */
 export function MobileNav({
   items,
-  pages,
+  ownLinks,
   help,
   lockup,
   children,
@@ -25,7 +26,7 @@ export function MobileNav({
   /** The menu's rows. */
   items: readonly NavItem[]
   /** Which of the frame's own links have a page. */
-  pages: readonly string[]
+  ownLinks: readonly OwnLink[]
   /** The help links at the drawer's foot, drawn by the server. */
   help: ReactNode
   /** The lockup at the start of the drawer's top row, drawn by the server. */
@@ -55,7 +56,7 @@ export function MobileNav({
       {drawer.module ? (
         <drawer.module.MenuDrawer
           items={items}
-          pages={pages}
+          ownLinks={ownLinks}
           help={help}
           lockup={lockup}
           open={open}

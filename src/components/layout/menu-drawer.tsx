@@ -8,6 +8,7 @@ import { linkOf, type NavItem } from "@/components/layout/navigation"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { closeOnLink } from "@/lib/close-on-link"
+import type { OwnLink } from "@/lib/own-pages"
 
 // The phone menu (DESIGN.md, Header and Sheets and drawers): a sheet from the left. A 56 px top row
 // holds the lockup and the ringed Close, which takes the focus when the menu opens. Then the
@@ -24,7 +25,7 @@ const ROW =
 /** The open phone menu, a sheet from the left: the account's row, the navigation and the help links. */
 export function MenuDrawer({
   items,
-  pages,
+  ownLinks,
   help,
   lockup,
   open,
@@ -33,7 +34,7 @@ export function MenuDrawer({
 }: {
   items: readonly NavItem[]
   /** Which of the frame's own links have a page. */
-  pages: readonly string[]
+  ownLinks: readonly OwnLink[]
   /** The help links under the navigation, drawn by the server. */
   help: ReactNode
   lockup: ReactNode
@@ -60,7 +61,7 @@ export function MenuDrawer({
         </div>
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <div className="flex-1 overflow-y-auto overscroll-contain pb-4">
-          <MenuAccount pages={pages} />
+          <MenuAccount ownLinks={ownLinks} />
           {items.length > 0 && (
             <nav aria-label="Menu">
               <ul>

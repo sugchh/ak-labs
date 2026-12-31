@@ -4,7 +4,7 @@ import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
 import { addressOfLink } from "@/lib/link-address"
-import { OWN_PAGES } from "@/lib/own-pages"
+import { OWN_LINKS, OWN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
 
@@ -30,9 +30,6 @@ function hrefOf(address: string): NavItem["href"] {
     ...(hash && { hash: hash.slice(1) }),
   }
 }
-
-/** The links that the frame places by itself. Each shows once its page exists. */
-const OWN_LINKS = ["/search", "/login", "/account", "/help", "/bag"]
 
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : href.pathname!)
 
@@ -122,7 +119,8 @@ export const readFrame = cache(async () => {
       supportHours: wordsOf(business.supportHours),
       whatsApp: wordsOf(business.whatsApp),
     },
-    pages: OWN_LINKS.filter((path) => answered.has(path)),
+    /** Which of the links that the frame places by itself have a page. */
+    ownLinks: OWN_LINKS.filter((path) => answered.has(path)),
   }
 })
 

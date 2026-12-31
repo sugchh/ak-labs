@@ -37,8 +37,8 @@ const ROW =
 
 /** The header of every page: the menu, the lockup, search, Help, the account, the bag and the navigation. */
 export function SiteHeader({ frame }: { frame: Frame }) {
-  const { header, menu, menuHelp, pages, business } = frame
-  const hasSearch = pages.includes("/search")
+  const { header, menu, menuHelp, ownLinks, business } = frame
+  const hasSearch = ownLinks.includes("/search")
   return (
     <header className={`contents ${UNDER_SEARCH_START}`}>
       <PinnedRow>
@@ -46,14 +46,14 @@ export function SiteHeader({ frame }: { frame: Frame }) {
           <div className={`flex lg:hidden ${OFF_CHECKOUT}`}>
             <MobileNav
               items={menu}
-              pages={pages}
+              ownLinks={ownLinks}
               help={<MenuHelp links={menuHelp} hours={business.supportHours} />}
               lockup={<Lockup place="menu" />}
             >
               <MenuIcon size={24} className="size-6" focusable="false" />
             </MobileNav>
           </div>
-          <CheckoutBack pages={pages} />
+          <CheckoutBack ownLinks={ownLinks} />
           <Lockup place="header" />
           {hasSearch && (
             <div className={`hidden lg:block lg:grow lg:basis-60 ${OFF_CHECKOUT}`}>
@@ -62,7 +62,7 @@ export function SiteHeader({ frame }: { frame: Frame }) {
           )}
           <div className={`ml-auto flex items-center gap-1 md:gap-2 ${OFF_CHECKOUT}`}>
             {hasSearch && <SearchLink />}
-            {pages.includes(HELP.href) && (
+            {ownLinks.includes(HELP.href) && (
               <Link
                 href={HELP.href}
                 aria-label={HELP.label}
@@ -71,11 +71,11 @@ export function SiteHeader({ frame }: { frame: Frame }) {
                 <CircleHelpIcon size={24} className="size-6" focusable="false" />
               </Link>
             )}
-            <AccountLink pages={pages} />
+            <AccountLink ownLinks={ownLinks} />
             {/* The count comes with the bag, at step 10. */}
-            {pages.includes("/bag") && <BagLink count={0} />}
+            {ownLinks.includes("/bag") && <BagLink count={0} />}
           </div>
-          <CheckoutLinks pages={pages} />
+          <CheckoutLinks ownLinks={ownLinks} />
         </div>
       </PinnedRow>
       {header.length > 0 && (

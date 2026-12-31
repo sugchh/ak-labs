@@ -123,9 +123,9 @@ describe("the settings of the store's frame", () => {
   })
 
   it("tell the frame which of its own links have a page", async () => {
-    expect((await readFrame()).pages).toEqual(["/login", "/account"])
+    expect((await readFrame()).ownLinks).toEqual(["/login", "/account"])
     const help = await page("Help", "published")
-    expect((await readFrame()).pages).toEqual(["/login", "/account", "/help"])
+    expect((await readFrame()).ownLinks).toEqual(["/login", "/account", "/help"])
     await payload.delete({ collection: "pages", id: help.id, context })
   })
 

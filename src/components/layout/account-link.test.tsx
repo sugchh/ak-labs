@@ -24,7 +24,7 @@ vi.mock("next/link", () => ({
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const PAGES = ["/login", "/account"]
+const OWN_LINKS = ["/login", "/account"] as const
 const ASHA = { id: 1, email: "asha@example.com", name: "Asha Devi" }
 
 /** The two parts, afresh: each page asks once who is signed in, and keeps the answer. */
@@ -40,7 +40,7 @@ async function shownTo(user: object | null, part: "AccountLink" | "MenuAccount")
   const { [part]: Part } = await parts()
   const box = document.body.appendChild(document.createElement("div"))
   const root = createRoot(box)
-  await act(async () => root.render(<Part pages={PAGES} />))
+  await act(async () => root.render(<Part ownLinks={OWN_LINKS} />))
   const markup = box.innerHTML
   await act(async () => root.unmount())
   return { markup, asked }
@@ -69,7 +69,7 @@ describe("the header's account link", () => {
 
   it("is an empty place of its own size on the page as it is drawn, so a signed-in shopper never reads Sign in", async () => {
     const { AccountLink } = await parts()
-    const place = drawn(<AccountLink pages={PAGES} />)
+    const place = drawn(<AccountLink ownLinks={OWN_LINKS} />)
     expect(place).toMatch(/^<span aria-hidden="true" class="[^"]+"><\/span>$/)
     const size = /class="([^"]+)"/.exec(place)![1]!.split(" ")
     expect(size).toEqual(expect.arrayContaining(["h-11", "w-[min(2.75rem,20vw)]"]))
@@ -110,9 +110,9 @@ describe("the header's account link", () => {
       const { AccountLink } = await parts()
       const box = document.body.appendChild(document.createElement("div"))
       const root = createRoot(box)
-      await act(async () => root.render(<AccountLink pages={PAGES} />))
+      await act(async () => root.render(<AccountLink ownLinks={OWN_LINKS} />))
       await act(() => vi.advanceTimersByTimeAsync(60_000))
-      expect(box.innerHTML).toBe(drawn(<AccountLink pages={PAGES} />))
+      expect(box.innerHTML).toBe(drawn(<AccountLink ownLinks={OWN_LINKS} />))
       expect(box.querySelector("a")).toBeNull()
 
       asked.mockImplementation(async () => Response.json({ user: ASHA }))
@@ -131,7 +131,7 @@ describe("the header's account link", () => {
     const { AccountLink } = await parts()
     const box = document.body.appendChild(document.createElement("div"))
     const root = createRoot(box)
-    await act(async () => root.render(<AccountLink pages={["/account"]} />))
+    await act(async () => root.render(<AccountLink ownLinks={["/account"]} />))
     expect(box.childElementCount).toBe(0)
     await act(async () => root.unmount())
   })
@@ -162,7 +162,7 @@ describe("the menu's account row", () => {
 
   it("is empty until the store has answered, with no link, words or icon, never Sign in", async () => {
     const { MenuAccount } = await parts()
-    const markup = drawn(<MenuAccount pages={PAGES} />)
+    const markup = drawn(<MenuAccount ownLinks={OWN_LINKS} />)
     expect(markup).not.toContain("<a ")
     expect(words(markup)).toEqual([])
     expect(markup).not.toContain("data-icon")

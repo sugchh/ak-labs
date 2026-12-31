@@ -163,7 +163,9 @@ describe("a written page", () => {
       },
     })
     const markup = draw({ hero: { type: "lowImpact", links: [to("published"), to("draft")] } })
-    expect(markup).toMatch(/<a href="\/care" class="[^"]*bg-haldi[^"]*"><span>To a published page<\/span><\/a>/)
+    expect(markup).toMatch(
+      /<a href="\/care" class="[^"]*bg-haldi[^"]*"><span>To a published page<\/span><\/a>/
+    )
     expect(markup).not.toContain("draft")
   })
 
