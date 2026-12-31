@@ -2,7 +2,8 @@
 // Next.js draws a route's error page in the browser, so this file is a Client Component.
 
 import { ErrorState } from "@/components/feedback/error-state"
-import { ERROR_WORDS, useErrorPage, type ErrorPageProps } from "@/lib/error-page"
+import { useErrorPage, type ErrorPageProps } from "@/lib/error-page"
+import { ERROR_WORDS } from "@/lib/error-words"
 import { pageContainer } from "@/lib/layout"
 
 /**

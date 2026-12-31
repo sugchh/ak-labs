@@ -22,6 +22,7 @@ describe("the page for one that couldn't load at all", () => {
       "next/navigation",
       "@/components/layout/mark",
       "@/lib/error-page",
+      "@/lib/error-words",
       "@/lib/paying",
     ])
   })

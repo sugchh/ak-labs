@@ -5,7 +5,8 @@
 import { usePathname } from "next/navigation"
 
 import { KA } from "@/components/layout/mark"
-import { ERROR_WORDS, useFailedTab, useLoggedError, type ErrorPageProps } from "@/lib/error-page"
+import type { ErrorPageProps } from "@/lib/error-page"
+import { ERROR_WORDS } from "@/lib/error-words"
 import { isPaying, WERE_YOU_PAYING } from "@/lib/paying"
 
 // It carries its own style, in the design's colours. Next.js would send whatever stylesheet and typeface it
@@ -30,13 +31,13 @@ a:focus-visible, button:focus-visible { outline: 3px solid #221c16; outline-offs
  * The page for one that couldn't load at all, not even its header: the logo, a way home and another try.
  * Each link loads its page whole, since the page left behind can't be trusted to change by itself.
  */
-export default function GlobalError({ error, retry }: ErrorPageProps) {
-  useLoggedError(error)
-  useFailedTab(`${ERROR_WORDS.tab} | ArtisanKatha`)
+export default function GlobalError({ retry }: ErrorPageProps) {
   const path = usePathname()
   return (
     <html lang="en-IN">
       <body>
+        {/* The page's own title went with its root layout. */}
+        <title>{`${ERROR_WORDS.tab} | ArtisanKatha`}</title>
         <style>{STYLE}</style>
         <header>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the whole page comes again */}

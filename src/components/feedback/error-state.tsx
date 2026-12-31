@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 import { StoreLink as Link } from "@/components/layout/store-link"
 import { buttonVariants } from "@/components/ui/button-variants"
-import { ERROR_WORDS } from "@/lib/error-page"
+import { ERROR_WORDS } from "@/lib/error-words"
 
 // The page's one haldi button, and the outline one beside it: large, across a phone's column.
 const WIDE = "w-full md:w-auto"
