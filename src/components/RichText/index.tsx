@@ -12,8 +12,6 @@ import {
   RichText as RichTextWithoutBlocks,
 } from "@payloadcms/richtext-lexical/react"
 
-import { CodeBlock, CodeBlockProps } from "@/blocks/Code/Component"
-
 import type {
   BannerBlock as BannerBlockProps,
   CallToActionBlock as CTABlockProps,
@@ -25,8 +23,7 @@ import { addressOfTextLink } from "@/lib/link-address"
 import { cn } from "@/utilities/cn"
 
 type NodeTypes =
-  | DefaultNodeTypes
-  | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps | CodeBlockProps>
+  DefaultNodeTypes | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps>
 
 /** A link, or its words alone when it leads nowhere that a page may lead to. */
 function TextLink({
@@ -60,7 +57,6 @@ const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) 
         disableInnerContainer={true}
       />
     ),
-    code: ({ node }) => <CodeBlock className="col-start-2" {...node.fields} />,
     cta: ({ node }) => <CallToActionBlock {...node.fields} />,
   },
 })
