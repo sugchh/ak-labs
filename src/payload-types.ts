@@ -1974,7 +1974,7 @@ export interface Business {
   id: number;
   projectOf?: string | null;
   /**
-   * The body that sells the pieces, and the holder of the GSTIN.
+   * The body that sells the products, and the holder of the GSTIN.
    */
   legalName?: string | null;
   gstin?: string | null;
