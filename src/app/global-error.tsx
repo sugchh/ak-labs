@@ -25,7 +25,7 @@ h1 { margin: 24px 0 28px; outline: none; font-size: min(1.75rem, 14vw); line-hei
 p { margin: 24px 0 0 }
 h1 + p { margin: 0; font-size: clamp(1.0625rem, 1.024rem + 0.158vw, 1.125rem); line-height: 1.5556; font-weight: 500 }
 h1 + p:not(:empty) { margin: -16px 0 28px }
-a, button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 52px; padding: 8px 32px; border: 1.5px solid #221c16; border-radius: 999px; box-shadow: 0 1px 2px rgb(34 28 22 / 0.08); color: #221c16; font: 700 1rem/1.25 ui, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 150ms, scale 160ms }
+a, button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 52px; padding: 8px 32px; border: 1.5px solid #221c16; border-radius: 999px; box-shadow: 0 1px 2px rgb(34 28 22 / 0.08); color: #221c16; font: 700 1rem/1.25 ui, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 150ms, scale 160ms cubic-bezier(0.23, 1, 0.32, 1) }
 button { border-width: 0; background: #f2b035; box-shadow: inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12), 0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55) }
 a:active { background: #f4e9d6 }
 button:active:not([aria-busy]) { background: #e39b1b }

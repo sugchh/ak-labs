@@ -47,7 +47,18 @@ describe("theme.css and DESIGN.md", () => {
       const type = frontMap(typography, role, "  ")
       expect(token(`--text-${role}`), role).toBe(type.fontSize)
       expect(token(`--text-${role}--line-height`), role).toBe(type.lineHeight)
+      // A role that leaves these out takes the browser's own.
+      expect(token(`--text-${role}--font-weight`) ?? "400", role).toBe(type.fontWeight)
+      expect(token(`--text-${role}--letter-spacing`) ?? "normal", role).toBe(type.letterSpacing)
     }
+  })
+
+  it("give the space between two sections the same value", () => {
+    const front = readFileSync(DESIGN, "utf8").split(/^---$/m)[1] ?? ""
+    const theme = readFileSync(new URL("theme.css", APP), "utf8")
+    const { section } = frontMap(front, "spacing")
+    expect(section).toMatch(/^clamp\(/)
+    expect(theme).toContain(`--spacing-section: ${section};`)
   })
 
   it("give each shadow, curve and time the same value, and theme.css has no other", () => {

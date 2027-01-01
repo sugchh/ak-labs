@@ -70,6 +70,15 @@ describe("the page for one that couldn't load at all", () => {
     expect(drawnAt("/")).not.toMatch(/font(?:-size)?: [^;}]*\dpx/)
   })
 
+  // FRM-54
+  it("answers a press on the design's own curve, in its time", () => {
+    const theme = read("(store)/theme.css")
+    const token = (name: string) => new RegExp(`--${name}: ([^;]+);`).exec(theme)![1]
+    expect(drawnAt("/")).toContain(
+      `, scale ${token("transition-duration-press")} ${token("ease-answer")} }`
+    )
+  })
+
   // FRM-69: a screen reader hears words come only in a place that it knows of already.
   it("has a place for the words of a lost press from the start, which takes no room", () => {
     expect(drawnAt("/")).toContain('</h1><p role="status"></p>')

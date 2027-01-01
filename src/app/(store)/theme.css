@@ -151,6 +151,8 @@
   --container-drawer: 27.5rem;
   --container-menu: 25rem;
   --container-dialog: 32.5rem;
+  /* Between two sections of a page, 48 px on a phone and 64 px at 1,440 px. */
+  --spacing-section: clamp(3rem, 2.629rem + 1.524vw, 4rem);
   --aspect-*: initial;
   --aspect-piece: 4 / 5;
   --aspect-hero: 3 / 4;
