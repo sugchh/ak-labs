@@ -1,0 +1,187 @@
+import config from "@payload-config"
+import { getPayload, type Payload } from "payload"
+import { beforeAll, describe, expect, it } from "vitest"
+
+import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
+
+import { call } from "./call"
+
+// What the store lets a browser do with a cart, by the requests that the shop plugin and
+// providers/Auth/useShopOf.ts send.
+const context = { disableRevalidate: true }
+let payload: Payload
+
+type Person = { id: number; token: string }
+/** Makes an account, and signs it in. The first one of a store is its admin. */
+async function person(name: string): Promise<Person> {
+  const data = { email: `${name}@artisankatha.test`, password: "not-for-production" }
+  const { id } = await payload.create({ collection: "users", data })
+  return { id, token: (await call(POST, "users/login", { body: data })).body.token }
+}
+let owner: Person
+let asha: Person
+let bina: Person
+
+let made = 0
+const product = async (more: object = {}) => {
+  made += 1
+  const data = {
+    title: `Product ${made}`,
+    slug: `product-${made}`,
+    _status: "published" as const,
+    inventory: 9,
+    priceInUSDEnabled: true,
+    priceInUSD: 100,
+    layout: [],
+    ...more,
+  }
+  return (await payload.create({ collection: "products", data, context })).id
+}
+
+type Line = { product: number; variant?: number; quantity: number }
+const one = (id: number): Line => ({ product: id, quantity: 1 })
+const save = (items: Line[], more: object = {}, token?: string) =>
+  call(POST, "carts", { body: { currency: "USD", items, ...more }, token })
+/** A cart of somebody who isn't signed in, and the secret that opens it. */
+async function guests(items: Line[]) {
+  const { status, body } = await save(items)
+  expect(status).toBe(201)
+  const { id, secret } = body.doc as { id: number; secret: string }
+  return { id, secret, address: `carts/${id}?secret=${secret}` }
+}
+const inCart = async (id: number) => {
+  const { items, subtotal } = await payload.findByID({ collection: "carts", id, depth: 0 })
+  return { products: items?.map((line) => line.product), subtotal }
+}
+
+beforeAll(async () => {
+  payload = await getPayload({ config })
+  owner = await person("owner")
+  asha = await person("asha")
+  bina = await person("bina")
+})
+
+// The newest cart of an account is the one that it opens, so whoever could name another's account on a cart
+// of theirs would choose what that shopper buys.
+describe("the owner of a cart", () => {
+  it("is never an account that whoever saves it isn't signed in to", async () => {
+    const theirs = { customer: asha.id }
+    const guest = await guests([one(await product())])
+    const { body } = await save([], { customer: bina.id }, bina.token)
+    const answers = [
+      await save([], theirs),
+      await save([], theirs, bina.token),
+      await save([], { customer: String(asha.id) }, bina.token),
+      await call(PATCH, guest.address, { body: theirs }),
+      await call(PATCH, guest.address, { body: theirs, token: bina.token }),
+      await call(PATCH, `carts/${body.doc.id}`, { body: theirs, token: bina.token }),
+      await call(PATCH, "carts?where[id][exists]=true", { body: theirs, token: bina.token }),
+    ]
+    expect(answers.map(({ status }) => status)).toEqual(answers.map(() => 403))
+    const { totalDocs } = await payload.count({
+      collection: "carts",
+      where: { customer: { equals: asha.id } },
+    })
+    expect(totalDocs).toBe(0)
+  })
+
+  it("is the account that somebody is signed in to, for a new cart and for the one from before the sign-in", async () => {
+    const guest = await guests([one(await product())])
+    const given = await call(PATCH, guest.address, {
+      body: { customer: asha.id },
+      token: asha.token,
+    })
+    expect(given.status).toBe(200)
+    expect(given.body.doc.customer.id).toBe(asha.id)
+    expect((await save([], { customer: asha.id }, asha.token)).status).toBe(201)
+    // The secret opens it for nobody any more.
+    expect((await call(GET, guest.address)).status).toBe(404)
+  })
+
+  it("is whoever the store owner says", async () => {
+    const { status, body } = await save([], { customer: bina.id }, owner.token)
+    expect(status).toBe(201)
+    const moved = { customer: asha.id }
+    expect(
+      (await call(PATCH, `carts/${body.doc.id}`, { body: moved, token: owner.token })).status
+    ).toBe(200)
+  })
+})
+
+// BAG-13 and BAG-18: the plugin looks each product up as it saves a cart, and refused the whole of it for one
+// that is gone.
+describe("a product that the store owner took away", () => {
+  const trash = (collection: "products" | "variants", id: number) =>
+    payload.update({ collection, id, data: { deletedAt: new Date().toISOString() }, context })
+  const remove = (collection: "products" | "variants", id: number) =>
+    payload.delete({ collection, id, context })
+  const WAYS = { "is in the trash": trash, "is deleted for good": remove }
+
+  /** A product that is sold as options, and one of them. */
+  async function withOption() {
+    const kind = await payload.create({
+      collection: "variantTypes",
+      data: { name: `size-${made}`, label: "Size" },
+    })
+    const choice = await payload.create({
+      collection: "variantOptions",
+      data: { label: "Large", value: `large-${made}`, variantType: kind.id },
+    })
+    const id = await product({ enableVariants: true, variantTypes: [kind.id] })
+    const data = {
+      product: id,
+      options: [choice.id],
+      _status: "published" as const,
+      inventory: 9,
+      priceInUSDEnabled: true,
+      priceInUSD: 300,
+    }
+    const option = await payload.create({ collection: "variants", data, context })
+    return { product: id, variant: option.id, quantity: 1 }
+  }
+
+  for (const [how, takeAway] of Object.entries(WAYS)) {
+    it(`leaves a guest's cart as it goes to an account, when it ${how}`, async () => {
+      const [stays, goes] = [await product(), await product()]
+      const guest = await guests([one(stays), one(goes)])
+      await takeAway("products", goes)
+      const { id, token } = await person(`first-${made}`)
+      const given = await call(PATCH, guest.address, { body: { customer: id }, token })
+      expect(given.status).toBe(200)
+      expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 100 })
+    })
+
+    it(`leaves both carts as they become one, when it ${how}`, async () => {
+      const [mine, theirs, gone, lost] = [
+        await product(),
+        await product(),
+        await product(),
+        await product(),
+      ]
+      const { id, token } = await person(`second-${made}`)
+      const own = await save([one(mine), one(gone)], { customer: id }, token)
+      const guest = await guests([one(theirs), one(lost)])
+      await takeAway("products", gone)
+      await takeAway("products", lost)
+      const merged = await call(POST, `carts/${own.body.doc.id}/merge`, {
+        body: { sourceCartID: guest.id, sourceSecret: guest.secret },
+        token,
+      })
+      expect([merged.status, merged.body.success]).toEqual([200, true])
+      expect(await inCart(own.body.doc.id)).toEqual({ products: [mine, theirs], subtotal: 200 })
+    })
+
+    it(`leaves a cart with its option, when that ${how}`, async () => {
+      const [stays, sized] = [await product(), await withOption()]
+      const guest = await guests([one(stays), sized])
+      expect(await inCart(guest.id)).toEqual({
+        products: [stays, sized.product],
+        subtotal: 400,
+      })
+      await takeAway("variants", sized.variant)
+      // Any save does it, as a press on the cart is one.
+      expect((await call(PATCH, guest.address, { body: { currency: "USD" } })).status).toBe(200)
+      expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 100 })
+    })
+  }
+})

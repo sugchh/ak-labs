@@ -5,32 +5,13 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { sendOrderAccessEmail } from "@/components/forms/FindOrderForm/sendOrderAccessEmail"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
-import { STORE } from "../stack/settings.mjs"
+import { call } from "./call"
 
 // A NUL character in a form or a search (FRM-40). Postgres refuses one in any text, and nobody types one,
 // so the store takes it out. An address with one is src/lib/nul-address.test.ts.
 const password = "not-for-production"
 const NUL = "\0"
 let payload: Payload
-
-const call = async (
-  handler: typeof POST,
-  route: string,
-  { body, token }: { body?: object; token?: string } = {}
-) => {
-  const url = new URL(`${STORE}/api/${route}`)
-  const request = new Request(url, {
-    method: handler === GET ? "GET" : handler === PATCH ? "PATCH" : "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(token && { authorization: `JWT ${token}` }),
-    },
-    body: body && JSON.stringify(body),
-  })
-  const slug = url.pathname.split("/").slice(2)
-  const answer = await handler(request, { params: Promise.resolve({ slug }) })
-  return { status: answer.status, body: await answer.json() }
-}
 
 describe("a NUL character that is sent to the store", () => {
   beforeAll(async () => {

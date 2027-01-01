@@ -1,6 +1,6 @@
-import type { User } from "@/payload-types"
+import type { Cart, User } from "@/payload-types"
 
-import { answerOf } from "@/lib/answers"
+import { answerOf, Refused } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { untilAnswered } from "@/lib/until-answered"
 import { useEcommerce } from "@payloadcms/plugin-ecommerce/client/react"
@@ -30,17 +30,25 @@ function ownerOf(thing?: { customer?: number | User | null }) {
   return (typeof customer === "object" ? customer?.id : customer) ?? undefined
 }
 
+/** Whether a cart is there and nobody's yet. An account has one that isn't, or has taken its products. */
+async function isStillGuests({ id, secret }: GuestCart) {
+  const asked = new URLSearchParams({ "where[id][equals]": id, depth: "0", secret })
+  const { body } = await send<{ docs: Cart[] }>(`carts?${asked}`, { method: "GET" })
+  // An answer that is no list says nothing of it.
+  return !body?.docs || body.docs.some(({ customer }) => !customer)
+}
+
 /** Gives guest's carts to an account, as the plugin does: whole, or into the cart that the account has. */
 async function give(carts: GuestCart[], { id: customer, cart }: User) {
   const [first] = cart?.docs ?? []
   let own = first && String(typeof first === "object" ? first.id : first)
   for (const { id, secret } of carts) {
     if (id === own) continue
-    // A refusal says that the cart is gone, or that an account has it already.
     const { ok } = await (own
       ? send(`carts/${own}/merge`, { data: { sourceCartID: id, sourceSecret: secret } })
       : send(`carts/${id}?secret=${secret}`, { method: "PATCH", data: { customer } }))
     if (ok) own ??= id
+    else if (await isStillGuests({ id, secret })) throw new Refused("The cart is still a guest's")
   }
 }
 

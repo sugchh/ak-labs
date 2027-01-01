@@ -222,6 +222,30 @@ test.describe("a guest's cart goes to the account", () => {
       })
     }
 
+    // BAG-18. Only the store knows whether the cart is gone, and no other refusal says so.
+    test(`an account ${account} takes it after the store refused for a reason of its own`, async ({
+      page,
+      newShopper,
+      request,
+    }) => {
+      if (pieces === 3) await haveCartElsewhere(request, newShopper)
+      await addApron(page)
+      let refused = 0
+      await page.route(
+        (url) => GIVE.test(url.pathname),
+        (route) => {
+          if (route.request().method() === "GET" || refused > 0) return route.fallback()
+          refused += 1
+          return route.fulfill({ status: 404, json: { errors: [{ message: "Not Found" }] } })
+        }
+      )
+      await signInByForm(page, newShopper)
+      await expect.poll(() => refused).toBe(1)
+      await expect(cart(page)).toHaveText("Cart•1")
+      // The store is asked again after ten seconds.
+      await expectCartOfAccount(page, pieces, 30_000)
+    })
+
     test(`an account ${account} takes it at the next page load, when the page closed too soon`, async ({
       page,
       newShopper,
