@@ -23,6 +23,7 @@ export function useFields<Fields extends FieldValues>({
   const press = useFailure(lost)
   const onChange = useEffectEvent((name?: string) => {
     if (!name) return
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- react-hook-form names a field of this form
     const field = name as Path<Fields>
     form.clearErrors(together.includes(field) ? together : field)
     press.say(null)

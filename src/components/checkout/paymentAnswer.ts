@@ -3,7 +3,8 @@ import { answerOf, Refused } from "@/lib/answers"
 /** What the store says of a payment that it refused, or null for the words of a browser that lost the line. */
 function refusalIn(words: string): { cause?: { code?: string }; message?: string } | null {
   try {
-    return JSON.parse(words)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the shop plugin wrote it, and step 11 takes both away
+    return JSON.parse(words) as ReturnType<typeof refusalIn>
   } catch {
     return null
   }
@@ -27,8 +28,10 @@ const PAYMENT_MS = 30_000
  */
 export const paymentAnswer = <Answer>(call: Promise<Answer>) =>
   answerOf(
-    call.catch((error: Error) => {
-      throw refusalIn(error.message) ? new PaymentRefused(error.message) : error
+    call.catch((error: unknown) => {
+      if (error instanceof Error && refusalIn(error.message))
+        throw new PaymentRefused(error.message)
+      throw error
     }),
     PAYMENT_MS
   )

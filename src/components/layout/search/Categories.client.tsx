@@ -1,7 +1,7 @@
 "use client"
 import React, { useCallback, useMemo } from "react"
 
-import { Category } from "@/payload-types"
+import type { Category } from "@/payload-types"
 import { usePathname, useSearchParams, useRouter } from "next/navigation"
 import clsx from "clsx"
 

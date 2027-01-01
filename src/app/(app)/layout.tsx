@@ -13,7 +13,6 @@ import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import React from "react"
 import "./globals.css"
 
 /** An iPhone makes a phone link of any number that looks like one, an order's too (FRM-23). */

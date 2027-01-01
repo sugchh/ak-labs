@@ -144,7 +144,7 @@ test.describe("Admin Panel", () => {
   /** Saves a draft over About, and opens it as the admin panel's preview does. Visitors never see it. */
   async function previewAbout(page: Page, data: object) {
     const { address } = await addressOf(page, "pages", "about")
-    expect(await page.request.patch(`${address}?draft=true`, { data })).toBeOK()
+    await expect(await page.request.patch(`${address}?draft=true`, { data })).toBeOK()
     const { PREVIEW_SECRET: previewSecret } = KEYS
     await page.goto(`/next/preview?${new URLSearchParams({ path: "/about", previewSecret })}`)
     await expect(page).toHaveURL("/about")
@@ -183,13 +183,15 @@ test.describe("Admin Panel", () => {
         _status,
       }
       const made = await page.request.post("/api/pages", { data })
-      expect(made).toBeOK()
+      await expect(made).toBeOK()
       return (await made.json()).doc as { id: number; title: string; slug: string }
     }
     const [open, shut] = [await make("Open", "published"), await make("Shut", "draft")]
     // A visitor finds it at its old address until the draft is published.
     const newer = { title: "A draft", slug: `${open.slug}-moved` }
-    expect(await page.request.patch(`/api/pages/${open.id}?draft=true`, { data: newer })).toBeOK()
+    await expect(
+      await page.request.patch(`/api/pages/${open.id}?draft=true`, { data: newer })
+    ).toBeOK()
 
     const button = ({ id, title }: typeof open) => ({
       link: {
@@ -219,7 +221,7 @@ test.describe("Admin Panel", () => {
     }
     await expect(main.getByRole("link", { name: shut.title })).toHaveCount(0)
     for (const { id } of [open, shut])
-      expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+      await expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
   })
 
   // As far apart as they stand in About's own opening: 12 px on a phone, and 20 px on a laptop.
@@ -293,7 +295,7 @@ test.describe("Admin Panel", () => {
           ],
         },
       })
-      expect(saved).toBeOK()
+      await expect(saved).toBeOK()
       const { PREVIEW_SECRET: previewSecret } = KEYS
       for (const width of [360, 768, 1280]) {
         await page.setViewportSize({ width, height: 800 })
@@ -401,7 +403,7 @@ test.describe("Admin Panel", () => {
     const made = await page.request.post("/api/media", {
       multipart: { file: red, _payload: JSON.stringify({ alt: "A loom" }) },
     })
-    expect(made).toBeOK()
+    await expect(made).toBeOK()
     const { id: loom } = (await made.json()).doc
     const data = {
       title: `The loom, ${name}`,
@@ -410,7 +412,7 @@ test.describe("Admin Panel", () => {
       _status: "published",
     }
     const saved = await page.request.post("/api/pages", { data })
-    expect(saved).toBeOK()
+    await expect(saved).toBeOK()
     const { id, slug } = (await saved.json()).doc
     expect(await shown(`/${slug}`)).toEqual(["A loom"])
     expect(await colour()).toBe("red")
@@ -430,9 +432,9 @@ test.describe("Admin Panel", () => {
     expect(await shown(`/${slug}`)).toEqual(["A loom at rest"])
     expect(await colour()).toBe("blue")
 
-    expect(await page.request.delete(`/api/media/${loom}`)).toBeOK()
+    await expect(await page.request.delete(`/api/media/${loom}`)).toBeOK()
     expect(await shown(`/${slug}`)).toEqual([])
-    expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+    await expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
   })
 
   // The template's pages keep the footer with what its links lead to, and a draft is nowhere to lead.
@@ -450,7 +452,7 @@ test.describe("Admin Panel", () => {
       _status: "draft",
     }
     const made = await page.request.post("/api/pages", { data })
-    expect(made).toBeOK()
+    await expect(made).toBeOK()
     const { id } = (await made.json()).doc
     const footer = await (await page.request.get("/api/globals/footer?depth=0")).json()
     const saveLinks = async (navItems: object[]) =>
@@ -464,10 +466,10 @@ test.describe("Admin Panel", () => {
       ).toBeVisible()
       await expect(link).toHaveCount(0)
       const published = { _status: "published" }
-      expect(await page.request.patch(`/api/pages/${id}`, { data: published })).toBeOK()
+      await expect(await page.request.patch(`/api/pages/${id}`, { data: published })).toBeOK()
       await visitor.goto("/find-order")
       await expect(link).toBeVisible()
-      expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+      await expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
       await visitor.goto("/find-order")
       await expect(link).toHaveCount(0)
     } finally {
@@ -583,12 +585,12 @@ test.describe("Admin Panel", () => {
     expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
     // With a draft over it, as the form keeps one by itself while the store owner types.
     const draft = await page.request.patch(`${dates}?draft=true`, { data: { title: "Fairs" } })
-    expect(draft).toBeOK()
+    await expect(draft).toBeOK()
     expect(await fairLinks(visitor)).toEqual(["Fair dates", "Fair finds"])
     await publish("draft")
     expect(await fairLinks(visitor)).toEqual(["Fair finds"])
     const { address: finds } = await addressOf(page, "categories", "fair-finds")
-    expect(await page.request.delete(finds)).toBeOK()
+    await expect(await page.request.delete(finds)).toBeOK()
     expect(await fairLinks(visitor)).toEqual([])
     await publish("published")
     expect(await fairLinks(visitor)).toEqual(["Fair dates"])

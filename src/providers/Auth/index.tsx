@@ -18,10 +18,10 @@ type AuthContext = {
   readShopAgain: () => Promise<void>
   setUser: (user: User | null) => void
   /** Undefined until the store has said who is signed in, and null once it says that nobody is. */
-  user?: User | null
+  user: User | null | undefined
 }
 
-const Context = createContext({} as AuthContext)
+const Context = createContext<AuthContext | null>(null)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>()
@@ -64,4 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   )
 }
 
-export const useAuth = () => useContext(Context)
+export function useAuth() {
+  const auth = useContext(Context)
+  if (!auth) throw new Error("useAuth is asked outside of AuthProvider")
+  return auth
+}

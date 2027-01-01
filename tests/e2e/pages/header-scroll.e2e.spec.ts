@@ -299,7 +299,9 @@ async function focusedBehindRow(page: Page) {
   for (const key of ["Tab", "Shift+Tab"]) {
     await page.evaluate((isForward) => {
       const walked = [...document.querySelectorAll<HTMLElement>("[data-walked]")]
-      const last = walked.sort((a, b) => Number(b.dataset.walked) - Number(a.dataset.walked))[0]
+      const last = walked.sort(
+        (a, b) => Number(b.dataset["walked"]) - Number(a.dataset["walked"])
+      )[0]
       for (const control of walked) control.removeAttribute("data-walked")
       if (isForward) {
         // From the top of the page, wherever the focus was: a blur leaves Chromium's starting point for Tab

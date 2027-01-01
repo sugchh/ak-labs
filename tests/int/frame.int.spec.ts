@@ -7,6 +7,7 @@ import { readFrame } from "@/lib/data/frame"
 import type { Page, Product } from "@/payload-types"
 
 import { photograph } from "../stack/photograph.mjs"
+import { productCalled } from "../stack/product"
 import { line, linkTo, richText, say } from "../stack/rich-text"
 
 // The links and the words of the store's frame, as the store owner edits them in the Header, Footer and
@@ -46,14 +47,7 @@ const productOf = ({ id }: { id: number }, more: Partial<Product> = {}) => {
   products += 1
   return payload.create({
     collection: "products",
-    data: {
-      title: `Product ${products}`,
-      slug: `product-${products}`,
-      _status: "published",
-      inventory: 1,
-      categories: [id],
-      ...more,
-    },
+    data: productCalled(`Product ${products}`, { inventory: 1, categories: [id], ...more }),
     context,
   })
 }

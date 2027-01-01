@@ -32,7 +32,7 @@ export const appearanceOptions: Record<LinkAppearances, { label: string; value: 
 const PAGES: CollectionSlug[] = ["pages"]
 
 type LinkType = (options?: {
-  appearances?: LinkAppearances[] | false
+  appearances?: LinkAppearances[] | false | undefined
   disableLabel?: boolean
   overrides?: Record<string, unknown>
   /** What it can lead to beside an address typed by hand. */
@@ -95,7 +95,7 @@ export const link: LinkType = ({
       name: "reference",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData?.type === "reference",
+        condition: (_, siblingData) => siblingData?.["type"] === "reference",
       },
       label: "Document to link to",
       maxDepth: 1,
@@ -106,7 +106,7 @@ export const link: LinkType = ({
       name: "url",
       type: "text",
       admin: {
-        condition: (_, siblingData) => siblingData?.type === "custom",
+        condition: (_, siblingData) => siblingData?.["type"] === "custom",
       },
       label: "Custom URL",
       required: true,

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { send } from "@/lib/send"
-import { User } from "@/payload-types"
+import type { User } from "@/payload-types"
 import { useAuth } from "@/providers/Auth"
 import { useRouter } from "next/navigation"
 import React, { Fragment, useCallback, useEffect, useState } from "react"
@@ -48,8 +48,8 @@ export const AccountForm: React.FC = () => {
           method: "PATCH",
           data,
         })
-        if (!ok || !body) return say(refused)
-        const { doc } = body
+        const doc = ok && body?.doc
+        if (!doc) return say(refused)
         setUser(doc)
         toast.success("Successfully updated account.")
         setChangePassword(false)

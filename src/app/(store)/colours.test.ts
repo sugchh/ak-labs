@@ -14,16 +14,17 @@ function colour(name: string): string {
 
 /** How bright WCAG says a colour is, from 0 for black to 1 for white. */
 function luminance(hex: string): number {
-  const [red, green, blue] = [1, 3, 5]
-    .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
-    .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  const light = (at: number) => {
+    const part = parseInt(hex.slice(at, at + 2), 16) / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * light(1) + 0.7152 * light(3) + 0.0722 * light(5)
 }
 
 /** WCAG's contrast ratio of two colours of the theme, from 1 to 21. */
 function contrast(words: string, ground: string): number {
-  const [light, dark] = [luminance(colour(words)), luminance(colour(ground))].sort((a, b) => b - a)
-  return (light + 0.05) / (dark + 0.05)
+  const both = [luminance(colour(words)), luminance(colour(ground))]
+  return (Math.max(...both) + 0.05) / (Math.min(...both) + 0.05)
 }
 
 const design = readFileSync(new URL("../../../DESIGN.md", import.meta.url), "utf8")

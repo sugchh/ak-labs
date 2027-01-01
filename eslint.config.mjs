@@ -3,6 +3,7 @@ import nextTypescript from "eslint-config-next/typescript"
 
 import { noRawHtml } from "./scripts/no-raw-html.mjs"
 import { storeStyles } from "./scripts/store-styles.mjs"
+import { strictTypes } from "./scripts/strict-types.mjs"
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -44,6 +45,11 @@ const eslintConfig = [
     plugins: { store: { rules: { "no-raw-html": noRawHtml } } },
     rules: {
       "store/no-raw-html": "error",
+      // By the store owner's word: what CSS can't do is left to Tailwind, and nothing of this repo needs Sass.
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["*.scss", "*.sass"], message: "The styles are plain CSS." }] },
+      ],
     },
   },
   {
@@ -56,6 +62,7 @@ const eslintConfig = [
       "@typescript-eslint/no-deprecated": "error",
     },
   },
+  ...strictTypes,
   ...storeStyles,
   {
     // Node scripts hold no component, and a helper's callback may be called `use`.

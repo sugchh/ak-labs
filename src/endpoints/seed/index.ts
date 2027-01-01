@@ -11,7 +11,7 @@ import { imageTshirtWhiteData } from "./image-tshirt-white"
 import { imageHero1Data } from "./image-hero-1"
 import { FOOTER_START } from "@/globals/Footer"
 import { HEADER_START } from "@/globals/Header"
-import { Address, Transaction, VariantOption } from "@/payload-types"
+import type { Address, Transaction, VariantOption } from "@/payload-types"
 
 const collections: CollectionSlug[] = [
   "categories",
@@ -212,8 +212,6 @@ export const seed = async ({
     sizeVariantOptionsResults.push(result)
   }
 
-  const [small, medium, large, xlarge] = sizeVariantOptionsResults
-
   const colorVariantType = await payload.create({
     collection: "variantTypes",
     data: {
@@ -233,6 +231,10 @@ export const seed = async ({
       })
     })
   )
+
+  if (!black || !white || !hatsCategory || !tshirtsCategory) {
+    throw new Error("The seed made no colours or no categories")
+  }
 
   payload.logger.info(`— Seeding products...`)
 
@@ -264,7 +266,7 @@ export const seed = async ({
   })
 
   const [smallTshirtHoodieVariant, mediumTshirtHoodieVariant] = await Promise.all(
-    [small, medium, large, xlarge].map((variantOption) =>
+    sizeVariantOptionsResults.map((variantOption) =>
       payload.create({
         collection: "variants",
         depth: 0,
@@ -277,7 +279,7 @@ export const seed = async ({
   )
 
   await Promise.all(
-    [small, medium, large, xlarge].map((variantOption) =>
+    sizeVariantOptionsResults.map((variantOption) =>
       payload.create({
         collection: "variants",
         depth: 0,
@@ -289,6 +291,10 @@ export const seed = async ({
       })
     )
   )
+
+  if (!smallTshirtHoodieVariant || !mediumTshirtHoodieVariant) {
+    throw new Error("The seed made no T-shirts")
+  }
 
   payload.logger.info(`— Seeding contact form...`)
 

@@ -1,4 +1,4 @@
-import { RequiredDataFromCollectionSlug } from "payload"
+import type { RequiredDataFromCollectionSlug } from "payload"
 
 export const imageHatData: RequiredDataFromCollectionSlug<"media"> = {
   alt: "Black hat with the Payload logo on the front",

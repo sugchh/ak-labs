@@ -14,7 +14,9 @@ export function untilAnswered<Answer>(
   const askNow = () =>
     void ask().then(
       (answer) => isOver || give(answer),
-      () => void (isOver || (timer = setTimeout(askNow, AGAIN_MS)))
+      () => {
+        if (!isOver) timer = setTimeout(askNow, AGAIN_MS)
+      }
     )
   askNow()
   return () => {

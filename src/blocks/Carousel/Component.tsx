@@ -1,7 +1,7 @@
 import type { Product, CarouselBlock as CarouselBlockProps } from "@/payload-types"
 
 import configPromise from "@payload-config"
-import { DefaultDocumentIDType, getPayload } from "payload"
+import { type DefaultDocumentIDType, getPayload } from "payload"
 import React from "react"
 
 import { CarouselClient } from "./Component.client"
@@ -28,7 +28,7 @@ export const CarouselBlock: React.FC<
     const fetchedProducts = await payload.find({
       collection: "products",
       depth: 1,
-      limit: limit || undefined,
+      ...(limit && { limit }),
       ...(flattenedCategories && flattenedCategories.length > 0
         ? {
             where: {
@@ -42,9 +42,9 @@ export const CarouselBlock: React.FC<
 
     products = fetchedProducts.docs
   } else if (selectedDocs?.length) {
-    products = selectedDocs.map((post) => {
-      if (typeof post.value === "object") return post.value
-    }) as Product[]
+    products = selectedDocs.flatMap(({ value }) =>
+      value && typeof value === "object" ? [value] : []
+    )
   }
 
   if (!products?.length) return null

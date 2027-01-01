@@ -7,7 +7,9 @@ for (const { path, as, faults } of PAGES) {
   test(`${path} opens, and holds no new fault`, async ({ page, shopper }, { project }) => {
     if (as === "shopper") {
       const { email, password } = shopper
-      expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+      await expect(
+        await page.request.post("/api/users/login", { data: { email, password } })
+      ).toBeOK()
     }
     const address = path.replace("<theirs>", String(shopper.order))
     const answer = await page.goto(address)

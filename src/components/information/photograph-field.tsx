@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react"
-
 import {
   isPhotograph,
   PagePhotograph,
@@ -56,7 +54,9 @@ const PRINT =
   "absolute top-(--phone-top) left-(--phone-left) aspect-piece w-(--phone-print) rounded-thumb bg-khadi shadow-print-small sm:top-(--top) sm:left-(--left) sm:w-(--print) md:shadow-print"
 
 /** The photographs beside a page's first words, in the order of the admin panel, or nothing without one. */
-export function PhotographField({ photographs }: Readonly<Pick<Page["hero"], "photographs">>) {
+export function PhotographField({
+  photographs,
+}: Readonly<{ photographs: Page["hero"]["photographs"] }>) {
   const shown = (photographs ?? []).filter(isPhotograph)
   if (shown.length === 0) return null
   const phone = arrange(shown.length, Math.min(shown.length, 2), PHONE)
@@ -68,17 +68,18 @@ export function PhotographField({ photographs }: Readonly<Pick<Page["hero"], "ph
     "--shape": laptop.shape,
     "--share": laptop.share,
     "--print": laptop.print,
-  } as CSSProperties
+  }
   return (
     <div style={field} className={FIELD}>
       {shown.map((photograph, at) => {
-        const [small, large] = [phone.places[at]!, laptop.places[at]!]
+        const [small, large] = [phone.places[at], laptop.places[at]]
+        if (!small || !large) return null
         const place = {
           "--phone-left": small.left,
           "--phone-top": small.top,
           "--left": large.left,
           "--top": large.top,
-        } as CSSProperties
+        }
         // A phone's first screen shows no more than the two highest of each column.
         const later: PhotographFetch = small.row > 1 ? "lazy" : "eager"
         // A photograph wider than 4 by 5 is cropped at its sides, so the browser needs it that much wider.

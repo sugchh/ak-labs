@@ -22,7 +22,7 @@ export const Carousel: Block = {
       name: "relationTo",
       type: "select",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
       },
       defaultValue: "products",
       label: "Collections To Show",
@@ -37,7 +37,7 @@ export const Carousel: Block = {
       name: "categories",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
       },
       hasMany: true,
       label: "Categories To Show",
@@ -47,7 +47,7 @@ export const Carousel: Block = {
       name: "limit",
       type: "number",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
         step: 1,
       },
       defaultValue: 10,
@@ -57,7 +57,7 @@ export const Carousel: Block = {
       name: "selectedDocs",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "selection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "selection",
       },
       hasMany: true,
       label: "Selection",
@@ -67,7 +67,7 @@ export const Carousel: Block = {
       name: "populatedDocs",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
         description: "This field is auto-populated after-read",
         disabled: true,
       },
@@ -79,7 +79,7 @@ export const Carousel: Block = {
       name: "populatedDocsTotal",
       type: "number",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
         description: "This field is auto-populated after-read",
         disabled: true,
         step: 1,

@@ -815,7 +815,7 @@ test.describe("an address with capital letters", () => {
       "/Loom.webp",
     ]) {
       const answer = await page.request.get(address, { maxRedirects: 0 })
-      expect(answer.headers().location ?? "", address).not.toContain(address.toLowerCase())
+      expect(answer.headers()["location"] ?? "", address).not.toContain(address.toLowerCase())
       expect(answer.status(), address).not.toBe(308)
     }
   })

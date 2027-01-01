@@ -46,7 +46,7 @@ describe("the menu's help links", () => {
 
   // FRM-17: a word wider than its line is set smaller, by the width that the row has for it.
   it("keep a long word whole with the text enlarged", () => {
-    const markup = drawn(null, [{ ...HELP_LINKS[0]!, label: "Handembroidered sarees" }])
+    const markup = drawn(null, [{ ...HELP_LINKS[0], label: "Handembroidered sarees" }])
     expect(markup).toMatch(
       /<span class="[^"]*@container[^"]*"><span class="[^"]*whole-words[^"]*" style="--longest:8\.\d+">Handembroidered sarees</
     )

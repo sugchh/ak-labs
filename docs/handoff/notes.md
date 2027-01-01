@@ -25,7 +25,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 
 ## The design
 
-- `DESIGN.md` is the one source of values. Change its front matter first, then `theme.css`, then run `pnpm cn:tables`: tests hold all three together. The lint names the store's own class for each of Tailwind's that `theme.css` takes away. A new folder of the store's own goes on `STORE` in `scripts/store-styles.mjs`.
+- `DESIGN.md` is the one source of values. Change its front matter first, then `theme.css`, then run `pnpm cn:tables`: tests hold all three together. The lint names the store's own class for each of Tailwind's that `theme.css` takes away. The lint reads every file of `src/components` and `src/lib` but the template's, which `scripts/template.mjs` names one by one: take a part off it when you write it anew. The same list keeps the template's files from the strict types.
 - To put a page beside its drawing: read the drawing's file from the canvas ([design.md](../spec/design.md)), serve it from a folder outside the repo, and take both pictures with Playwright at the drawing's size and two pixels a point. Look at them side by side, and read each value from the drawing's styles. `about.e2e.spec.ts` and `errors.e2e.spec.ts` hold the drawings' numbers that way. No drawing and no picture of one goes into Git.
 - The space between the drawn widths is nobody's drawing. Compare at 768 and 1,024 px too: what stands one under another shares its edges (FRM-62).
 - A box marked `@container` has no width of its own. Inside a flex row its words collapse to one letter a line.
@@ -39,6 +39,8 @@ Take these before you draw a part of your own. Each file says at its top what it
 - **There is no `loading.tsx` in `(store)` yet.** Step 3 adds it with the second page. With one, an address that names nothing answers 200 when its page is drawn at each request (FRM-31), and a page's words wait behind the loader for a browser without JavaScript. Try then what no page of the frame could show: two waits at once, Back from a loader, and a lost Back.
 - `(store)` has no `not-found.tsx` (FRM-10, issue 13), so an unpublished page is a real 404 with Next.js's own words.
 - At Back a browser takes whatever answer it kept, unless the answer says `no-store`. Payload's API says nothing, so `next.config.ts` says it for `/api/users/me`. An answer about the shopper that a later page reads in the browser wants the same.
+- A new list or setting takes the hooks of `hooks/redrawFrame.ts`, or shoppers see its old words for up to a day. `redrawFrame.test.ts` fails until it has them, or a reason to need none.
+- A new list that a link may lead to needs its address in `lib/link-address.ts`, and what is for sale in it in `lib/data/frame.ts`. TypeScript names both. Once its pages are there, `pagesAmong` in the same file has to know them too, which nothing names: until then it leaves the link out.
 - A hook that calls `revalidatePath` throws outside Next.js. A script or a test that saves the Header, the Footer, Business details, a page or a category, or changes or deletes a photograph, passes `context: { disableRevalidate: true }`.
 - Every script of the frame counts on every page. `/about` loads 154.2 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
 - `global-error.tsx` carries its own style, since each stylesheet and typeface that it imports would be sent with every page, the admin panel's too. `global-error.test.tsx` holds its imports and its values.
@@ -67,11 +69,18 @@ Take these before you draw a part of your own. Each file says at its top what it
 - Step 10 (BAG-13) has rules of its own for two carts. Until then an account with a cart takes the guest's products into it, as the plugin does.
 - The template's checkout still lets a guest in. Four journeys and the `/checkout` row of `pages.ts` hold it to that, so step 10 redirects it with `signInFirst("/checkout", …)`.
 
+## Types
+
+- Every strict flag is on. The one that surprises most is `exactOptionalPropertyTypes`: a part with `side?: Side` takes no `side={undefined}`, so write `side?: Side | undefined` where a caller may hand one on, or pass the values through `defined()` of `lib/defined.ts` for a part of somebody else's.
+- A new setting goes on the list in `environment.d.ts`, or its name after a dot is a type error.
+- A hook of Payload's gives back nothing where it changes nothing. Name the document in its type, such as `CollectionAfterChangeHook<Page>`, or it is an `any`.
+- `expect(answer).toBeOK()` of Playwright gives a promise. Without an `await` its failure comes late, and may land on another step or another case. The lint asks for it now.
+
 ## Payload
 
 - A change keeps one of the ten connections to the database until it is saved. A hook that asks Payload for something without its own `req` takes a second one meanwhile, and ten such changes at one moment wait for each other. So pass `req`. A question that gets no connection in five seconds fails (`payload.config.ts`).
 - In the live preview Payload gives each page that a link leads to by its newest draft. `readPage` puts the published one's address and state back, so judge a link by what it gives.
-- `plugins/keepReasons.ts` puts `refused-reasons.tsx` into the form of every collection and setting, so a refused field keeps its reason. In such a part read the fields from `useWatchForm()`, since `useAllFormFields()` gives them a render late. After a new admin component, run `pnpm generate:importmap`.
+- `plugins/keepReasons.ts` puts `refused-reasons.tsx` into the form of every collection and setting, so a refused field keeps its reason. In such a part read the fields from `useWatchForm()`, since `useAllFormFields()` gives them a render late. After a new admin component, run `pnpm generate:importmap`, and after a new field, `pnpm generate:types`: `payload.config.test.ts` fails until both files are what Payload writes.
 - After a refused save Payload greys Save until something on the form changes.
 - Every collection with a name in its address uses `nameInAddress()` in place of Payload's `slugField()`. A folder of `src/app` in square brackets that isn't `[slug]` fails `proxy.test.ts` until it is a name there, or an id.
 - A product's `description` is JSON, so `like` on it fails. The template's search looks at the title alone.
@@ -83,7 +92,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - To run cases again and again, serve one build and point Playwright at it with a config that has no `webServer`. A whole `pnpm test:e2e` builds the store each time.
 - `-g` takes a name without its apostrophe. With one it matches nothing and says nothing.
 - `expectKnownFaults` holds a page in the store's frame to `storeFaultsOf` too: targets of 44 px, and at 100% and 200% no broken word, no line out of its box and no sideways scroll. It enlarges the page's text, so anything read after it is at 200%.
-- `openAbout`, `openMenu`, `listen`, `heard` and `enlargeText` are in `tests/e2e/pages/checks.ts`, and `signIn` and `WAYS_BACK` in `tests/e2e/fixtures.ts`. `full-header.ts` puts the header's whole row together, with the buttons that later steps bring. Rich text is in `tests/stack/rich-text.ts`.
+- `openAbout`, `openMenu`, `listen`, `heard` and `enlargeText` are in `tests/e2e/pages/checks.ts`, and `signIn` and `WAYS_BACK` in `tests/e2e/fixtures.ts`. `full-header.ts` puts the header's whole row together, with the buttons that later steps bring. Rich text is in `tests/stack/rich-text.ts`, and a product in `tests/stack/product.ts`: a field that each product must have is written there alone.
 - What opens is in the page for a frame before it moves. Wait for it by its own `toBeVisible()`, and then `waitForStillPage`, which can't know that something is coming. For 0.4 s after it opens, a press does nothing and a key does, but for Enter and Space where a key opened it.
 - Before code is there to lead somewhere, a case can put a part into About by its own markup, as `finish.e2e.spec.ts` does with the loader.
 - Take a route away with `page.unrouteAll({ behavior: "wait" })`. `page.unroute()` fails the case while a handler is still at work.

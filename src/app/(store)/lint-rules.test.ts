@@ -1,10 +1,11 @@
 // @vitest-environment node
 /* eslint-disable no-restricted-syntax -- this file feeds the styling rule the classes it must reject */
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
-import { ESLint } from "eslint"
+import { ESLint, type Linter } from "eslint"
 import { __unstable__loadDesignSystem } from "tailwindcss"
+import tseslint from "typescript-eslint"
 import { beforeAll, describe, expect, it } from "vitest"
 
 // The lint of the store's own files (scripts/store-styles.mjs) and theme.css, held to each other. The
@@ -220,10 +221,7 @@ let toCss: (candidate: string) => string | null
 // case pays for it.
 beforeAll(async () => {
   // The probe is no file of the project, so the rule that reads the types stays out of it.
-  const withoutTypes = {
-    languageOptions: { parserOptions: { projectService: false } },
-    rules: { "@typescript-eslint/no-deprecated": "off" },
-  } as const
+  const withoutTypes = tseslint.configs.disableTypeChecked as Linter.Config
   eslint = new ESLint({ cwd: fileURLToPath(REPO), overrideConfig: withoutTypes })
   await eslint.lintText("export {}\n", { filePath: PROBE })
   const theme = readFileSync(new URL("theme.css", APP), "utf8")
@@ -348,6 +346,12 @@ describe("the files that the rules read", () => {
       "src/app/(store)/about/probe.tsx",
       "src/components/ui/probe.tsx",
       "src/components/information/probe.tsx",
+      // A new folder is the store's from its first file, and so is a new file beside the template's.
+      "src/components/a-new-folder/probe.tsx",
+      "src/components/product/probe.tsx",
+      "src/components/product/Probe.tsx",
+      "src/components/Probe/index.tsx",
+      "src/components/forms/Probe.tsx",
       "src/lib/probe.ts",
     ]) {
       expect(await ruleErrors(literal("text-sm"), file), file).not.toEqual([])
@@ -356,10 +360,26 @@ describe("the files that the rules read", () => {
       "src/app/(app)/probe.tsx",
       "src/components/ui/button.tsx",
       "src/components/layout/search/probe.tsx",
+      "src/components/Cart/probe.tsx",
+      "src/components/forms/LoginForm/probe.tsx",
+      "src/components/product/Gallery.tsx",
       "src/blocks/probe.tsx",
     ]) {
       expect(await ruleErrors(literal("text-sm"), file), file).toEqual([])
     }
+  })
+
+  // A step writes such a part anew under the same name, so nothing else would say that the rules are still off.
+  it("leave out a part of components/ui only while it is the template's, which merges its classes its own way", async () => {
+    const UI = "src/components/ui/"
+    const files = readdirSync(new URL(UI, REPO))
+      .filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+      .map((file) => UI + file)
+    const isTemplates = (file: string) =>
+      readFileSync(new URL(file, REPO), "utf8").includes('"@/utilities/cn"')
+    const errors = await Promise.all(files.map((file) => ruleErrors(literal("text-sm"), file)))
+    const leftOut = files.filter((_, at) => errors[at]!.length === 0)
+    expect(leftOut).toEqual(files.filter(isTemplates))
   })
 })
 

@@ -13,7 +13,7 @@ import { notFound } from "next/navigation"
 import React, { Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon } from "lucide-react"
-import { Metadata } from "next"
+import type { Metadata } from "next"
 
 type Args = {
   params: Promise<{

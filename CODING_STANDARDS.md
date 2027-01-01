@@ -22,6 +22,18 @@ An unattended run is one that nobody watches: a Payload job, a run over SSH or f
 
 The lessons: a deploy died at its next write after its connection dropped, halfway through the store's step, and two deploys migrated the database at once.
 
+## A type says what is true
+
+The store's own code has the strictest types that TypeScript and its lint can hold, by the store owner's word of 1 January 2027. `tsconfig.json` has every strict flag on, for every file. `scripts/strict-types.mjs` refuses what gets round the types in the store's own files: an `any`, a `!`, an `as` that nothing proves, a promise that nobody waits for, and a `switch` that forgets a case. What is left to a review is whether a type is true.
+
+- What comes from outside, such as an answer, a form, an address or `JSON.parse`, is `unknown` until the code has looked. A function that says `value is Page` looks at all that it claims.
+- A state that can't be is one that can't be written: a union with a name for each case, and no object of optional fields that mean something only together. A `switch` over it has no `default`, so a new case is a type error at each place that has to know it.
+- A field that may be missing says so, and `undefined` is written out where it may be handed on.
+- A rule is switched off for one line, with the reason why the type is true all the same. "TypeScript doesn't know" is no reason, and what it doesn't know is.
+- Payload's types say that a field is there, and a draft in the live preview may lack it. So a guard that looks needless on a page's field stays.
+
+The lesson: the lint found 25 checks of the browser tests that nobody waited for. A failure of one came late, and could land on another step or another case.
+
 ## A slow case has a time limit of its own
 
 A case that loads a part's code on a press, or draws a PDF, names its own limit, with room for a busy runner: 60 seconds for a PDF, as in the old store. The limits in the configs are for every other case.

@@ -160,7 +160,7 @@ test.describe("Frontend", () => {
     const newName = `Test User`
     await nameInput.fill(newName)
 
-    const updateButton = await page.getByRole("button", { name: "Update Account" })
+    const updateButton = page.getByRole("button", { name: "Update Account" })
     await updateButton.click()
 
     const successMessage = page.locator("text=Successfully updated account")

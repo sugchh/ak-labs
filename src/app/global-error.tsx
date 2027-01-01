@@ -60,10 +60,10 @@ export default function GlobalError({ retry }: ErrorPageProps) {
   const sayLost = () => {
     setWords(navigator.onLine ? NO_ANSWER : OFFLINE)
     // What has the focus already is read again once it has lost it.
-    heading.current!.blur()
-    heading.current!.focus()
+    heading.current?.blur()
+    heading.current?.focus()
   }
-  useEffect(() => heading.current!.focus(), [])
+  useEffect(() => heading.current?.focus(), [])
   const tryAgain = () =>
     startTrying(async () => {
       setWords("")

@@ -48,10 +48,14 @@ const HEADINGS = {
   h3: "mt-6 text-h3 first:mt-0",
   h4: "mt-6 text-lead font-bold first:mt-0",
 } as const
+const isDrawnHeading = (tag: string): tag is keyof typeof HEADINGS => tag in HEADINGS
 
 type Words = ComponentProps<typeof RichText>["data"]
 type Args<Node extends SerializedLexicalNode> = JSXConverterArgs<Node>
 type Parent = { children: SerializedLexicalNode[] }
+const isParent = (node: SerializedLexicalNode): node is SerializedLexicalNode & Parent =>
+  "children" in node
+const isText = (node: SerializedLexicalNode): node is SerializedTextNode => "text" in node
 
 /** What a node holds, drawn. */
 function inside({
@@ -64,13 +68,23 @@ function inside({
   return nodesToJSX({ nodes: node.children })
 }
 
+/** A line that the store owner ended, as words. */
+const BREAK: SerializedTextNode = {
+  type: "text",
+  version: 1,
+  text: "\n",
+  detail: 0,
+  format: 0,
+  mode: "normal",
+  style: "",
+}
+
 /** What a part of the page says, without its looks. */
 export function textOf(node: SerializedLexicalNode | null | undefined): string {
   if (!node) return ""
-  if (node.type === "linebreak") return "\n"
-  if ("text" in node) return String(node.text)
-  const children = "children" in node ? (node.children as SerializedLexicalNode[]) : []
-  return children.map(textOf).join("")
+  if (node.type === "linebreak") return BREAK.text
+  if (isText(node)) return node.text
+  return isParent(node) ? node.children.map(textOf).join("") : ""
 }
 
 // The editor keeps how a text looks as one number, a bit for each look.
@@ -104,26 +118,33 @@ function keepWhole(runs: readonly Run[], read: string) {
     .map(({ 0: count, index }) => ({ from: index, to: index + count.length }))
     .filter(({ from, to }) => {
       const [first, ...rest] = placed.filter(({ start, end }) => start < to && end > from)
-      const at = first!.of.children.indexOf(first!.node)
-      return rest.length > 0 && rest.every(({ node }, i) => first!.of.children[at + i + 1] === node)
+      if (!first || rest.length === 0) return false
+      const { children } = first.of
+      const at = children.indexOf(first.node)
+      return rest.every(({ node }, i) => children[at + i + 1] === node)
     })
   // The runs at its two ends may hold other words too, so they are cut there first.
   const edges = counts.flatMap(({ from, to }) => [from, to])
   const pieces = placed.flatMap(({ node, of, start, end }) => {
     const cuts = [start, ...edges.filter((edge) => edge > start && edge < end), end]
     if (cuts.length === 2) return [{ node, of, start, end }]
-    const cut = cuts.slice(1).map((to, part) => ({
-      node: { ...node, text: node.text.slice(cuts[part]! - start, to - start) },
-      of,
-      start: cuts[part]!,
-      end: to,
-    }))
+    const cut = cuts.slice(1).map((end, part) => {
+      const from = cuts[part] ?? start
+      return {
+        node: { ...node, text: node.text.slice(from - start, end - start) },
+        of,
+        start: from,
+        end,
+      }
+    })
     of.children.splice(of.children.indexOf(node), 1, ...cut.map((piece) => piece.node))
     return cut
   })
   for (const { from, to } of counts) {
     const held = pieces.filter(({ start, end }) => start < to && end > from)
-    const { node, of } = held[0]!
+    const [first] = held
+    if (!first) continue
+    const { node, of } = first
     const whole = { type: "whole", version: 1, children: held.map((piece) => piece.node) }
     of.children.splice(of.children.indexOf(node), held.length, whole)
   }
@@ -138,17 +159,16 @@ function readWhole(block: Parent) {
   const runs: Run[] = []
   const gather = (of: Parent) => {
     for (const child of of.children) {
-      if ("text" in child) runs.push({ node: child as SerializedTextNode, of })
-      else if (child.type === "linebreak")
-        runs.push({ node: { text: "\n" } as SerializedTextNode, of })
-      else if ("children" in child) {
+      if (isText(child)) runs.push({ node: child, of })
+      else if (child.type === "linebreak") runs.push({ node: { ...BREAK }, of })
+      else if (isParent(child)) {
         const isLink = child.type === "link" || child.type === "autolink"
-        ;(isLink ? gather : readWhole)(child as Parent)
+        ;(isLink ? gather : readWhole)(child)
       }
     }
   }
   gather(block)
-  const isCode = ({ node }: Run) => Boolean(Number(node.format) & CODE)
+  const isCode = ({ node }: Run) => (node.format & CODE) > 0
   const typed = runs.map((run) => (isCode(run) ? "x".repeat(run.node.text.length) : run.node.text))
   const read = curly(typed.join(""))
   let at = 0
@@ -162,9 +182,9 @@ function readWhole(block: Parent) {
 
 function text({ node }: Args<SerializedTextNode>) {
   const words = <PartOfWords text={node.text} />
-  return LOOKS.reduce(
+  return LOOKS.reduce<ReactNode>(
     (drawn, [bit, draw]) => (node.format & bit ? draw(drawn) : drawn),
-    words as ReactNode
+    words
   )
 }
 
@@ -186,7 +206,7 @@ function listItem(args: Args<SerializedListItemNode>) {
   const isNumbered = "tag" in args.parent && args.parent.tag === "ol"
   return (
     <li
-      value={isNumbered ? args.node.value : undefined}
+      value={isNumbered ? args.node["value"] : undefined}
       className={`mt-2 first:mt-0 ${holdsList ? "list-none" : ""}`}
     >
       {inside(args)}
@@ -231,7 +251,8 @@ export function Prose({
   const heading = (args: Args<SerializedHeadingNode>) => {
     const { tag } = args.node
     const isOpening = as === "opening" || as === "beside"
-    const Heading = tag === "h1" && !isOpening ? "h2" : (tag as keyof typeof HEADINGS)
+    const own = isDrawnHeading(tag) ? tag : "h4"
+    const Heading = own === "h1" && !isOpening ? "h2" : own
     return (
       <Heading className={HEADINGS[Heading]}>
         <WholeWords text={textOf(args.node)}>{inside(args)}</WholeWords>

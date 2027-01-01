@@ -2,6 +2,7 @@
 
 import type { StaticImageData } from "next/image"
 
+import { defined } from "@/lib/defined"
 import { photographAddress } from "@/lib/photograph-address"
 import { cn } from "@/utilities/cn"
 import NextImage from "next/image"
@@ -54,15 +55,17 @@ export const Image: React.FC<MediaProps> = (props) => {
     <NextImage
       alt={alt || ""}
       className={cn(imgClassName)}
-      fill={fill}
-      height={!fill ? height || heightFromProps : undefined}
-      onClick={onClick}
-      onLoad={onLoad}
-      preload={priority}
       quality={90}
       sizes={sizes}
       src={src}
-      width={!fill ? width || widthFromProps : undefined}
+      {...defined({
+        fill,
+        height: fill ? undefined : height || heightFromProps,
+        onClick,
+        onLoad,
+        preload: priority,
+        width: fill ? undefined : width || widthFromProps,
+      })}
     />
   )
 }

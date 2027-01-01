@@ -2,7 +2,7 @@ export type Theme = "dark" | "light"
 
 export interface ThemeContextType {
   setTheme: (theme: Theme | null) => void
-  theme?: Theme | null
+  theme?: Theme | null | undefined
 }
 
 export function themeIsValid(string: null | string): string is Theme {

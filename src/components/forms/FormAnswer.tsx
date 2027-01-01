@@ -8,7 +8,9 @@ import { takeFocus } from "@/lib/page-focus"
  */
 export function FormAnswer({ children }: { children: ReactNode }) {
   const answer = useRef<HTMLDivElement>(null)
-  useEffect(() => takeFocus(answer.current!), [])
+  useEffect(() => {
+    if (answer.current) takeFocus(answer.current)
+  }, [])
   return (
     <div ref={answer} tabIndex={-1} className="scroll-my-4">
       {children}

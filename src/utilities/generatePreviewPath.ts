@@ -8,12 +8,13 @@ const collectionPrefixMap = {
 
 type Props = {
   collection: keyof typeof collectionPrefixMap
-  slug: string
+  /** As the form holds it, so it may be missing. */
+  slug: unknown
   req: PayloadRequest
 }
 
 export const generatePreviewPath = ({ collection, slug }: Props) => {
-  if (slug === undefined || slug === null) {
+  if (typeof slug !== "string") {
     return null
   }
 

@@ -30,7 +30,9 @@ const readAccount = () =>
   (asked ??= fetch(WHO_IS_SIGNED_IN, { credentials: "same-origin" })
     .then(async (answer) => {
       if (!answer.ok) throw new Error("The store couldn't say who is signed in")
-      return accountOf((await answer.json()).user)
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Payload's own answer about whoever is signed in
+      const { user } = (await answer.json()) as { user: { name?: string | null } | null }
+      return accountOf(user)
     })
     .catch((error: unknown) => {
       asked = undefined
@@ -40,7 +42,9 @@ const readAccount = () =>
 // A browser can bring the page back from memory as it was left, its scripts and all, and somebody may have signed
 // out or in since. This forgets the answer before any part hears of it and asks again.
 if (typeof window !== "undefined")
-  addEventListener("pageshow", ({ persisted }) => void (persisted && (asked = undefined)))
+  addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) asked = undefined
+  })
 
 /** The signed-in shopper, null when nobody is, and undefined until the store has answered. */
 export function useHeaderAccount(): HeaderAccount | null | undefined {

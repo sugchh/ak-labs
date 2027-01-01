@@ -1,5 +1,5 @@
 import type { Media } from "@/payload-types"
-import { RequiredDataFromCollectionSlug } from "payload"
+import type { RequiredDataFromCollectionSlug } from "payload"
 
 type ProductArgs = {
   metaImage: Media

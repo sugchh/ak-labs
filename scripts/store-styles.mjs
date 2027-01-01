@@ -15,19 +15,14 @@
 // and sided forms are rejected. A pattern may not contain "/": esquery's selector grammar ends the regex
 // there, so "\x2F" stands for it.
 
-/** The folders of the store's own files. */
+import { TEMPLATE_PARTS as TEMPLATE } from "./template.mjs"
+
+/** The folders of the store's own files. A new folder in them is the store's too, from its first file. */
 const STORE = [
   "src/app/(store)/**/*.{ts,tsx}",
-  "src/components/{editorial,feedback,information,layout,ui}/**/*.{ts,tsx}",
-  "src/components/icons/drawn.tsx",
+  "src/components/**/*.{ts,tsx}",
   "src/lib/**/*.{ts,tsx}",
 ]
-// The template's parts that stand in the same folders. The step that replaces one takes it off.
-const TEMPLATE = [
-  "src/components/layout/search/**",
-  "src/components/ui/{button,carousel,checkbox,dialog,input,label,select,template-sheet,textarea}.tsx",
-]
-
 const utility =
   "(?:bg|text|border(?:-[xysetrbl])?|ring|ring-offset|inset-ring|outline|fill|stroke|divide|placeholder|caret|accent|decoration|shadow|inset-shadow|drop-shadow|text-shadow|from|via|to)"
 

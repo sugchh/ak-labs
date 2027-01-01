@@ -160,6 +160,6 @@ describe("a question about a payment", () => {
         </SearchParamsContext>
       )
     )
-    expect(document.body.textContent!.includes(`${QUESTION} ${ANSWER}`)).toBe(asked)
+    expect(document.body.textContent.includes(`${QUESTION} ${ANSWER}`)).toBe(asked)
   })
 })

@@ -1,9 +1,9 @@
 "use client"
 
-import React, { Fragment, useCallback, useState, MouseEvent } from "react"
+import React, { Fragment, useCallback, useState, type MouseEvent } from "react"
 import { toast } from "@payloadcms/ui"
 
-import "./index.scss"
+import "./index.css"
 
 const SuccessMessage: React.FC = () => (
   <div>

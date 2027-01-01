@@ -30,14 +30,15 @@ export const RenderParamsComponent: React.FC<Props> = ({
     return (
       <div className={className}>
         {paramValues.map((paramValue, index) => {
-          if (!paramValue) return null
+          const name = params[index]
+          if (!paramValue || !name) return null
 
           return (
             <Message
               className="mb-8"
               key={paramValue}
               {...{
-                [params[index]]: paramValue,
+                [name]: paramValue,
               }}
             />
           )

@@ -7,4 +7,4 @@ import { addressOf } from "./tests/stack/database.mjs"
 
 const file = randomBytes(6).toString("hex")
 process.env.DATABASE_URL = addressOf(`${process.env.AK_RUN}_${file}`)
-process.env.MEDIA_DIR = path.join(process.env.AK_RUN_FOLDER!, file)
+process.env.MEDIA_DIR = path.join(process.env.AK_RUN_FOLDER ?? "", file)

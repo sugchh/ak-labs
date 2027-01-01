@@ -13,7 +13,7 @@ export function Form({ presses, ...props }: ComponentProps<"form"> & { presses: 
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     if (presses === 0) return
-    const field = form.current!.querySelector<HTMLElement>("[aria-invalid=true]")
+    const field = form.current?.querySelector<HTMLElement>("[aria-invalid=true]")
     if (field) takeFocus(field, field.closest("[data-slot=form-item]") ?? field)
   }, [presses])
   return <form ref={form} noValidate {...props} />

@@ -1,11 +1,11 @@
 import { Media } from "@/components/Media"
 import { Price } from "@/components/Price"
-import { Product, Variant } from "@/payload-types"
+import type { Product, Variant } from "@/payload-types"
 import Link from "next/link"
 
 type Props = {
   product: Product
-  variant?: Variant
+  variant?: Variant | undefined
   quantity?: number
   /**
    * Force all formatting to a particular currency.

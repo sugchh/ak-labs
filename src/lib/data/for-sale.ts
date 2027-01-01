@@ -35,5 +35,7 @@ export async function categoriesForSale(payload: Payload): Promise<Set<number>> 
     overrideAccess: false,
     where: IS_FOR_SALE,
   })
-  return new Set(values.map(({ categories }) => categories as unknown as number))
+  // Payload gives each category by itself, though its types say that it gives the whole list.
+  const ids = values.map(({ categories }): unknown => categories)
+  return new Set(ids.filter((id) => typeof id === "number"))
 }

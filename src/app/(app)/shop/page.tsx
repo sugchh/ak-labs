@@ -2,7 +2,6 @@ import { Grid } from "@/components/Grid"
 import { ProductGridItem } from "@/components/ProductGridItem"
 import configPromise from "@payload-config"
 import { getPayload } from "payload"
-import React from "react"
 
 /** The page's name in the menu's first link, and so its heading and its name in the browser's tab (FRM-4). */
 const ALL_PIECES = "All pieces"
@@ -24,7 +23,9 @@ const askedWords = (asked: string | string[] | undefined) =>
 
 export default async function ShopPage({ searchParams }: Props) {
   const asked = await searchParams
-  const [searchValue, sort, category] = [asked.q, asked.sort, asked.category].map(askedWords)
+  const [searchValue, sort, category] = [asked["q"], asked["sort"], asked["category"]].map(
+    askedWords
+  )
   const payload = await getPayload({ config: configPromise })
 
   const products = await payload.find({

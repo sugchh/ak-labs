@@ -12,7 +12,7 @@ const answerWith = (answer: (signal: AbortSignal) => Promise<Response>) =>
 const said = (press: Promise<unknown>) =>
   press.then(
     () => "It worked",
-    (error) => wordsFor(error, "The store refused")
+    (error: unknown) => wordsFor(error, "The store refused")
   )
 const NO_ANSWER = "No answer came. Check your connection and try again."
 
@@ -29,7 +29,9 @@ describe("words sent to the store", () => {
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(patience.signal)
     answerWith(
       (signal) =>
-        new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
+        new Promise((_, reject) =>
+          signal.addEventListener("abort", () => reject(signal.reason as Error))
+        )
     )
     const press = said(send("users/login", { data: {} }))
     patience.abort(new DOMException("The time is up", "TimeoutError"))

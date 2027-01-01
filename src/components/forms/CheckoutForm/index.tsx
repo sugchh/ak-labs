@@ -5,15 +5,16 @@ import { buttonVariants } from "@/components/ui/button"
 import { paymentAnswer } from "@/components/checkout/paymentAnswer"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { failureOf, refusedWith, type Failure } from "@/lib/answers"
+import { defined } from "@/lib/defined"
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useRouter } from "next/navigation"
 import React, { useCallback, useRef } from "react"
 import { useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
-import { Address } from "@/payload-types"
+import type { Address } from "@/payload-types"
 
 type Props = {
   customerEmail?: string
-  billingAddress?: Partial<Address>
+  billingAddress?: Partial<Address> | undefined
   shippingAddress?: Partial<Address>
   setProcessingPayment: React.Dispatch<React.SetStateAction<boolean>>
 }
@@ -49,18 +50,18 @@ export const CheckoutForm: React.FC<Props> = ({
             confirmParams: {
               return_url: returnUrl,
               payment_method_data: {
-                billing_details: {
+                billing_details: defined({
                   email: customerEmail,
                   phone: billingAddress?.phone,
-                  address: {
+                  address: defined({
                     line1: billingAddress?.addressLine1,
                     line2: billingAddress?.addressLine2,
                     city: billingAddress?.city,
                     state: billingAddress?.state,
                     postal_code: billingAddress?.postalCode,
                     country: billingAddress?.country,
-                  },
-                },
+                  }),
+                }),
               },
             },
             elements,

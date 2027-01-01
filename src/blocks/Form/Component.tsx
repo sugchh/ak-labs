@@ -17,7 +17,7 @@ import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical
 
 import { buildInitialFormState } from "./buildInitialFormState"
 import { fields } from "./fields"
-import { DefaultDocumentIDType } from "payload"
+import type { DefaultDocumentIDType } from "payload"
 
 export type Value = unknown
 

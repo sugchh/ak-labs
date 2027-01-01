@@ -18,7 +18,7 @@ export const Search: React.FC<Props> = ({ className }) => {
     e.preventDefault()
 
     const val = e.target as HTMLFormElement
-    const search = val.search as HTMLInputElement
+    const search = val["search"] as HTMLInputElement
     const newParams = new URLSearchParams(searchParams.toString())
 
     if (search.value) {

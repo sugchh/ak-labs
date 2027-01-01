@@ -45,7 +45,7 @@ export const Archive: Block = {
       name: "relationTo",
       type: "select",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
       },
       defaultValue: "products",
       label: "Collections To Show",
@@ -60,7 +60,7 @@ export const Archive: Block = {
       name: "categories",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
       },
       hasMany: true,
       label: "Categories To Show",
@@ -70,7 +70,7 @@ export const Archive: Block = {
       name: "limit",
       type: "number",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "collection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "collection",
         step: 1,
       },
       defaultValue: 10,
@@ -80,7 +80,7 @@ export const Archive: Block = {
       name: "selectedDocs",
       type: "relationship",
       admin: {
-        condition: (_, siblingData) => siblingData.populateBy === "selection",
+        condition: (_, siblingData) => siblingData["populateBy"] === "selection",
       },
       hasMany: true,
       label: "Selection",

@@ -3,7 +3,6 @@
 import type { CartItem } from "@/components/Cart"
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { XIcon } from "lucide-react"
-import React from "react"
 
 import { CartButton } from "./CartButton"
 

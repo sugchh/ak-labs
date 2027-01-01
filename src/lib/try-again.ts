@@ -22,7 +22,10 @@ export function useTryAgain(retry: () => void) {
   // is answered.
   const [isOver, setIsOver] = useState(false)
   const [isStillFailing, setIsStillFailing] = useState(hasTried)
-  const readHeading = () => takeFocus(box.current!.querySelector("h1")!)
+  const readHeading = () => {
+    const heading = box.current?.querySelector("h1")
+    if (heading) takeFocus(heading)
+  }
   useEffect(() => {
     readHeading()
     return () => {

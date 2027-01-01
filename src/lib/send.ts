@@ -10,8 +10,8 @@ export class NoAnswer extends Error {}
 /** The store broke on the press: it neither did the work nor refused it. */
 export class StoreFault extends Error {}
 
-/** An answer in JSON of Payload's API. What it holds is the form's to know. */
-type Answer<Body> = Readonly<{ ok: boolean; body: Body | null }>
+/** An answer in JSON of Payload's API. A refusal holds none of what was asked for, so each field may be missing. */
+type Answer<Body> = Readonly<{ ok: boolean; body: Partial<Body> | null }>
 
 /**
  * Sends words to a path of Payload's API, and gives its answer, a refusal too. It throws StoreFault for a
@@ -24,17 +24,18 @@ export async function send<Body>(
   try {
     const answer = await fetch(`/api/${path}`, {
       method,
-      body: data && JSON.stringify(data),
+      ...(data && { body: JSON.stringify(data) }),
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(PATIENCE_MS),
     })
     if (isStoreAway(answer.status)) throw new NoAnswer()
     if (answer.status >= 500) throw new StoreFault()
-    const body = await answer.json().catch((error: unknown) => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- each field may be missing, so a form looks before it takes one
+    const body = (await answer.json().catch((error: unknown) => {
       if (error instanceof SyntaxError) return null
       throw error
-    })
+    })) as Partial<Body> | null
     return { ok: answer.ok, body }
   } catch (error) {
     throw error instanceof StoreFault ? error : new NoAnswer()

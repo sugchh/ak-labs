@@ -65,7 +65,13 @@ export function NoScriptSheet({
 }
 
 /** The same words in the template's frame, whose stylesheet has none of the store's looks. */
-export function NeedsScript({ whatsApp, link }: { whatsApp?: string | null; link: string }) {
+export function NeedsScript({
+  whatsApp,
+  link,
+}: {
+  whatsApp: string | null | undefined
+  link: string
+}) {
   return (
     <p>
       This store needs JavaScript. Turn it on

@@ -324,7 +324,7 @@ describe("a written page", () => {
   ])("keeps a count whole across %s", (_, parts, whole) => {
     const inLink = { ...link({ url: "/shop" }), children: parts }
     for (const markup of [body(line(...parts)), body(line(say("See "), inLink))]) {
-      const typed = parts.map((each) => each.text).join("")
+      const typed = parts.map((each) => each["text"]).join("")
       const shown = markup.slice(markup.indexOf("</h1>"))
       expect(shown.replace(/<[^>]*>/g, "")).toContain(typed)
       const boxes = [...shown.matchAll(/<span class="inline-block[^>]*>(.*?)<\/span>/g)]

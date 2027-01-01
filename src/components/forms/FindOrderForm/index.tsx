@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { answerOf } from "@/lib/answers"
+import { defined } from "@/lib/defined"
 import { useAuth } from "@/providers/Auth"
 import React, { Fragment, useCallback, useState } from "react"
 import { sendOrderAccessEmail } from "./sendOrderAccessEmail"
@@ -21,14 +22,14 @@ type FormData = {
 }
 
 type Props = {
-  initialEmail?: string
+  initialEmail?: string | undefined
 }
 
 export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
   const { user } = useAuth()
   // A press that got no answer may have sent an email of its own.
   const { form, failure, say, fail, isUnanswered } = useFields<FormData>({
-    defaultValues: { email: initialEmail || user?.email },
+    defaultValues: defined({ email: initialEmail || user?.email }),
   })
   const [success, setSuccess] = useState(false)
 

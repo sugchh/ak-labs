@@ -71,7 +71,7 @@ export function useOnDemand<Module>(
       open(click.detail === 0)
     } catch (error) {
       if (!(await isReplaced(error)) || !reloadOnce())
-        sayLost(`${lost} ${NO_ANSWER}`, () => press(click))
+        sayLost(`${lost} ${NO_ANSWER}`, () => void press(click))
     } finally {
       setIsWaiting(false)
     }

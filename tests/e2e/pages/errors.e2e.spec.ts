@@ -64,7 +64,7 @@ async function failingPage(
     headers,
     data: { title: slug, slug, _status: "published", hero: { type: "none" }, ...products(1e30) },
   })
-  expect(made).toBeOK()
+  await expect(made).toBeOK()
   const { id } = (await made.json()).doc
   return {
     address: `/${slug}`,

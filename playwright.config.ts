@@ -15,7 +15,7 @@ function projectsOfGroup(projects: PlaywrightTestProject[]) {
   if (names.length === 0) return projects
   const unknown = names.filter((name) => !projects.some((project) => project.name === name))
   if (unknown.length > 0) throw new Error(`E2E_PROJECTS names no project ${unknown.join(", ")}`)
-  return projects.filter((project) => names.includes(project.name!))
+  return projects.filter((project) => names.includes(project.name ?? ""))
 }
 
 const LAPTOP = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } }

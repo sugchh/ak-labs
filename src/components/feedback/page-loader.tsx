@@ -6,7 +6,7 @@ import { StartAtTop } from "@/components/layout/shell-islands"
  * has one page so far, and nothing leads from one page of it to another, so no such file is there yet: it
  * would stand in the place of About's words for a browser with no script.
  */
-export function PageLoader({ checkout }: { checkout?: boolean }) {
+export function PageLoader({ checkout = false }: { checkout?: boolean }) {
   return (
     <Loader checkout={checkout}>
       <StartAtTop />

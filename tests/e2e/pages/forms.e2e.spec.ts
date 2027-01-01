@@ -442,13 +442,17 @@ const EMPTY_FORMS: {
 }[] = [
   {
     form: "Sign in",
-    open: async (page) => void (await page.goto("/login")),
+    open: async (page) => {
+      await page.goto("/login")
+    },
     button: "Continue",
     words: { Email: EMAIL, Password: "Enter your password." },
   },
   {
     form: "Create account",
-    open: async (page) => void (await page.goto("/create-account")),
+    open: async (page) => {
+      await page.goto("/create-account")
+    },
     button: "Create Account",
     typed: { "Email Address": "asha@example" },
     words: {
@@ -459,7 +463,9 @@ const EMPTY_FORMS: {
   },
   {
     form: "Forgot password",
-    open: async (page) => void (await page.goto("/forgot-password")),
+    open: async (page) => {
+      await page.goto("/forgot-password")
+    },
     button: "Forgot Password",
     typed: { "Email address": "asha" },
     words: { "Email address": EMAIL },
@@ -509,7 +515,9 @@ const EMPTY_FORMS: {
   },
   {
     form: "Find my order",
-    open: async (page) => void (await page.goto("/find-order")),
+    open: async (page) => {
+      await page.goto("/find-order")
+    },
     button: "Find order",
     typed: { "Email address": "asha@example" },
     words: { "Email address": EMAIL, "Order ID": "Enter your order ID." },

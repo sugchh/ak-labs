@@ -1,6 +1,6 @@
 import type { Category, Product } from "@/payload-types"
 import type { Media } from "@/payload-types"
-import { RequiredDataFromCollectionSlug } from "payload"
+import type { RequiredDataFromCollectionSlug } from "payload"
 
 type ProductArgs = {
   galleryImage: Media

@@ -35,7 +35,7 @@ function hrefOf(address: string): NavItem["href"] {
   }
 }
 
-const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : href.pathname!)
+const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : (href.pathname ?? null))
 
 /**
  * The paths among these that a page answers. A link follows a page, a category and a product as each is
@@ -67,21 +67,26 @@ async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string
   ])
 }
 
-/** Whether a link leads to a category with nothing for sale, which no shopper needs. */
-const isToEmptyCategory = ({ type, reference }: FrameLink, forSale: Set<number>) =>
+type Lists = NonNullable<FrameLink["reference"]>["relationTo"]
+/** What has a product for sale in each list that a link may lead to, by its number. A page needs none. */
+type ForSale = Readonly<Record<Exclude<Lists, "pages">, ReadonlySet<number>>>
+
+/** Whether a link leads to a category, say, with nothing for sale, which no shopper needs. */
+const isToNothingForSale = ({ type, reference }: FrameLink, forSale: ForSale) =>
   type === "reference" &&
-  reference?.relationTo === "categories" &&
+  !!reference &&
+  reference.relationTo !== "pages" &&
   typeof reference.value === "object" &&
-  !forSale.has(reference.value.id)
+  !forSale[reference.relationTo].has(reference.value.id)
 
 /** The rows of a setting as the frame draws them: a link that leads nowhere is left out. */
 function itemsOf<Row extends { link: FrameLink }>(
   rows: Row[] | null | undefined,
-  forSale: Set<number>
+  forSale: ForSale
 ) {
   return (rows ?? []).flatMap((row) => {
     const address = addressOfLink(row.link)
-    if (!address || isToEmptyCategory(row.link, forSale)) return []
+    if (!address || isToNothingForSale(row.link, forSale)) return []
     const { label, newTab } = row.link
     return [
       { row, item: { label: curly(label), href: hrefOf(address), ...(newTab && { newTab }) } },
@@ -98,12 +103,13 @@ const wordsOf = (field: string | null | undefined) => curly(typedIn(field) ?? ""
 export const readFrame = cache(async () => {
   const payload = await getPayload({ config: configPromise })
   const asVisitor = { depth: 1, overrideAccess: false }
-  const [header, footer, business, forSale] = await Promise.all([
+  const [header, footer, business, categories] = await Promise.all([
     payload.findGlobal({ slug: "header", ...asVisitor }),
     payload.findGlobal({ slug: "footer", ...asVisitor }),
     payload.findGlobal({ slug: "business", ...asVisitor }),
     categoriesForSale(payload),
   ])
+  const forSale: ForSale = { categories }
 
   const links = itemsOf(header.links, forSale)
   const menu = itemsOf(header.menuLinks, forSale)
@@ -117,10 +123,9 @@ export const readFrame = cache(async () => {
   const all = [links, menu, menuHelp, legal, ...columns.map((column) => column.links)].flat()
   const paths = all.flatMap(({ item }) => pathOf(item) ?? [])
   const answered = await pagesAmong(payload, [...new Set([...paths, ...OWN_LINKS])])
-  const shown = <Row>(rows: { row: Row; item: NavItem }[]) =>
+  const shown = <Row extends { item: NavItem }>(rows: Row[]): Row[] =>
     rows.filter(({ item }) => answered.has(pathOf(item) ?? "") || pathOf(item) === null)
-  const itemsShown = <Row>(rows: { row: Row; item: NavItem }[]) =>
-    shown(rows).map(({ item }) => item)
+  const itemsShown = (rows: { item: NavItem }[]) => shown(rows).map(({ item }) => item)
 
   return {
     announcement: (header.announcement ?? []).map(({ sentence }) => curly(sentence)),

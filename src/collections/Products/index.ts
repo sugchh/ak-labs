@@ -4,7 +4,7 @@ import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
-import { CollectionOverride } from "@payloadcms/plugin-ecommerce/types"
+import type { CollectionOverride } from "@payloadcms/plugin-ecommerce/types"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -19,10 +19,12 @@ import {
   InlineToolbarFeature,
   lexicalEditor,
 } from "@payloadcms/richtext-lexical"
-import type { CollectionConfig, DefaultDocumentIDType, Where } from "payload"
+import type { CollectionConfig, Where } from "payload"
+
+import type { Product } from "@/payload-types"
 
 /** What the header, the menu and the footer link to follows what is for sale. */
-const withRedrawnLinks = ({ hooks }: CollectionConfig): CollectionConfig["hooks"] => ({
+const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
   afterChange: [...(hooks?.afterChange ?? []), redrawLinks],
   afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
@@ -43,14 +45,14 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
-          slug: data?.slug,
+          slug: data?.["slug"],
           collection: "products",
           req,
         }),
     },
     preview: (data, { req }) =>
       generatePreviewPath({
-        slug: data?.slug as string,
+        slug: data?.["slug"],
         collection: "products",
         req,
       }),
@@ -108,38 +110,14 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
                   type: "relationship",
                   relationTo: "variantOptions",
                   admin: {
-                    condition: (data) => {
-                      return data?.enableVariants === true && data?.variantTypes?.length > 0
-                    },
+                    condition: (data: Partial<Product> | undefined) =>
+                      data?.enableVariants === true && Boolean(data.variantTypes?.length),
                   },
-                  filterOptions: ({ data }) => {
-                    if (data?.enableVariants && data?.variantTypes?.length) {
-                      const variantTypeIDs = data.variantTypes.map((item: any) => {
-                        if (typeof item === "object" && item?.id) {
-                          return item.id
-                        }
-                        return item
-                      }) as DefaultDocumentIDType[]
-
-                      if (variantTypeIDs.length === 0)
-                        return {
-                          variantType: {
-                            in: [],
-                          },
-                        }
-
-                      const query: Where = {
-                        variantType: {
-                          in: variantTypeIDs,
-                        },
-                      }
-
-                      return query
-                    }
-
+                  filterOptions: ({ data }: { data: Partial<Product> | undefined }): Where => {
+                    const kinds = (data?.enableVariants && data.variantTypes) || []
                     return {
                       variantType: {
-                        in: [],
+                        in: kinds.map((kind) => (typeof kind === "object" ? kind.id : kind)),
                       },
                     }
                   },

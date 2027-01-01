@@ -34,7 +34,8 @@ function Announcement() {
     if (shown.current === page) return
     shown.current = page
     const main = document.querySelector("main")
-    if (!main) return
+    const announcement = words.current
+    if (!main || !announcement) return
     // What a shopper must read next has taken the focus by itself, such as the heading of a page that
     // stopped. A pressed link that stays as the page changes is no such thing, and the keyboard reaches it.
     const { activeElement: focused } = document
@@ -42,7 +43,6 @@ function Announcement() {
     // The router has put the page where it starts already, or Back where it was left.
     if (!isRead) main.focus({ preventScroll: true })
 
-    const announcement = words.current!
     announcement.textContent = ""
     // The loader can stand in the page's place until the heading comes.
     const announce = () => {

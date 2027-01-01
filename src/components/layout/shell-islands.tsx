@@ -115,13 +115,13 @@ export function LostLine({
     setIsLeaving(true)
     // With nothing there, the message comes at once.
     left.current ??= new Promise<void>((done) =>
-      box.current!.className ? setTimeout(done, LEAVES_MS) : done()
+      box.current?.className ? setTimeout(done, LEAVES_MS) : done()
     )
     void left.current.then(() => {
       left.current = undefined
       if (next.current !== lost) return
       // The buttons go, and with them the focus of whoever pressed one by a key.
-      if (!lost && box.current!.contains(document.activeElement))
+      if (!lost && box.current?.contains(document.activeElement))
         cameFrom.current?.focus({ preventScroll: true })
       setIsLeaving(false)
       // The same words at the next press are new ones, which a screen reader hears again.
@@ -134,7 +134,7 @@ export function LostLine({
     () =>
       document.documentElement.style.setProperty(
         "--toast-height",
-        line ? `${box.current!.offsetHeight + 24}px` : ""
+        line ? `${(box.current?.offsetHeight ?? 0) + 24}px` : ""
       ),
     [line]
   )
@@ -145,12 +145,12 @@ export function LostLine({
       aria-live="off"
       data-leaving={isLeaving || undefined}
       className={line && className}
-      onFocus={({ relatedTarget }) => {
-        if (relatedTarget instanceof HTMLElement && !box.current!.contains(relatedTarget))
+      onFocus={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget instanceof HTMLElement && !currentTarget.contains(relatedTarget))
           cameFrom.current = relatedTarget
       }}
       onClick={({ target }) => {
-        const button = (target as Element).closest("button")
+        const button = target instanceof Element && target.closest("button")
         if (!button || !line || isLeaving) return
         say()
         if ("again" in button.dataset) line.again()
@@ -195,17 +195,18 @@ export function SearchForm({
           event.preventDefault()
           return refuse(() => form.requestSubmit())
         }
-        const main = document.querySelector("main")!
+        const main = document.querySelector("main")
+        const field = form.elements.namedItem("q")
+        if (!main || !(field instanceof HTMLInputElement)) return
         // An error, or a page of results that doesn't exist, takes the search page's place at its own
         // address. Next.js keeps it there until the path changes, so the form loads the results.
         const searchPage = main.querySelector("[data-search-loader]")
         if (location.pathname === action && !searchPage) return
         event.preventDefault()
-        const term = String(new FormData(form).get("q"))
+        const term = field.value
         // A search empties its field, so a second press of Search while it waits has no word to send.
         if (searching && !term) return
         const query = String(new URLSearchParams({ q: term }))
-        const field = form.elements.namedItem("q") as HTMLInputElement
         ifLost({
           undo: () => {
             if (field.value === field.defaultValue) field.value = term

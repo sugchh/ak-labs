@@ -4,7 +4,7 @@ import type { Product, Variant } from "@/payload-types"
 import { RichText } from "@/components/RichText"
 import { AddToCart } from "@/components/Cart/AddToCart"
 import { Price } from "@/components/Price"
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 
 import { VariantSelector } from "./VariantSelector"
 import { useCurrency } from "@payloadcms/plugin-ecommerce/client/react"
@@ -37,8 +37,8 @@ export function ProductDescription({ product }: { product: Product }) {
         return 0
       }) as Variant[]
 
-    const lowestVariant = variantsOrderedByPrice[0][priceField]
-    const highestVariant = variantsOrderedByPrice[variantsOrderedByPrice.length - 1][priceField]
+    const lowestVariant = variantsOrderedByPrice[0]?.[priceField]
+    const highestVariant = variantsOrderedByPrice.at(-1)?.[priceField]
     if (
       variantsOrderedByPrice &&
       typeof lowestVariant === "number" &&

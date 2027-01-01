@@ -24,10 +24,15 @@ Each rule has a command, and a pull request fails when the command does. `pnpm c
 | No file of `src/` that nothing uses, and no such package but those of `unused-exceptions.json`                                   | `node scripts/check-unused.mjs`                    | `pnpm check`                         |
 | Every test file's cases can be read                                                                                              | `node scripts/changed-cases.mjs --all`             | `pnpm check`                         |
 | No type error                                                                                                                    | `pnpm typecheck`                                   | `pnpm check`                         |
-| No lint error, and no more than 35 warnings                                                                                      | `pnpm lint`                                        | `pnpm check`                         |
+| Every strict flag of TypeScript is on, for every file                                                                            | `pnpm test:unit`                                   | `pnpm check`                         |
+| The store's own files have no `any`, no `!`, no unproven `as`, no promise left alone and no `switch` with a gap                  | `pnpm lint`                                        | `pnpm check`                         |
+| No lint error, and no more than 31 warnings                                                                                      | `pnpm lint`                                        | `pnpm check`                         |
 | No raw HTML in any form or source file, and no deprecated name in TypeScript                                                     | `pnpm lint`                                        | `pnpm check`                         |
+| The styles are plain CSS, and no file brings in SCSS                                                                             | `pnpm lint`                                        | `pnpm check`                         |
 | The store's own files name no class that its design doesn't make, and never say "Please try again"                               | `pnpm lint`                                        | `pnpm check`                         |
 | `DESIGN.md` and the store's stylesheet give the same values, and `cn` knows every class of theirs                                | the unit tests                                     | `pnpm check`                         |
+| Each list and setting of Payload's has its pages drawn again after a change, or a reason not to                                  | the unit tests                                     | `pnpm check`                         |
+| The types and the admin panel's import map are what Payload writes from its config                                               | the unit tests                                     | `pnpm check`                         |
 | Every unit test passes: the store's own, the scripts' and the hooks'                                                             | `pnpm test:unit`                                   | `pnpm check`                         |
 | The store compiles, with no database and no settings (see below)                                                                 | `pnpm build:check`                                 | `pnpm check`                         |
 | No page loads more script than its row allows, or 290 KB until its step comes, and each page has a row                           | `node tests/lhci/first-load.mjs`                   | `pnpm check`                         |
@@ -79,7 +84,7 @@ Every pull request runs `scope`, with the audit, and `quick`. The scope reads th
 
 | What                                 | Today                             | Direction                                           |
 | ------------------------------------ | --------------------------------- | --------------------------------------------------- |
-| Lint warnings                        | 35, from 117 that morning         | only down, and 0 at the end of the spec             |
+| Lint warnings                        | 31, from 117 on 30 December       | only down, and 0 at the end of the spec             |
 | Script on the template's pages       | 226 to 286 KB, held to 290        | down to each row of `tests/lhci/budgets.mjs`        |
 | Paint of the template's pages        | 2.9 to 5.2 s on the slow phone    | down to 2 s, or its row in `tests/lhci/budgets.mjs` |
 | `pnpm test:speed` on the owner's Mac | 15 minutes, for 15 pages          | GitHub runs it in four parts                        |

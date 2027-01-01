@@ -7,8 +7,8 @@ import { GridTileImage } from "@/components/Grid/tile"
 import { useSearchParams } from "next/navigation"
 import React, { useEffect } from "react"
 
-import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel"
-import { DefaultDocumentIDType } from "payload"
+import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel"
+import type { DefaultDocumentIDType } from "payload"
 
 type Props = {
   gallery: NonNullable<Product["gallery"]>
@@ -41,14 +41,13 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
     }
   }, [searchParams, api, gallery])
 
+  const shown = gallery[current]
   return (
     <div>
       <div className="relative w-full overflow-hidden mb-8">
-        <Media
-          resource={gallery[current].image}
-          className="w-full"
-          imgClassName="w-full rounded-lg"
-        />
+        {shown && (
+          <Media resource={shown.image} className="w-full" imgClassName="w-full rounded-lg" />
+        )}
       </div>
 
       <Carousel setApi={setApi} className="w-full" opts={{ align: "start", loop: false }}>

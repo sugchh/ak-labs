@@ -35,7 +35,9 @@ test("an answer comes through", async () => {
 test("it is waited for half a minute", async () => {
   vi.useFakeTimers()
   let isLost = false
-  paymentAnswer(new Promise(() => {})).catch((error) => (isLost = error instanceof NoAnswer))
+  paymentAnswer(new Promise(() => {})).catch(
+    (error: unknown) => (isLost = error instanceof NoAnswer)
+  )
   await vi.advanceTimersByTimeAsync(29_999)
   expect(isLost).toBe(false)
   await vi.advanceTimersByTimeAsync(1)

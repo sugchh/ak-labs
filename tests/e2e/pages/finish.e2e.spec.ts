@@ -33,7 +33,7 @@ async function put(page: Page, { tag = "button", words, classes, attributes = {}
       })
       if (part.tag === "a") made.setAttribute("href", "#content")
       for (const [name, value] of Object.entries(part.attributes)) made.setAttribute(name, value)
-      made.dataset.part = part.words
+      made.dataset["part"] = part.words
       box.append(made)
       main.prepend(box)
       window.scrollTo(0, 0)
@@ -83,7 +83,7 @@ test.describe("a button", () => {
   test("takes a press on its very edge, though it shrinks away from it", async ({ page }) => {
     const button = await put(page, { words: "On the edge", classes: buttonVariants() })
     await button.evaluate((each) => {
-      each.addEventListener("click", () => (each.dataset.pressed = "yes"))
+      each.addEventListener("click", () => (each.dataset["pressed"] = "yes"))
     })
     const { x, y, height } = (await button.boundingBox())!
     await page.mouse.move(x + 1, y + height / 2)

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { sendOrderAccessEmail } from "@/components/forms/FindOrderForm/sendOrderAccessEmail"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
+import { productCalled } from "../stack/product"
 import { call } from "./call"
 
 // A NUL character in a form or a search (FRM-40). Postgres refuses one in any text, and nobody types one,
@@ -21,13 +22,7 @@ describe("a NUL character that is sent to the store", () => {
     await payload.create({ collection: "users", data: owner })
     await payload.create({
       collection: "products",
-      data: {
-        title: "Kantha runner",
-        slug: "kantha-runner",
-        _status: "published",
-        inventory: 1,
-        layout: [],
-      },
+      data: productCalled("Kantha runner"),
       // No page is drawn here, so there is none to draw again.
       context: { disableRevalidate: true },
     })

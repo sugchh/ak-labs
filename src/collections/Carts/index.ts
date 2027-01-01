@@ -20,13 +20,15 @@ const idOf = (thing: number | User | Product | Variant | null | undefined) =>
  * is the one that it opens, so a stranger would choose what that shopper buys.
  */
 const ofOwnAccount =
-  (access: Access<Cart>): Access<Cart> =>
+  (access: Access<Cart> | undefined): Access<Cart> =>
   (args) => {
     const { user } = args.req
     const customer = args.data?.customer
     // Whatever isn't the account's own number names another's, or nobody's that the store knows.
     const isOwn = user != null && String(idOf(customer)) === String(user.id)
-    return customer == null || isOwn || checkRole(["admin"], user) ? access(args) : false
+    return customer == null || isOwn || checkRole(["admin"], user)
+      ? (access?.(args) ?? false)
+      : false
   }
 
 /**
@@ -42,10 +44,18 @@ const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
   if (!("id" in args && "data" in args)) return
   // Postgres counts its carts with such a number. What any other address names is for Payload to answer.
   if (!/^\d{1,9}$/.test(String(args.id))) return
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- payload.config.ts gives Postgres
   const { sessions } = req.payload.db as unknown as PostgresAdapter
   const transaction = sessions[String(await req.transactionID)]?.db
   await transaction?.execute(sql`set local lock_timeout = '3s'`)
   await transaction?.execute(sql`select id from carts where id = ${args.id} for update`)
+}
+
+/** The same thing, but for what it gives of its own. The thing itself stays as it is. */
+function withOwn<Thing extends object>(thing: Thing, own: Partial<Thing>): Thing {
+  const names = Object.entries(own).map(([name, value]) => [name, { value }] as const)
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- what Object.create gives has all that the thing has
+  return Object.create(thing, Object.fromEntries(names)) as Thing
 }
 
 /**
@@ -55,19 +65,18 @@ const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
  */
 const byOneConnection =
   (hook: CollectionBeforeChangeHook<Cart>): CollectionBeforeChangeHook<Cart> =>
-  (args) => {
+  (args): unknown => {
     const { payload } = args.req
-    const findByID = (asked: Parameters<Payload["findByID"]>[0]) =>
-      payload.findByID({ ...asked, req: args.req })
-    const inTransaction = Object.create(payload, { findByID: { value: findByID } })
-    return hook({ ...args, req: Object.create(args.req, { payload: { value: inTransaction } }) })
+    const findByID: Payload["findByID"] = (asked) => payload.findByID({ ...asked, req: args.req })
+    const inTransaction = withOwn(payload, { findByID })
+    return hook({ ...args, req: withOwn(args.req, { payload: inTransaction }) })
   }
 
 /** Marks the request that puts a guest's cart into an account's, for the hook that saves the two as one. */
 const marked = (endpoint: Endpoint): Endpoint => ({
   ...endpoint,
   handler: (req) => {
-    req.context.isMerge = true
+    req.context["isMerge"] = true
     return endpoint.handler(req)
   },
 })
@@ -78,9 +87,10 @@ const marked = (endpoint: Endpoint): Endpoint => ({
  * puts one in, or asks for more of it, is refused, or the page would say that it is in the cart.
  */
 const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, originalDoc, req }) => {
-  if (!data.items?.length) return data
+  const { items } = data
+  if (!items?.length) return data
   const idsIn = (field: "product" | "variant") =>
-    data.items!.map((line) => idOf(line[field])).filter((id) => id != null)
+    items.map((line) => idOf(line[field])).filter((id) => id != null)
   const asked = { depth: 0, pagination: false, req } as const
   const [products, options] = [
     await req.payload.find({
@@ -105,9 +115,9 @@ const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, originalDoc
   }
   const isAskedFor = ({ id, quantity }: NonNullable<Cart["items"]>[number]) =>
     quantity > (originalDoc?.items?.find((line) => line.id === id)?.quantity ?? 0)
-  const gone = data.items.filter((line) => !isLeft(line))
-  if (!req.context.isMerge && gone.some(isAskedFor)) throw new NotFound(req.t)
-  return { ...data, items: data.items.filter(isLeft) }
+  const gone = items.filter((line) => !isLeft(line))
+  if (!req.context["isMerge"] && gone.some(isAskedFor)) throw new NotFound(req.t)
+  return { ...data, items: items.filter(isLeft) }
 }
 
 /**
@@ -122,8 +132,8 @@ export const CartsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   access: {
     ...defaultCollection.access,
-    create: ofOwnAccount(defaultCollection.access!.create!),
-    update: ofOwnAccount(defaultCollection.access!.update!),
+    create: ofOwnAccount(defaultCollection.access?.create),
+    update: ofOwnAccount(defaultCollection.access?.update),
   },
   endpoints: (defaultCollection.endpoints || []).map((endpoint) =>
     endpoint.path === "/:id/merge" ? marked(endpoint) : endpoint

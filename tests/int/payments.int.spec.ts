@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { POST } from "@/app/(payload)/api/[...slug]/route"
 import type { Cart, Product } from "@/payload-types"
 
+import { productCalled } from "../stack/product"
 import { KEYS, STORE } from "../stack/settings.mjs"
 
 // A payment by the calls that the checkout makes, against the fake Stripe that the browser tests pay at
@@ -44,15 +45,7 @@ const context = { disableRevalidate: true }
 const newProduct = (title: string): Promise<Product> =>
   payload.create({
     collection: "products",
-    data: {
-      title,
-      slug: title.toLowerCase().replaceAll(" ", "-"),
-      _status: "published",
-      inventory: 5,
-      priceInUSDEnabled: true,
-      priceInUSD: 1250,
-      layout: [],
-    },
+    data: productCalled(title, { inventory: 5, priceInUSD: 1250 }),
     context,
   })
 

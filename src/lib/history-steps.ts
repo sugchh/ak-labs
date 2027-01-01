@@ -7,8 +7,10 @@
 export const STEPS = "overlays"
 
 /** How many of our steps lie under the browser's place in the history. */
-export const stepsHere = () =>
-  Number((history.state as Record<string, unknown> | null)?.[STEPS] ?? 0)
+export function stepsHere() {
+  const state: unknown = history.state
+  return typeof state === "object" && state !== null && STEPS in state ? Number(state[STEPS]) : 0
+}
 
 /** Who hears of each step in the history before the router does: close-on-back.ts, once something opens. */
 export const backListener: { current?: (event: PopStateEvent) => void } = {}

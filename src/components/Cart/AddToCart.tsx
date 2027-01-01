@@ -6,7 +6,7 @@ import type { Product, Variant } from "@/payload-types"
 
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { useSearchParams } from "next/navigation"
-import React, { useMemo } from "react"
+import { useMemo } from "react"
 import { toast } from "sonner"
 
 import { useCartPress } from "./useCartPress"
@@ -41,7 +41,7 @@ export function AddToCart({ product }: Props) {
   }, [product.enableVariants, searchParams, variants])
 
   const { press, isWaiting, isOff } = useCartPress(
-    () => addItem({ product: product.id, variant: selectedVariant?.id ?? undefined }),
+    () => addItem({ product: product.id, ...(selectedVariant && { variant: selectedVariant.id }) }),
     () => toast.success("Item added to cart.")
   )
 
@@ -60,6 +60,7 @@ export function AddToCart({ product }: Props) {
         }
         return true
       }
+      return false
     })
 
     if (existingItem) {

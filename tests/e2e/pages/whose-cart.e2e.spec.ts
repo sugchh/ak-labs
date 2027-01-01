@@ -1,5 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test"
 
+import { defined } from "@/lib/defined"
+
 import { expect, signIn, test } from "../fixtures"
 
 // Whose cart the page holds, with the store's answers in the worst order. The shop plugin reads the stored
@@ -142,12 +144,12 @@ async function haveCartElsewhere(request: APIRequestContext, shopper: Shopper) {
   const { docs } = (await found.json()) as { docs: { id: number }[] }
   const items = [{ product: docs[0]!.id, quantity: 2 }]
   const data = { customer: user.id, currency: "USD", items }
-  expect(await request.post("/api/carts", { data })).toBeOK()
+  await expect(await request.post("/api/carts", { data })).toBeOK()
 }
 
 /** The account has the cart, the page shows it, and both hold after the next page load. */
 async function expectCartOfAccount(page: Page, pieces: number, timeout?: number) {
-  await expect.poll(() => cartsOfAccount(page), { timeout }).toEqual([[pieces]])
+  await expect.poll(() => cartsOfAccount(page), defined({ timeout })).toEqual([[pieces]])
   await expect(cart(page)).toHaveText(`Cart•${pieces}`)
   await page.goto("/products/apron")
   await expect(cart(page)).toHaveText(`Cart•${pieces}`)
@@ -433,13 +435,13 @@ for (const how of ["already", "by the form"] as const) {
     newShopper,
     request,
   }) => {
-    expect(await request.post("/api/users/login", { data: newShopper })).toBeOK()
-    expect(await request.post("/api/addresses", { data: ADDRESS })).toBeOK()
+    await expect(await request.post("/api/users/login", { data: newShopper })).toBeOK()
+    await expect(await request.post("/api/addresses", { data: ADDRESS })).toBeOK()
     // An admin of this case's own, since the cart stays with the account.
     const owner = { ...newShopper, email: `owner-${newShopper.email}` }
     await signIn(page, admin)
     const data = { ...owner, roles: ["admin"] }
-    expect(await page.request.post("/api/users", { data })).toBeOK()
+    await expect(await page.request.post("/api/users", { data })).toBeOK()
     await page.context().clearCookies()
 
     let asked = 0
@@ -473,7 +475,7 @@ test.describe("nobody gets the cart of whoever signed out", () => {
       newShopper,
     }) => {
       await addApronSignedIn(page, newShopper)
-      expect(await page.request.post("/api/addresses", { data: ADDRESS })).toBeOK()
+      await expect(await page.request.post("/api/addresses", { data: ADDRESS })).toBeOK()
       const read = await holdBack(page, "GET", path!)
       await signOutWith(page, read)
       read.letGo()
@@ -497,10 +499,10 @@ test.describe("nobody gets the cart of whoever signed out", () => {
         request,
       }) => {
         const other = { ...newShopper, email: `other-${newShopper.email}` }
-        expect(await request.post("/api/users", { data: other })).toBeOK()
+        await expect(await request.post("/api/users", { data: other })).toBeOK()
         if (pieces) await haveCartElsewhere(request, other)
         await addApronSignedIn(page, newShopper)
-        expect(await page.request.post("/api/addresses", { data: ADDRESS })).toBeOK()
+        await expect(await page.request.post("/api/addresses", { data: ADDRESS })).toBeOK()
         const read = await holdBack(page, "GET", path!)
         await signOutWith(page, read)
         read.stop()
@@ -571,7 +573,7 @@ test.describe("nobody gets the cart of whoever signed out", () => {
       localStorage.getItem("cart"),
       localStorage.getItem("cart_secret"),
     ])
-    const anybody = await playwright.request.newContext({ baseURL })
+    const anybody = await playwright.request.newContext(defined({ baseURL }))
     const open = async () => (await anybody.get(`/api/carts/${id}?secret=${secret}`)).status()
     expect(await open()).toBe(200)
     await signInByForm(page, newShopper)

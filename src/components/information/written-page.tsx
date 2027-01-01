@@ -93,7 +93,9 @@ function Buttons({
 
 /** Whether the words hold the page's h1. */
 const holdsTitle = (words: Page["hero"]["richText"]) =>
-  words?.root.children.some((node) => node.type === "heading" && node.tag === "h1" && textOf(node))
+  words?.root.children.some(
+    (node) => node.type === "heading" && node["tag"] === "h1" && textOf(node)
+  )
 
 /** The page's title in Display, unless the opening's words hold an h1 of their own. */
 function Title({ title, words }: { title: string; words: Page["hero"]["richText"] }) {
@@ -264,7 +266,7 @@ export function WrittenPage({ page }: { page: Page }) {
         <PageOpening title={title} hero={page.hero} action={action} />
       </div>
       {page.layout.filter(isDrawn).map((block, at) => {
-        // Each part takes its own block's fields, and TypeScript can't tie the two.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- each part takes its own block's fields, and TypeScript can't tie the two
         const Part = BLOCKS[block.blockType] as ComponentType<StoreBlock & InPage>
         // The prints of an opening throw their shadow on the first space.
         const space = at === 0 ? "mt-14 lg:mt-20" : "mt-12 lg:mt-18"

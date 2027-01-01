@@ -41,7 +41,7 @@ describe("Lockup", () => {
   it.each(EVERY_PLACE)("in the %s, draws the 24 to 47 px cut: 20 stitches round the क", (place) => {
     const html = renderToStaticMarkup(<Lockup place={place} />)
     const paths = [...html.matchAll(/<path\b[^>]*>/g)].map(([path]) => path)
-    const [ring, ka] = paths
+    const [ring = "", ka] = paths
 
     expect(html).toContain('<circle cx="60" cy="60" r="60" class="fill-haldi"></circle>')
     expect(paths).toHaveLength(2)

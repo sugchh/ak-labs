@@ -5,7 +5,7 @@ import { Price } from "@/components/Price"
 
 type Props = {
   amount: number
-  position?: "bottom" | "center"
+  position?: "bottom" | "center" | undefined
   title: string
 }
 

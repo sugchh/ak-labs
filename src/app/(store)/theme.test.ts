@@ -45,11 +45,11 @@ describe("theme.css and DESIGN.md", () => {
     const typography = front.slice(front.indexOf("\ntypography:"))
     for (const role of Object.keys(SCALE)) {
       const type = frontMap(typography, role, "  ")
-      expect(token(`--text-${role}`), role).toBe(type.fontSize)
-      expect(token(`--text-${role}--line-height`), role).toBe(type.lineHeight)
+      expect(token(`--text-${role}`), role).toBe(type["fontSize"])
+      expect(token(`--text-${role}--line-height`), role).toBe(type["lineHeight"])
       // A role that leaves these out takes the browser's own.
-      expect(token(`--text-${role}--font-weight`) ?? "400", role).toBe(type.fontWeight)
-      expect(token(`--text-${role}--letter-spacing`) ?? "normal", role).toBe(type.letterSpacing)
+      expect(token(`--text-${role}--font-weight`) ?? "400", role).toBe(type["fontWeight"])
+      expect(token(`--text-${role}--letter-spacing`) ?? "normal", role).toBe(type["letterSpacing"])
     }
   })
 
@@ -92,7 +92,7 @@ describe("theme.css and DESIGN.md", () => {
     const byDefault = (part: string) =>
       theme.match(new RegExp(`--default-transition-${part}: ([^;]+);`))?.[1]
     expect(byDefault("timing-function")).toBe(colour)
-    expect(byDefault("duration")).toBe(times.colour)
+    expect(byDefault("duration")).toBe(times["colour"])
   })
 
   // The document gives these in its words, under Layout.

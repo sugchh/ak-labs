@@ -29,7 +29,7 @@ test("the server sends a signed-out shopper from the account or an order to Sign
   for (const address of ["/account", "/account/addresses", "/orders", order]) {
     const answer = await answerTo(page, address)
     expect(answer.status(), address).toBe(307)
-    const { pathname, searchParams } = new URL(answer.headers().location!, "http://localhost")
+    const { pathname, searchParams } = new URL(answer.headers()["location"]!, "http://localhost")
     expect([pathname, searchParams.get("redirect")]).toEqual(["/login", address])
   }
 

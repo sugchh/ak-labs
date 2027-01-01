@@ -1,4 +1,6 @@
-import type { CollectionConfig } from "payload"
+import type { CollectionConfig, FieldHook } from "payload"
+
+import type { Page } from "@/payload-types"
 
 import { Band } from "@/blocks/Band/config"
 import { Banner } from "@/blocks/Banner/config"
@@ -54,14 +56,14 @@ export const Pages: CollectionConfig = {
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
-          slug: data?.slug,
+          slug: data?.["slug"],
           collection: "pages",
           req,
         }),
     },
     preview: (data, { req }) =>
       generatePreviewPath({
-        slug: data?.slug as string,
+        slug: data?.["slug"],
         collection: "pages",
         req,
       }),
@@ -88,12 +90,12 @@ export const Pages: CollectionConfig = {
       },
       hooks: {
         beforeChange: [
-          ({ siblingData, value }) => {
-            if (siblingData._status === "published" && !value) {
-              return new Date()
-            }
-            return value
-          },
+          (({ siblingData, value }) =>
+            siblingData._status === "published" && !value ? new Date() : value) satisfies FieldHook<
+            Page,
+            unknown,
+            Partial<Page>
+          >,
         ],
       },
     },
@@ -115,7 +117,7 @@ export const Pages: CollectionConfig = {
               blocks: BLOCKS,
               // The store's design draws some of them so far, and a page in it takes no other. A page in
               // the template's takes none of the store's own.
-              filterOptions: ({ data }) =>
+              filterOptions: ({ data }: { data: Partial<Page> | undefined }) =>
                 isInStoreFrame(`/${data?.slug}`)
                   ? [...STORE_BLOCKS]
                   : BLOCKS.map(({ slug }) => slug).filter(

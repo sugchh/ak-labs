@@ -275,7 +275,7 @@ test.describe("the phone menu", () => {
         addEventListener(
           "transitionrun",
           ({ target }) => {
-            const part = (target as HTMLElement).dataset.slot
+            const part = (target as HTMLElement).dataset["slot"]
             if (part?.startsWith("sheet-")) moved.push(part)
           },
           true
@@ -314,7 +314,7 @@ test.describe("the phone menu", () => {
     ["no-preference", "slides in from the side", /-100%|-\d+px/],
     ["reduce", "fades in where it rests, with less motion asked for", /^(none|0px)$/],
   ] as const) {
-    test(`${starts}`, async ({ page, isMobile }) => {
+    test(starts, async ({ page, isMobile }) => {
       if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
       await page.emulateMedia({ reducedMotion: motion })
       await openAbout(page)
@@ -858,7 +858,7 @@ test.describe("the account's mark", () => {
     await openAbout(page)
     await expect(mark("Account")).toBeVisible()
     await page.goto("/care-notes")
-    expect(await page.request.post("/api/users/logout")).toBeOK()
+    await expect(await page.request.post("/api/users/logout")).toBeOK()
     await page.goBack()
     await expect(page).toHaveURL("/about")
     await expect(mark("Sign in")).toBeVisible()

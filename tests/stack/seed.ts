@@ -1,13 +1,15 @@
 // What the browser tests' store holds (tests/stack/store.mjs): the users that a test signs in as, and
-// products of the template's own kind. The store's own seed takes its place at step 2. Payload pushes
-// its tables into the empty database as it starts here, which it never does in production.
+// products of the template's own kind. The store's own seed stays apart from it: that one makes no customer and
+// no order (CAT-41), and these tests need both. Payload pushes its tables into the empty database as it starts
+// here, which it never does in production.
 import config from "@payload-config"
 import { getPayload } from "payload"
 
 import type { Product } from "@/payload-types"
 
-import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { photograph } from "./photograph.mjs"
+import { productCalled } from "./product"
+import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
 const payload = await getPayload({ config })
@@ -21,12 +23,7 @@ async function savePhotograph(hue: number, alt: string) {
 }
 
 const image = await savePhotograph(28, "Test Image")
-const shared = {
-  _status: "published" as const,
-  gallery: [{ image: image.id }],
-  layout: [],
-  priceInUSDEnabled: true,
-}
+const gallery = [{ image: image.id }]
 
 // Art has nothing for sale, so its link shows nowhere.
 const categories = new Map<string, number>()
@@ -47,8 +44,7 @@ for (const [title, inventory, priceInUSD, category] of [
   // A test sells it out while a shopper has it in the cart.
   ["Last One Product", 1, 1000, "Home and living"],
 ] as const) {
-  const slug = title.toLowerCase().replaceAll(" ", "-")
-  const data = { ...shared, title, slug, inventory, priceInUSD, categories: of(category) }
+  const data = productCalled(title, { gallery, inventory, priceInUSD, categories: of(category) })
   products.push(await payload.create({ collection: "products", data, context }))
 }
 
@@ -264,7 +260,7 @@ for (const label of ["Payload", "Figma"]) {
   brands.set(label, id)
 }
 // Two products that are sold as options, each with stock of its own.
-for (const { options, inventory, ...product } of [
+for (const { title, options, inventory, ...product } of [
   {
     title: "Test Product With Variants",
     slug: "test-product-variants",
@@ -282,13 +278,14 @@ for (const { options, inventory, ...product } of [
 ]) {
   const { id } = await payload.create({
     collection: "products",
-    data: {
-      ...shared,
+    // What is left of it is counted for each option, and not here.
+    data: productCalled(title, {
       ...product,
+      gallery,
+      inventory: 0,
       enableVariants: true,
       variantTypes: [brand.id],
-      priceInUSD: 1000,
-    },
+    }),
     context,
   })
   for (const option of options) {

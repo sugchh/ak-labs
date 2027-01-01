@@ -11,11 +11,6 @@ const NEXT_PUBLIC_SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://loc
 const nextConfig: NextConfig = {
   // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.
   experimental: { agentUpgrade: false },
-  // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
-  // See: https://github.com/vercel/next.js/issues/86431
-  sassOptions: {
-    loadPaths: ["./node_modules/@payloadcms/ui/dist/scss/"],
-  },
   images: {
     localPatterns: [
       {
@@ -31,13 +26,13 @@ const nextConfig: NextConfig = {
 
         return {
           hostname: url.hostname,
-          protocol: url.protocol.replace(":", "") as "http" | "https",
+          protocol: url.protocol === "https:" ? ("https" as const) : ("http" as const),
         }
       }),
     ],
   },
   reactStrictMode: true,
-  webpack: (webpackConfig) => {
+  webpack: (webpackConfig: { resolve: { extensionAlias?: Record<string, string[]> } }) => {
     webpackConfig.resolve.extensionAlias = {
       ".cjs": [".cts", ".cjs"],
       ".js": [".ts", ".tsx", ".js", ".jsx"],
@@ -51,14 +46,15 @@ const nextConfig: NextConfig = {
   },
 }
 
-const withPanel = withPayload(nextConfig)
+const { headers: headersOfPanel, ...withPanel } = withPayload(nextConfig)
+if (!headersOfPanel) throw new Error("Payload gives its panel no headers any more")
 
 export default {
   ...withPanel,
   // Payload asks each page's browser for its colour scheme, with a header that makes a new browser ask
   // for its first page again. The admin panel alone draws itself by it.
   headers: async () => [
-    ...(await withPanel.headers!()).map((rule) =>
+    ...(await headersOfPanel()).map((rule) =>
       rule.headers.some(({ key }) => key === "Critical-CH")
         ? { ...rule, source: "/admin/:path*" }
         : rule

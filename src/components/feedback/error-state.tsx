@@ -45,7 +45,9 @@ export function ErrorTries({
   button,
   children,
 }: Readonly<{ line: string; buttons: string; button: string; children: ReactNode }>) {
-  const { isTrying, isStillFailing, tryAgain, more } = use(FailedPage)!
+  const page = use(FailedPage)
+  if (!page) return null
+  const { isTrying, isStillFailing, tryAgain, more } = page
   return (
     <>
       <p role="status" className={line}>

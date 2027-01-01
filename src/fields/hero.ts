@@ -26,7 +26,7 @@ export const hero: Field = {
       },
       defaultValue: "lowImpact",
       filterOptions: ({ data, options }) =>
-        isInStoreFrame(`/${data?.slug}`)
+        isInStoreFrame(`/${data?.["slug"]}`)
           ? options
           : options.filter((option) => typeof option === "string" || option.value !== PHOTOGRAPHS),
       label: "Type",
@@ -107,7 +107,7 @@ export const hero: Field = {
       name: "media",
       type: "upload",
       admin: {
-        condition: (_, { type } = {}) => ["highImpact", "mediumImpact"].includes(type),
+        condition: (_, { type } = {}) => ["highImpact", "mediumImpact"].includes(String(type)),
         description: "Shown beside the words on a laptop, and under them on a phone.",
       },
       relationTo: "media",

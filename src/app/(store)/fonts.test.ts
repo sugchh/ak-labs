@@ -85,10 +85,10 @@ describe("the self-hosted fonts", () => {
 
   it("set every price in a face with ₹ and tabular figures", () => {
     const bricolage = woff2Tables(bytesOf("bricolage-grotesque-400-700-latin-inr.woff2"))
-    expect(codePoints(bricolage.cmap).has(0x20b9)).toBe(true)
-    expect(featureTags(bricolage.GSUB)).toContain("tnum")
+    expect(codePoints(bricolage["cmap"]).has(0x20b9)).toBe(true)
+    expect(featureTags(bricolage["GSUB"])).toContain("tnum")
     const kalam = woff2Tables(bytesOf("kalam-700-latin-inr.woff2"))
-    expect(codePoints(kalam.cmap).has(0x20b9)).toBe(true)
+    expect(codePoints(kalam["cmap"]).has(0x20b9)).toBe(true)
   })
 
   it("cut Bricolage to one variable file of 400 to 700 whose default is 400", () => {
@@ -97,7 +97,7 @@ describe("the self-hosted fonts", () => {
     // is not kept: with it the file measured 64,628 to 68,872 bytes, past
     // the 52 KB preload cap, so optical size stays fixed at the source's 96.
     const bricolage = woff2Tables(bytesOf("bricolage-grotesque-400-700-latin-inr.woff2"))
-    expect(axes(bricolage.fvar)).toEqual([{ tag: "wght", min: 400, default: 400, max: 700 }])
+    expect(axes(bricolage["fvar"])).toEqual([{ tag: "wght", min: 400, default: 400, max: 700 }])
     expect(loads.find((load) => fileOf(load).startsWith("bricolage"))?.weight).toBe("400 700")
   })
 })
@@ -176,7 +176,11 @@ function codePoints(cmap: Buffer | undefined): Set<number> {
     } else if (format === 12) {
       for (let group = 0; group < cmap.readUInt32BE(table + 12); group++) {
         const at = table + 16 + group * 12
-        const [first, last, glyph] = [0, 4, 8].map((field) => cmap.readUInt32BE(at + field))
+        const [first, last, glyph] = [
+          cmap.readUInt32BE(at),
+          cmap.readUInt32BE(at + 4),
+          cmap.readUInt32BE(at + 8),
+        ]
         for (let point = first; point <= last; point++) if (glyph + point - first) points.add(point)
       }
     }

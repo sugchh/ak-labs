@@ -4,6 +4,8 @@ import { expect, it } from "vitest"
 
 import { readFrame } from "@/lib/data/frame"
 
+import { productCalled } from "../stack/product"
+
 // Every name in an address is kept in small letters, since the store opens any other address there
 // (FRM-9). One that the store owner typed with capitals would never open.
 const context = { disableRevalidate: true }
@@ -27,10 +29,9 @@ it("a name typed with capital letters is saved in small letters, for a page, a p
   const layout = [{ blockType: "content" }]
   const page = { title: "Care Notes", _status: "published", hero: { type: "none" }, layout }
   expect(await saved("pages", page)).toEqual(["care-notes", "festive-edit"])
-  expect(await saved("products", { title: "Apron", _status: "published" })).toEqual([
-    "apron",
-    "festive-edit",
-  ])
+  // Payload makes each name from the title, so none is sent.
+  const product = { ...productCalled("Apron"), slug: undefined }
+  expect(await saved("products", product)).toEqual(["apron", "festive-edit"])
   expect(await saved("categories", { title: "Art" })).toEqual(["art", "festive-edit"])
 })
 

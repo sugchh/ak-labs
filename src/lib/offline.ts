@@ -78,12 +78,14 @@ const letGo = () => history.replaceState({ ...history.state, __NA: undefined }, 
  */
 export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   say = frame.say
-  const { fetch } = window
+  const { fetch } = globalThis
   let pressed: HTMLAnchorElement | undefined
   // A page is waited for until it comes, until the next one is asked for, or until the shopper leaves it by a
   // link or by Back, which may lead to a page that the browser holds and so ask nothing of the store.
   let awaited: Wait | undefined
-  const onLeaving = () => void (awaited && (awaited.isBeingLeft = true))
+  const onLeaving = () => {
+    if (awaited) awaited.isBeingLeft = true
+  }
   const waitFor = (wait?: Wait) => {
     awaited = wait
     // Firefox keeps no page for Back that listens for this, so nothing does but meanwhile.
@@ -132,7 +134,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     else frame.go(address)
   }
 
-  const lose = (wait: Wait) => {
+  const lose = (wait: Wait): void => {
     if (wait !== awaited) return
     // Firefox ends what the page still asks for as it begins to load another whole. So nothing is said while
     // that one may be on its way. A press on a phone number looks the same, and leaves the page where it is.
@@ -230,7 +232,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     })
   }
 
-  const onClick = (event: MouseEvent) => {
+  const onClick = (event: MouseEvent): void => {
     rememberPlace()
     const link = linkPressed(event)
     if (!link || isWithinPage(link)) return

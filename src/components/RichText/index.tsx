@@ -1,14 +1,14 @@
 import { MediaBlock } from "@/blocks/MediaBlock/Component"
-import {
+import type {
   DefaultNodeTypes,
   SerializedAutoLinkNode,
   SerializedBlockNode,
   SerializedLinkNode,
 } from "@payloadcms/richtext-lexical"
-import { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import {
-  JSXConverterArgs,
-  JSXConvertersFunction,
+  type JSXConverterArgs,
+  type JSXConvertersFunction,
   RichText as RichTextWithoutBlocks,
 } from "@payloadcms/richtext-lexical/react"
 

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
+import { productCalled } from "../stack/product"
 import { call } from "./call"
 
 // What the store lets a browser do with a cart, by the requests that the shop plugin and
@@ -26,16 +27,7 @@ let bina: Person
 let made = 0
 const product = async (more: object = {}) => {
   made += 1
-  const data = {
-    title: `Product ${made}`,
-    slug: `product-${made}`,
-    _status: "published" as const,
-    inventory: 9,
-    priceInUSDEnabled: true,
-    priceInUSD: 100,
-    layout: [],
-    ...more,
-  }
+  const data = productCalled(`Product ${made}`, { priceInUSD: 100, ...more })
   return (await payload.create({ collection: "products", data, context })).id
 }
 

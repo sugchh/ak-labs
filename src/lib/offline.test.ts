@@ -422,7 +422,7 @@ describe("a page change that waits", () => {
     ask()
     backListener.current = (event) => event.stopImmediatePropagation()
     dispatchEvent(new PopStateEvent("popstate"))
-    backListener.current = undefined
+    delete backListener.current
     fail()
     expect(await words()).toEqual([NOT_OPENED])
   })

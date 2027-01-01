@@ -133,7 +133,7 @@ async function signInWithAddress(page: Page, shopper: Parameters<typeof signIn>[
     postalCode: "WS11 1DB",
     country: "GB",
   }
-  expect(await page.request.post("/api/addresses", { data: address })).toBeOK()
+  await expect(await page.request.post("/api/addresses", { data: address })).toBeOK()
 }
 
 /**

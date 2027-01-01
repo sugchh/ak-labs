@@ -1,4 +1,4 @@
-import { RequiredDataFromCollectionSlug } from "payload"
+import type { RequiredDataFromCollectionSlug } from "payload"
 
 export const contactFormData: () => RequiredDataFromCollectionSlug<"forms"> = () => {
   return {
@@ -105,7 +105,6 @@ export const contactFormData: () => RequiredDataFromCollectionSlug<"forms"> = ()
         width: 100,
       },
     ],
-    redirect: undefined,
     submitButtonLabel: "Submit",
     title: "Contact Form",
     updatedAt: "2023-01-12T21:47:41.374Z",

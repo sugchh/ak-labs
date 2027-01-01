@@ -8,13 +8,13 @@ const REASONS = "@/components/feedback/refused-reasons#RefusedReasons"
  */
 export const keepReasonsPlugin: Plugin = (config) => ({
   ...config,
-  collections: config.collections?.map((collection) => {
+  collections: (config.collections ?? []).map((collection) => {
     const { components } = collection.admin ?? {}
     const beforeDocumentControls = [...(components?.edit?.beforeDocumentControls ?? []), REASONS]
     const edit = { ...components?.edit, beforeDocumentControls }
     return { ...collection, admin: { ...collection.admin, components: { ...components, edit } } }
   }),
-  globals: config.globals?.map((global) => {
+  globals: (config.globals ?? []).map((global) => {
     const { components } = global.admin ?? {}
     const beforeDocumentControls = [
       ...(components?.elements?.beforeDocumentControls ?? []),

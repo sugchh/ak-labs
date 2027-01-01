@@ -4,6 +4,14 @@ import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { Page } from "@/payload-types"
+import { isObject } from "@/utilities/deepMerge"
+
+type LinkToPage = { relationTo: "pages"; value: { id: number } }
+const isLinkToPage = (field: unknown): field is LinkToPage =>
+  isObject(field) &&
+  field["relationTo"] === "pages" &&
+  isObject(field["value"]) &&
+  typeof field["value"]["id"] === "number"
 
 /**
  * A draft with its links as a visitor would have them. Payload gives each page that a draft leads to by that
@@ -20,11 +28,12 @@ async function withPublishedLinks(payload: Payload, page: Page): Promise<Page> {
   })
   const published = new Map(docs.map((doc) => [doc.id, doc]))
   // A link of a field and one of the editor's each say what they lead to alike.
-  return JSON.parse(JSON.stringify(page), (_, field) =>
-    field?.relationTo === "pages" && field.value?.id
+  const mended = (_: string, field: unknown) =>
+    isLinkToPage(field)
       ? { ...field, value: { ...field.value, ...published.get(field.value.id) } }
       : field
-  )
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the same page, with its links mended
+  return JSON.parse(JSON.stringify(page), mended) as Page
 }
 
 /**

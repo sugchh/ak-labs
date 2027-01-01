@@ -6,7 +6,6 @@ import { createUrl } from "@/utilities/createUrl"
 import clsx from "clsx"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import React from "react"
 
 import type { ListItem } from "."
 import type { PathFilterItem as PathFilterItemType } from "."
@@ -58,7 +57,7 @@ function SortFilterItem({ item }: { item: SortFilterItemType }) {
           "underline underline-offset-4": active,
         })}
         href={href}
-        prefetch={!active ? false : undefined}
+        {...(!active && { prefetch: false })}
       >
         {item.title}
       </DynamicTag>

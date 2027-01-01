@@ -20,21 +20,27 @@ export type LinkField = Readonly<{
     | { relationTo: "pages"; value: number | Page }
     | { relationTo: "categories"; value: number | Category }
     | null
+    | undefined
   url?: string | null
 }>
 
 export function addressOfLink({ type, reference, url }: LinkField): string | null {
   if (type === "custom") return safeAddress(url)
   if (typeof reference?.value !== "object" || !reference.value) return null
-  if (reference.relationTo === "pages") return pathOfPage(reference.value)
-  // Step 4 gives each category a page of its own, and this address with it.
-  return `/shop?category=${reference.value.id}`
+  // With no default, TypeScript refuses a list that links may lead to and that has no case here.
+  switch (reference.relationTo) {
+    case "pages":
+      return pathOfPage(reference.value)
+    case "categories":
+      // Step 4 gives each category a page of its own, and this address with it.
+      return `/shop?category=${reference.value.id}`
+  }
 }
 
-/** A link in the words of a page. */
+/** A link in the words of a page. What was chosen is held to the same rule as in a link's field. */
 export function addressOfTextLink(fields: SerializedLinkNode["fields"]): string | null {
   if (fields.linkType !== "internal") return safeAddress(fields.url)
-  // The editor lets a link lead to a page alone (payload.config.ts).
-  const page = fields.doc?.value as Page | number | undefined
-  return typeof page === "object" ? pathOfPage(page) : null
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a list that links may not lead to has no case above, so its link leads nowhere
+  const reference = fields.doc as LinkField["reference"]
+  return addressOfLink({ type: "reference", reference })
 }

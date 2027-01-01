@@ -54,7 +54,7 @@ export function MobileNav({
         aria-busy={drawer.isWaiting || undefined}
         onPointerEnter={drawer.warm}
         onFocus={drawer.warm}
-        onClick={drawer.press}
+        onClick={(click) => void drawer.press(click)}
         className={menuButton}
       >
         {children}

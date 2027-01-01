@@ -1,6 +1,7 @@
-import { slugField, type FieldHook } from "payload"
+import { slugField, type FieldHook, type TypeWithID } from "payload"
 
-const lower: FieldHook = ({ value }) => (typeof value === "string" ? value.toLowerCase() : value)
+const lower: FieldHook<TypeWithID, unknown> = ({ value }) =>
+  typeof value === "string" ? value.toLowerCase() : value
 
 /**
  * The name that a document has in its address: Payload's own field, in small letters however it is typed,

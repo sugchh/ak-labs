@@ -6,7 +6,7 @@ import { STORE } from "../stack/settings.mjs"
 export const call = async (
   handler: typeof POST,
   route: string,
-  { body, token }: { body?: object; token?: string } = {}
+  { body, token }: { body?: object; token?: string | undefined } = {}
 ) => {
   const url = new URL(`${STORE}/api/${route}`)
   const request = new Request(url, {
@@ -15,7 +15,7 @@ export const call = async (
       "content-type": "application/json",
       ...(token && { authorization: `JWT ${token}` }),
     },
-    body: body && JSON.stringify(body),
+    ...(body && { body: JSON.stringify(body) }),
   })
   const slug = url.pathname.split("/").slice(2)
   const answer = await handler(request, { params: Promise.resolve({ slug }) })

@@ -2,11 +2,12 @@
 
 import type { PayloadAdminBarProps } from "@payloadcms/admin-bar"
 
+import { defined } from "@/lib/defined"
 import { cn } from "@/utilities/cn"
 import { useSelectedLayoutSegments } from "next/navigation"
 import { PayloadAdminBar } from "@payloadcms/admin-bar"
 import React, { useState } from "react"
-import { User } from "@/payload-types"
+import type { User } from "@/payload-types"
 
 const collectionLabels: Record<string, { plural: string; singular: string } | undefined> = {
   pages: {
@@ -31,7 +32,7 @@ export const AdminBar: React.FC<{
   const { adminBarProps } = props || {}
   const segments = useSelectedLayoutSegments()
   const [show, setShow] = useState(false)
-  const labels = collectionLabels[segments?.[1] ?? "pages"] ?? collectionLabels.pages
+  const labels = collectionLabels[segments?.[1] ?? "pages"] ?? collectionLabels["pages"]
 
   const onAuthChange = React.useCallback<NonNullable<PayloadAdminBarProps["onAuthChange"]>>(
     (user) => {
@@ -59,8 +60,7 @@ export const AdminBar: React.FC<{
             logo: "text-white",
             user: "text-white",
           }}
-          cmsURL={process.env.NEXT_PUBLIC_SERVER_URL}
-          collectionLabels={labels}
+          {...defined({ cmsURL: process.env.NEXT_PUBLIC_SERVER_URL, collectionLabels: labels })}
           logo={<Title />}
           onAuthChange={onAuthChange}
           style={{

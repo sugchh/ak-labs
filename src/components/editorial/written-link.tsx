@@ -14,7 +14,7 @@ export function WrittenLink({
   children,
 }: Readonly<{
   address: string
-  newTab?: boolean | null
+  newTab?: boolean | null | undefined
   className: string
   children: ReactNode
 }>) {

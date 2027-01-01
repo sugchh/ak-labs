@@ -3,7 +3,7 @@ import React, { useCallback } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { defaultCountries as supportedCountries } from "@payloadcms/plugin-ecommerce/client/react"
-import { Address, Config } from "@/payload-types"
+import type { Address, Config } from "@/payload-types"
 import {
   Select,
   SelectContent,
@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { Message } from "@/components/Message"
 import { answerOf, Refused } from "@/lib/answers"
+import { defined } from "@/lib/defined"
 import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import { deepMergeSimple } from "payload/shared"
@@ -40,13 +41,14 @@ type AddressFormValues = {
 }
 
 type Props = {
-  addressID?: Config["db"]["defaultIDType"]
-  initialData?: Omit<Address, "country" | "id" | "updatedAt" | "createdAt"> & { country?: string }
+  addressID?: Config["db"]["defaultIDType"] | undefined
+  initialData?:
+    (Omit<Address, "country" | "id" | "updatedAt" | "createdAt"> & { country?: string }) | undefined
   callback?: (data: Partial<Address>) => void
   /**
    * If true, the form will not submit to the API.
    */
-  skipSubmission?: boolean
+  skipSubmission?: boolean | undefined
 }
 
 /**
@@ -61,7 +63,7 @@ async function savedAlready(words: AddressFormValues) {
     Object.entries(words).every(
       ([field, word]) => (address[field as keyof Address] || "") === (word || "")
     )
-  return body?.docs.find(isSame)?.id
+  return body?.docs?.find(isSame)?.id
 }
 
 export const AddressForm: React.FC<Props> = ({
@@ -70,9 +72,9 @@ export const AddressForm: React.FC<Props> = ({
   callback,
   skipSubmission,
 }) => {
-  const { form, failure, say, fail, isUnanswered } = useFields<AddressFormValues>({
-    defaultValues: initialData,
-  })
+  const { form, failure, say, fail, isUnanswered } = useFields<AddressFormValues>(
+    defined({ defaultValues: initialData })
+  )
   const {
     register,
     handleSubmit,

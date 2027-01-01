@@ -19,7 +19,7 @@ export function FormItem({
   children,
 }: {
   className?: string
-  error?: string
+  error?: string | undefined
   children: ReactNode
 }) {
   const words = useId()

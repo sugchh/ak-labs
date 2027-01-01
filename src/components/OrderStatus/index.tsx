@@ -1,4 +1,4 @@
-import { OrderStatus as StatusOptions } from "@/payload-types"
+import type { OrderStatus as StatusOptions } from "@/payload-types"
 import { cn } from "@/utilities/cn"
 
 type Props = {

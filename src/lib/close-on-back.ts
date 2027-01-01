@@ -32,7 +32,7 @@ function goBack(count: number) {
 }
 
 /** Brings the history in line with what is open. */
-function settle() {
+function settle(): void {
   if (isGoingBack) return
   if (open.length < steps) return goBack(steps - open.length)
   while (steps < open.length) {
@@ -45,19 +45,19 @@ function settle() {
 }
 
 /** Does something that leaves the page, from the page itself, so that no step is left behind. */
-function leave(go: () => void) {
+function leave(go: () => void): void {
   if (steps === 0) return go()
   waiting.push(go)
   if (!isGoingBack) goBack(steps)
 }
 
-function onPopState(event: PopStateEvent) {
+function onPopState(event: PopStateEvent): void {
   const were = steps
   steps = stepsHere()
   isGoingBack = false
   // The router has nothing to draw, and would drop the page change that it is at work on.
   if (were > 0 && location.href === page) event.stopImmediatePropagation()
-  while (open.length > steps) open.pop()!.close()
+  while (open.length > steps) open.pop()?.close()
   if (steps > 0) page = location.href
   else history.scrollRestoration = "auto"
   if (steps > 0 && waiting.length > 0) return goBack(steps)
@@ -85,7 +85,7 @@ function listen() {
   window.addEventListener("click", onPress, true)
   for (const name of ["pushState", "replaceState"] as const) {
     const write = history[name].bind(history)
-    history[name] = (state, unused, address) => {
+    history[name] = (state, unused, address): void => {
       const isMoving = address && new URL(address, location.href).href !== location.href
       if (isMoving) return leave(() => write(state, unused, address))
       // The router writes what it knows of a page again now and then, without our mark.

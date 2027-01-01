@@ -4,10 +4,8 @@ import { FooterMenu } from "@/components/Footer/menu"
 import { ThemeSelector } from "@/providers/Theme/ThemeSelector"
 import { getCachedGlobal } from "@/utilities/getGlobals"
 import Link from "next/link"
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 import { LogoIcon } from "@/components/icons/logo"
-
-const { COMPANY_NAME, SITE_NAME } = process.env
 
 export async function Footer() {
   const footer: Footer = await getCachedGlobal("footer", 1)()
@@ -16,7 +14,7 @@ export async function Footer() {
   const copyrightDate = 2023 + (currentYear > 2023 ? `-${currentYear}` : "")
   const skeleton = "w-full h-6 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
 
-  const copyrightName = COMPANY_NAME || SITE_NAME || ""
+  const copyrightName = process.env.COMPANY_NAME || process.env.SITE_NAME || ""
 
   return (
     <footer className="text-sm text-neutral-500 dark:text-neutral-400">
@@ -25,7 +23,7 @@ export async function Footer() {
           <div>
             <Link className="flex items-center gap-2 text-black md:pt-1 dark:text-white" href="/">
               <LogoIcon className="w-6" />
-              <span className="sr-only">{SITE_NAME}</span>
+              <span className="sr-only">{process.env.SITE_NAME}</span>
             </Link>
           </div>
           <Suspense

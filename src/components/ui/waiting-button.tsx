@@ -8,7 +8,7 @@ export type WaitingButtonProps = Omit<ComponentProps<"button">, "disabled"> & {
   /** Whether what it was pressed for is on its way. */
   isWaiting: boolean
   /** Whether it takes no press, though nothing that it says is on its way. */
-  isOff?: boolean
+  isOff?: boolean | undefined
 }
 
 // The label and its progressive form share one grid cell, the one not shown hidden, so the button

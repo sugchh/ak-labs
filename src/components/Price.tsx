@@ -10,14 +10,14 @@ type BaseProps = {
 
 type PriceFixed = {
   amount: number
-  currencyCode?: string
+  currencyCode?: string | undefined
   highestAmount?: never
   lowestAmount?: never
 }
 
 type PriceRange = {
   amount?: never
-  currencyCode?: string
+  currencyCode?: string | undefined
   highestAmount: number
   lowestAmount: number
 }
@@ -43,10 +43,12 @@ export const Price = ({
     return undefined
   }, [currencyCodeFromProps, supportedCurrencies])
 
+  const options = currencyToUse ? { currency: currencyToUse } : {}
+
   if (typeof amount === "number") {
     return (
       <Element className={className} suppressHydrationWarning>
-        {formatCurrency(amount, { currency: currencyToUse })}
+        {formatCurrency(amount, options)}
       </Element>
     )
   }
@@ -54,7 +56,7 @@ export const Price = ({
   if (highestAmount && highestAmount !== lowestAmount) {
     return (
       <Element className={className} suppressHydrationWarning>
-        {`${formatCurrency(lowestAmount, { currency: currencyToUse })} - ${formatCurrency(highestAmount, { currency: currencyToUse })}`}
+        {`${formatCurrency(lowestAmount, options)} - ${formatCurrency(highestAmount, options)}`}
       </Element>
     )
   }
@@ -62,7 +64,7 @@ export const Price = ({
   if (lowestAmount) {
     return (
       <Element className={className} suppressHydrationWarning>
-        {`${formatCurrency(lowestAmount, { currency: currencyToUse })}`}
+        {`${formatCurrency(lowestAmount, options)}`}
       </Element>
     )
   }

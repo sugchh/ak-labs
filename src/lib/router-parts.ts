@@ -22,7 +22,7 @@ function namesOf(
   const isBrought = isInside || mark === "refetch"
   // One folder holds a page for each filter and each sort, so a page is its address. A folder whose name is
   // in the address is a list, and what follows its first three words is the browser's own.
-  const name = folder === "__PAGE__" ? address : `${above}/${[folder].flat().slice(0, 3)}`
+  const name = folder === "__PAGE__" ? address : `${above}/${[folder].flat().slice(0, 3).join()}`
   return [
     [name, isBrought],
     ...Object.values(inside).flatMap((part) => namesOf(part, address, name, isBrought)),
@@ -39,6 +39,7 @@ const missing = new Map<string, () => void>()
  */
 export function askParts(headers: Headers, address: string): (() => void) | undefined {
   const tree = headers.get("next-router-state-tree")
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Next.js writes it, and offline.test.ts and line.e2e.spec.ts would notice another shape
   const names = tree ? namesOf(JSON.parse(decodeURIComponent(tree)) as Part, address) : []
   const canShow = names.every(([name, isBrought]) => isBrought || !missing.has(name))
   const end = () => {
@@ -53,7 +54,8 @@ export const isFrameMissing = () => missing.has("/")
 
 /** Whether the page at `address`, where the browser stands in its history, can't show. */
 export function isPageMissing(address: string) {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Next.js's own, or nothing that it knows
   const state = history.state as Record<string, { tree?: Part } | undefined> | null
-  const tree = state?.__PRIVATE_NEXTJS_INTERNALS_TREE?.tree
+  const tree = state?.["__PRIVATE_NEXTJS_INTERNALS_TREE"]?.tree
   return tree !== undefined && namesOf(tree, address).some(([name]) => missing.has(name))
 }

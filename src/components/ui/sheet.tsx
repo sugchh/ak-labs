@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils"
 //   button is a plain button in every page's first load, and the menu draws its own top row.
 
 type Side = "right" | "left" | "bottom"
-const SheetContext = createContext<{ side: Side; isByKey?: boolean }>({ side: "left" })
+const SheetContext = createContext<{ side: Side; isByKey?: boolean | undefined }>({ side: "left" })
 /** The classes of a part that neither slides nor fades, since a key opened the sheet. */
 const useAtOnce = () => use(SheetContext).isByKey && "transition-none motion-reduce:transition-none"
 
@@ -46,9 +46,9 @@ function Sheet({
   isByKey,
   ...props
 }: Omit<SheetPrimitive.Root.Props, "swipeDirection" | "actionsRef"> & {
-  side?: Side
+  side?: Side | undefined
   /** Whether a key opened it, and no finger or mouse. */
-  isByKey?: boolean
+  isByKey?: boolean | undefined
 }) {
   const actions = useRef<SheetPrimitive.Root.Actions>(null)
   useCloseOnBack(open, () => actions.current?.close(), { hasWatcher: true })
