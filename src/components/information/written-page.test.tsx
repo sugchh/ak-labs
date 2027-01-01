@@ -310,6 +310,33 @@ describe("a written page", () => {
     )
   })
 
+  // The digits at its end and the word after them look like a count.
+  it.each([
+    ["bold", say("+91 98765 43210", 1)],
+    ["a link", linkWith("+91 98765 43210", { url: "tel:+919876543210" })],
+  ])("never breaks a phone number that is %s before a word", (_, number) => {
+    const markup = body(line(say("Call "), number, say(" from ten to six")))
+    expect(markup).toContain('<span class="whitespace-nowrap">+91 98765 43210</span>')
+  })
+
+  it("takes an email address after a number for no count", () => {
+    const halves =
+      '<span class="inline-block[^>]*>asha</span><span class="inline-block[^>]*>@example.com</span>'
+    const address = "asha@example.com"
+    for (const parts of [[say(`Write to 24 ${address}`)], [say("Write to 24 "), say(address, 1)]])
+      expect(body(line(...parts))).toMatch(new RegExp(halves))
+  })
+
+  // Nothing that the editor makes, but rich text can come from elsewhere.
+  it("says each word once where a link without words stands inside a count", () => {
+    const empty = { ...link({ url: "/shop" }), children: [] }
+    const shown = body(line(say("We sent 24"), empty, say(" pieces in all"))).replace(
+      /<[^>]*>/g,
+      ""
+    )
+    expect(shown).toContain("We sent 24 pieces in all")
+  })
+
   it("draws the opening's links as buttons, and none for a page that isn't published", () => {
     const to = (_status: string) => ({
       id: _status,

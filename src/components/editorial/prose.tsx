@@ -15,7 +15,7 @@ import { RichText, type JSXConverterArgs } from "@payloadcms/richtext-lexical/re
 import type { ComponentProps, ReactNode } from "react"
 
 import { WrittenLink } from "@/components/editorial/written-link"
-import { COUNTS, PartOfWords, Whole } from "@/components/editorial/written-words"
+import { countsIn, PartOfWords, Whole } from "@/components/editorial/written-words"
 import { WholeWords } from "@/components/ui/whole-words"
 import { curly } from "@/lib/curly"
 import { textLink } from "@/lib/layout"
@@ -88,35 +88,40 @@ type Run = Readonly<{ node: SerializedTextNode; of: Parent }>
 
 /**
  * Puts each count whose words stand in several runs, as with a bold number, into a node of its own, which a
- * line takes whole. One that a link holds in part is left as it is.
+ * line takes whole. One that a link holds in part is left as it is, and so is one with something else between
+ * its runs.
  */
 function keepWhole(runs: readonly Run[], read: string) {
-  const ends = runs.reduce<number[]>(
-    (found, { node }) => [...found, (found.at(-1) ?? 0) + node.text.length],
-    []
-  )
-  const counts = [...read.matchAll(COUNTS)]
+  let length = 0
+  const placed = runs.map((run) => {
+    const start = length
+    length += run.node.text.length
+    return { ...run, start, end: length }
+  })
+  const counts = countsIn(read)
     .map(({ 0: count, index }) => ({ from: index, to: index + count.length }))
-    .filter(({ from, to }) => ends.some((end) => end > from && end < to))
+    .filter(({ from, to }) => {
+      const [first, ...rest] = placed.filter(({ start, end }) => start < to && end > from)
+      const at = first!.of.children.indexOf(first!.node)
+      return rest.length > 0 && rest.every(({ node }, i) => first!.of.children[at + i + 1] === node)
+    })
   // The runs at its two ends may hold other words too, so they are cut there first.
   const edges = counts.flatMap(({ from, to }) => [from, to])
-  const pieces = runs.flatMap(({ node, of }, at) => {
-    const end = ends[at]!
-    const start = end - node.text.length
+  const pieces = placed.flatMap(({ node, of, start, end }) => {
     const cuts = [start, ...edges.filter((edge) => edge > start && edge < end), end]
-    if (cuts.length === 2) return [{ node, of, start }]
+    if (cuts.length === 2) return [{ node, of, start, end }]
     const cut = cuts.slice(1).map((to, part) => ({
       node: { ...node, text: node.text.slice(cuts[part]! - start, to - start) },
       of,
       start: cuts[part]!,
+      end: to,
     }))
     of.children.splice(of.children.indexOf(node), 1, ...cut.map((piece) => piece.node))
     return cut
   })
   for (const { from, to } of counts) {
-    const held = pieces.filter(({ start }) => start >= from && start < to)
+    const held = pieces.filter(({ start, end }) => start < to && end > from)
     const { node, of } = held[0]!
-    if (held.some((piece) => piece.of !== of)) continue
     const whole = { type: "whole", version: 1, children: held.map((piece) => piece.node) }
     of.children.splice(of.children.indexOf(node), held.length, whole)
   }

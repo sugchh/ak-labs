@@ -16,10 +16,12 @@ const NUMBERS = `${NUMBER}(?:(?: (?:to|or) | ?[–-] ?)${NUMBER})?`
  * A number with the word after it, as in "24 pieces" or "5–7 days", and a date with its year, as in
  * "15 September 2026". A price as in "₹ 1,500", and an order's number as in "AK-1042".
  */
-const COUNT = `(?<![\\p{L}\\d,.])(?:₹ ${NUMBER}|${NUMBERS} (?:${MONTH} \\d{4}(?!\\d)|\\p{L}+)|\\p{Lu}{2,}-\\d+)`
-/** Each of them in a line of words. */
-export const COUNTS = new RegExp(COUNT, "gu")
-const KEPT_WHOLE = new RegExp(`(${EMAIL}|${PHONE}|${COUNT})`, "u")
+const COUNT = `(?<![\\p{L}\\d,.])(?:₹ ${NUMBER}|${NUMBERS} (?:${MONTH} \\d{4}(?!\\d)|\\p{L}+(?![\\w.+-]*@))|\\p{Lu}{2,}-\\d+)`
+const KEPT_WHOLE = new RegExp(`(${EMAIL}|${PHONE}|${COUNT})`, "gu")
+const isCount = (words: string) => !words.includes("@") && /[\p{L}₹]/u.test(words)
+/** Each count, date and price in a line of words, with its place there. None is a part of a phone number. */
+export const countsIn = (words: string) =>
+  [...words.matchAll(KEPT_WHOLE)].filter(([found]) => isCount(found))
 
 /** A box for a few words that a line takes whole, and breaks only where it has no room for them. */
 export const Whole = ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -42,7 +44,7 @@ export function PartOfWords({ text }: Readonly<{ text: string }>) {
   return text.split(KEPT_WHOLE).map((part, at) => {
     if (at % 2 === 0) return <Fragment key={at}>{part}</Fragment>
     if (part.includes("@")) return <BreakBeforeAt key={at} email={part} />
-    if (/[\p{L}₹]/u.test(part)) return <Whole key={at}>{part}</Whole>
+    if (isCount(part)) return <Whole key={at}>{part}</Whole>
     return (
       <span key={at} className="whitespace-nowrap">
         {part}
