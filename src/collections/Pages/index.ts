@@ -24,7 +24,7 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
-import { isInStoreFrame } from "@/lib/store-pages"
+import { ABOUT_ALONE, isInStoreFrame } from "@/lib/store-pages"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
 
 const BLOCKS = [
@@ -73,7 +73,7 @@ export const Pages: CollectionConfig = {
       type: "text",
       admin: {
         description:
-          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none.",
+          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
       },
       required: true,
     },
@@ -109,7 +109,9 @@ export const Pages: CollectionConfig = {
             {
               name: "layout",
               type: "blocks",
-              admin: { description: "The parts of the page under its opening, in this order." },
+              admin: {
+                description: `The parts of the page under its opening, in this order. Each of "Band of words" and "Statements with icons" ${ABOUT_ALONE}`,
+              },
               blocks: BLOCKS,
               // The store's design draws some of them so far, and a page in it takes no other. A page in
               // the template's takes none of the store's own.

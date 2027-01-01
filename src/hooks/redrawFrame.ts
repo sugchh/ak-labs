@@ -6,19 +6,19 @@ import type {
 
 import { revalidatePath, revalidateTag } from "next/cache"
 
-// The header, the menu and the footer are part of each page that Next.js has drawn, so a page shows a
-// change to them only once it is drawn again. The next visit to each page draws it.
-function redraw() {
+/**
+ * Has each page drawn again at its next visit, since the header, the menu and the footer are part of it. The
+ * pages with the template's frame keep each of these settings too, with what its links lead to, under a name of
+ * its own (utilities/getGlobals.ts).
+ */
+function redraw(settings: readonly string[] = ["header", "footer"]) {
   revalidatePath("/(store)", "layout")
+  for (const slug of settings) revalidateTag(`global_${slug}`, { expire: 0 })
 }
 
 /** After a change to one of the frame's settings. */
 export const redrawFrame: GlobalAfterChangeHook = ({ doc, global, req: { context } }) => {
-  if (!context.disableRevalidate) {
-    redraw()
-    // The pages with the template's frame keep the setting under this name (utilities/getGlobals.ts).
-    revalidateTag(`global_${global.slug}`, { expire: 0 })
-  }
+  if (!context.disableRevalidate) redraw([global.slug])
   return doc
 }
 

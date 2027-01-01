@@ -62,18 +62,74 @@ test.describe("Admin Panel", () => {
     })
   }
 
-  // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
-  test("the live preview shows a draft as it saves itself", async ({ page }) => {
+  // About's own parts are there for its address alone, and a page takes its address from its title.
+  test("the form of a page says that About's parts need its address", async ({ page }) => {
+    await page.goto("/admin/collections/pages/create")
+    await page.locator("input#field-title").fill("About our stall")
+    await expect(page.locator("input#field-slug")).toHaveValue("about-our-stall")
+    await expect(page.getByText("such as /about-the-stall for About the stall")).toBeVisible()
+    const words = 'is there for About alone, whose Slug has to be "about".'
+    await expect(page.getByText(`"Words beside photographs" ${words}`)).toBeVisible()
+    await page.getByRole("main").getByRole("button", { name: "Content", exact: true }).click()
+    await expect(page.getByText(`"Statements with icons" ${words}`)).toBeVisible()
+  })
+
+  /** Opens the live preview of a page beside its form. */
+  async function openPreview(page: Page, name: string) {
     await page.goto("/admin/collections/pages")
-    await page.getByRole("link", { name: "About the stall", exact: true }).click()
+    await page.getByRole("link", { name, exact: true }).click()
     await page.getByRole("button", { name: "Live Preview" }).click()
     const preview = page.frameLocator("iframe#live-preview-iframe")
-    await expect(preview.getByRole("heading", { name: "About the stall" })).toBeVisible()
+    await expect(preview.getByRole("heading", { level: 1, name })).toBeVisible()
+    return preview
+  }
+
+  // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
+  test("the live preview shows a draft as it saves itself", async ({ page }) => {
+    const preview = await openPreview(page, "About the stall")
 
     await page.locator('input[name="title"]').fill("A draft about the stall")
     await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
     await page.locator('input[name="hero.greeting"]').fill("Aaiye!")
     await expect(preview.getByText("Aaiye!")).toBeVisible()
+  })
+
+  test("the live preview of a page in the template's frame shows what is typed in its rich text", async ({
+    page,
+  }) => {
+    const preview = await openPreview(page, "Care notes")
+    const words = page.locator('.rich-text-lexical [contenteditable="true"]').first()
+    await expect(words).toHaveText("Care notes")
+    await words.click()
+    await page.keyboard.press("End")
+    await page.keyboard.type(" for silk")
+    await expect(preview.getByRole("heading", { name: "Care notes for silk" })).toBeVisible()
+  })
+
+  // The form saves a draft at each pause, with whatever nobody has filled in yet.
+  test("the live preview shows a page whose title, button and heading have no words yet", async ({
+    page,
+  }) => {
+    const { doc, address } = await addressOf(page, "pages", "about")
+    const preview = await openPreview(page, doc.title)
+    const empty = { link: { type: "custom", url: "/shop", label: null, appearance: "default" } }
+    const save = async (data: object) =>
+      expect(await page.request.patch(`${address}?draft=true&autosave=true`, { data })).toBeOK()
+    await save({
+      title: null,
+      hero: { ...doc.hero, greeting: "Aaiye, sab log!", links: [empty] },
+      layout: [{ blockType: "band", heading: null }, ...doc.layout],
+    })
+    // The preview reads the page again as its form saves itself, and here the store saved it.
+    await page.locator("iframe#live-preview-iframe").evaluate((frame: HTMLIFrameElement) => {
+      frame.contentWindow!.location.reload()
+    })
+    await expect(preview.getByText("Aaiye, sab log!")).toBeVisible()
+    await expect(preview.getByText("Who runs the stall")).toBeVisible()
+    await expect(
+      preview.getByRole("main").getByRole("link", { name: "See what’s new" })
+    ).toHaveCount(0)
+    await save({ title: doc.title, hero: doc.hero, layout: doc.layout })
   })
 
   // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
@@ -174,6 +230,46 @@ test.describe("Admin Panel", () => {
     expect(await save(old, "/shop?sort=-createdAt")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", old])
+  })
+
+  // The template's pages keep the footer with what its links lead to, and a draft is nowhere to lead.
+  test("a link of the template's footer comes at the next visit once its page is published, and goes with it", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const label = `Notes ${randomUUID().slice(0, 8)}`
+    const link = visitor.getByRole("contentinfo").getByRole("link", { name: label })
+    const data = {
+      title: label,
+      hero: { type: "none" },
+      layout: [{ blockType: "content" }],
+      _status: "draft",
+    }
+    const made = await page.request.post("/api/pages", { data })
+    expect(made).toBeOK()
+    const { id } = (await made.json()).doc
+    const footer = await (await page.request.get("/api/globals/footer?depth=0")).json()
+    const saveLinks = async (navItems: object[]) =>
+      expect(await page.request.post("/api/globals/footer", { data: { navItems } })).toBeOK()
+    const reference = { relationTo: "pages", value: id }
+    await saveLinks([...footer.navItems, { link: { type: "reference", label, reference } }])
+    try {
+      await visitor.goto("/find-order")
+      await expect(
+        visitor.getByRole("contentinfo").getByRole("link", { name: "Admin" })
+      ).toBeVisible()
+      await expect(link).toHaveCount(0)
+      const published = { _status: "published" }
+      expect(await page.request.patch(`/api/pages/${id}`, { data: published })).toBeOK()
+      await visitor.goto("/find-order")
+      await expect(link).toBeVisible()
+      expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+      await visitor.goto("/find-order")
+      await expect(link).toHaveCount(0)
+    } finally {
+      await saveLinks(footer.navItems)
+    }
   })
 
   // A moment after each change the form asks the store about its fields, and it gives a save no wait. So the

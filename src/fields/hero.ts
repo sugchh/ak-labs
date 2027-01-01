@@ -7,7 +7,7 @@ import {
   lexicalEditor,
 } from "@payloadcms/richtext-lexical"
 
-import { isInStoreFrame } from "@/lib/store-pages"
+import { ABOUT_ALONE, isInStoreFrame } from "@/lib/store-pages"
 
 import { linkGroup } from "./linkGroup"
 
@@ -21,7 +21,9 @@ export const hero: Field = {
     {
       name: "type",
       type: "select",
-      admin: { description: "How the page opens, over its other parts." },
+      admin: {
+        description: `How the page opens, over its other parts. "Words beside photographs" ${ABOUT_ALONE}`,
+      },
       defaultValue: "lowImpact",
       filterOptions: ({ data, options }) =>
         isInStoreFrame(`/${data?.slug}`)
