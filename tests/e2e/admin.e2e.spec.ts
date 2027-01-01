@@ -379,13 +379,27 @@ test.describe("Admin Panel", () => {
     expect(await shown("/about")).toContain(old)
 
     const name = randomUUID()
-    const fileOf = async (hue: number) => ({
-      name: `${name}-${hue}.webp`,
+    const fileOf = async (hue: number, called = `${name}-${hue}.webp`) => ({
+      name: called,
       mimeType: "image/webp",
       buffer: await photograph(hue),
     })
+    const image = visitor.getByRole("main").getByRole("img")
+    /** Whether the picture that the page shows, once it is there, is more red or more blue. */
+    const colour = async () => {
+      await expect
+        .poll(() => image.evaluate((each: HTMLImageElement) => each.naturalWidth))
+        .toBeGreaterThan(0)
+      return image.evaluate((each: HTMLImageElement) => {
+        const point = new OffscreenCanvas(1, 1).getContext("2d")!
+        point.drawImage(each, 0, 0, 1, 1)
+        const [red, , blue] = point.getImageData(0, 0, 1, 1).data
+        return red! > blue! ? "red" : "blue"
+      })
+    }
+    const red = await fileOf(10)
     const made = await page.request.post("/api/media", {
-      multipart: { file: await fileOf(30), _payload: JSON.stringify({ alt: "A loom" }) },
+      multipart: { file: red, _payload: JSON.stringify({ alt: "A loom" }) },
     })
     expect(made).toBeOK()
     const { id: loom } = (await made.json()).doc
@@ -399,16 +413,22 @@ test.describe("Admin Panel", () => {
     expect(saved).toBeOK()
     const { id, slug } = (await saved.json()).doc
     expect(await shown(`/${slug}`)).toEqual(["A loom"])
+    expect(await colour()).toBe("red")
 
-    const replaced = await page.request.patch(`/api/media/${loom}`, {
-      multipart: { file: await fileOf(40), _payload: JSON.stringify({ alt: "A loom at work" }) },
-    })
-    expect(replaced).toBeOK()
+    const replace = async (file: typeof red, alt: string) =>
+      expect(
+        await page.request.patch(`/api/media/${loom}`, {
+          multipart: { file, _payload: JSON.stringify({ alt }) },
+        })
+      ).toBeOK()
+    await replace(await fileOf(40), "A loom at work")
     expect(await shown(`/${slug}`)).toEqual(["A loom at work"])
-    const image = visitor.getByRole("main").getByRole("img")
-    await expect
-      .poll(() => image.evaluate((each: HTMLImageElement) => each.naturalWidth))
-      .toBeGreaterThan(0)
+    expect(await colour()).toBe("red")
+    // The first file's name is free again, as it is kept when the store owner crops a photograph. A server and
+    // a browser each keep the picture that they had under it.
+    await replace(await fileOf(210, red.name), "A loom at rest")
+    expect(await shown(`/${slug}`)).toEqual(["A loom at rest"])
+    expect(await colour()).toBe("blue")
 
     expect(await page.request.delete(`/api/media/${loom}`)).toBeOK()
     expect(await shown(`/${slug}`)).toEqual([])

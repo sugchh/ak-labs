@@ -1,6 +1,7 @@
 import { getImageProps } from "next/image"
 
 import { curly } from "@/lib/curly"
+import { photographAddress } from "@/lib/photograph-address"
 import type { Media } from "@/payload-types"
 
 /** A photograph with a size, which a file that is no picture, such as a film, has none of. */
@@ -35,7 +36,7 @@ export function PagePhotograph({
   if (!isPhotograph(media)) return null
   const alt = curly(media.alt)
   const { props } = getImageProps({
-    src: media.url,
+    src: photographAddress(media),
     alt,
     width: media.width,
     height: media.height,

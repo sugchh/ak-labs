@@ -40,7 +40,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - `(store)` has no `not-found.tsx` (FRM-10, issue 13), so an unpublished page is a real 404 with Next.js's own words.
 - At Back a browser takes whatever answer it kept, unless the answer says `no-store`. Payload's API says nothing, so `next.config.ts` says it for `/api/users/me`. An answer about the shopper that a later page reads in the browser wants the same.
 - A hook that calls `revalidatePath` throws outside Next.js. A script or a test that saves the Header, the Footer, Business details, a page or a category, or changes or deletes a photograph, passes `context: { disableRevalidate: true }`.
-- Every script of the frame counts on every page. `/about` loads 154.1 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
+- Every script of the frame counts on every page. `/about` loads 154.2 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
 - `global-error.tsx` carries its own style, since each stylesheet and typeface that it imports would be sent with every page, the admin panel's too. `global-error.test.tsx` holds its imports and its values.
 - Next.js serves a `favicon.ico` of `src/app` from its top folder alone, so the store's is `public/favicon.ico`.
 

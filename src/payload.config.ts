@@ -45,8 +45,7 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || "",
       // How long a question waits for one of the ten connections. Without a limit, questions that keep one
-      // and wait for another wait for ever, and every page of the store with them. With the cart's own limit
-      // (collections/Carts), it ends before the ten seconds that a page waits for an answer.
+      // and wait for another wait for ever, and every page of the store with them.
       connectionTimeoutMillis: 5_000,
     },
   }),
