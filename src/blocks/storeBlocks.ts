@@ -1,6 +1,6 @@
 /**
- * The blocks that the store's own design draws (components/information/written-page.tsx). Of the other
- * blocks, those that show products or a form come with steps 2 and 8.
+ * The blocks that the store's own design draws (components/information/written-page.tsx). Of the others, rows of
+ * products come at step 3 (HOM-28), and the form goes with its builder at step 16 (FIN-3).
  */
 export const STORE_BLOCKS = [
   "band",

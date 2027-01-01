@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
-// DESIGN.md came from the old store. It describes no part below, which this store leaves out for good, and
-// names no record that only the old repos hold. It still describes reviews, which aren't in this build
-// (docs/spec/README.md): whether those parts go is the store owner's choice.
+// DESIGN.md came from the old store. It says nothing of the parts below, nor of a record that only the old repos
+// hold. The green button and other scripts stay out for good. The blog's old parts are out because step 19 draws
+// it anew (FRM-43), and the reviews, which step 20 builds, stand in it already.
 const DESIGN = readFileSync(new URL("../../../DESIGN.md", import.meta.url), "utf8")
 
 /** The lines of the document that hold the pattern, cut to the words around it. */
