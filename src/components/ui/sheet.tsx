@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 //   (lib/second-press.ts). As soon as it starts to close, a press reaches the page, and what was pressed there
 //   keeps the focus.
 // - It slides in from its edge over 360 ms and leaves over 240 ms, on DESIGN.md's slide. The scrim fades.
-//   With reduced motion it fades in place.
+//   With reduced motion it fades in place. What a key opened is there at once, and leaves at once.
 // - One that is taller than the screen scrolls, so that its last button can always be reached. What stays in
 //   place, such as the menu's top row, is the part's own to keep, over a middle that scrolls.
 // - The page reaches under a phone's camera and its home indicator, so a sheet at the screen's edge keeps
@@ -35,19 +35,26 @@ import { cn } from "@/lib/utils"
 //   button is a plain button in every page's first load, and the menu draws its own top row.
 
 type Side = "right" | "left" | "bottom"
-const SideContext = createContext<Side>("left")
+const SheetContext = createContext<{ side: Side; isByKey?: boolean }>({ side: "left" })
+/** The classes of a part that neither slides nor fades, since a key opened the sheet. */
+const useAtOnce = () => use(SheetContext).isByKey && "transition-none motion-reduce:transition-none"
 
 /** A drawer from the right or the left edge, or a sheet from the bottom one, over a kajal scrim. */
 function Sheet({
   side = "left",
   open = false,
+  isByKey,
   ...props
-}: Omit<SheetPrimitive.Root.Props, "swipeDirection" | "actionsRef"> & { side?: Side }) {
+}: Omit<SheetPrimitive.Root.Props, "swipeDirection" | "actionsRef"> & {
+  side?: Side
+  /** Whether a key opened it, and no finger or mouse. */
+  isByKey?: boolean
+}) {
   const actions = useRef<SheetPrimitive.Root.Actions>(null)
   useCloseOnBack(open, () => actions.current?.close(), { hasWatcher: true })
   useIgnoreSecondPress(open)
   return (
-    <SideContext value={side}>
+    <SheetContext value={{ side, isByKey }}>
       <SheetPrimitive.Root
         data-slot="sheet"
         open={open}
@@ -55,7 +62,7 @@ function Sheet({
         swipeDirection={side === "bottom" ? "down" : side}
         {...props}
       />
-    </SideContext>
+    </SheetContext>
   )
 }
 
@@ -69,6 +76,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
       data-slot="sheet-overlay"
       className={cn(
         "fixed inset-0 z-50 bg-kajal/42 transition-opacity duration-answer ease-answer data-ending-style:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0",
+        useAtOnce(),
         className
       )}
       {...props}
@@ -94,7 +102,8 @@ function SheetContent({
 }: Omit<SheetPrimitive.Popup.Props, "finalFocus"> & {
   finalFocus?: RefObject<HTMLElement | null>
 }) {
-  const side = use(SideContext)
+  const { side } = use(SheetContext)
+  const atOnce = useAtOnce()
   const popup = useRef<HTMLDivElement>(null)
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
@@ -110,6 +119,7 @@ function SheetContent({
             // that the slide starts from there.
             "fixed z-50 flex overflow-y-auto overscroll-contain transform-[translate(var(--drawer-swipe-movement-x),var(--drawer-swipe-movement-y))] flex-col bg-cotton text-body text-kajal shadow-float forced-colors:border transition-[translate,transform,opacity] duration-slide-out ease-slide data-open:duration-slide-in data-ending-style:pointer-events-none motion-reduce:transition-opacity motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
             SIDES[side],
+            atOnce,
             className
           )}
           {...props}

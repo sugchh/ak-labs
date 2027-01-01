@@ -729,7 +729,7 @@ Everything a person presses answers at once, and nothing moves by itself but the
 
 - **Answer:** presses, menus, cards and messages, 160 to 240ms. Quick at the start, so it feels answered at once.
 - **Travel:** what is on the screen and moves to another place, such as the mark under a tab, 250ms.
-- **Slide:** drawers and sheets, 360ms in and 240ms out, and the header's row, 280ms. What opens comes from where it lives, and what leaves starts at once and is gone sooner than it came.
+- **Slide:** drawers and sheets, 360ms in and 240ms out, and the header's row, 280ms. What opens comes from where it lives, and what leaves starts at once and is gone sooner than it came. What a key opens is there at once and leaves at once, its scrim too.
 - **A press:** a button gives to 97 percent in 160ms, an icon to 92 percent and a card's photograph to 98.5 percent. While it is pressed it keeps its whole place for the finger, so a press on its very edge still counts. A row washes khadi. What is off doesn't answer.
 - **A lean:** under a mouse pointer, and never after a tap, an arrow leans 4px the way it goes in 200ms. The words stay still, since they are being read.
 - **Less motion:** for a shopper who asked for it nothing slides, rises, grows, shrinks or leans. Colours and fades stay, in 120ms. The loader stands still over the word "Loading", and a spinner stands still and fades to 45 percent and back in 1.6s in place of turning.

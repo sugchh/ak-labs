@@ -46,12 +46,12 @@ function forgetReload() {
 }
 
 /**
- * What a press fetches and then opens. `open` opens it, and `lost` says that it didn't, such as "The menu
- * didn’t open."
+ * What a press fetches and then opens. `open` opens it, and hears whether a key was pressed, for what a key
+ * opens is there at once. `lost` says that it didn't, such as "The menu didn’t open."
  */
 export function useOnDemand<Module>(
   load: () => Promise<Module>,
-  { open, lost }: { open: () => void; lost: string }
+  { open, lost }: { open: (isByKey: boolean) => void; lost: string }
 ) {
   const [module, setModule] = useState<Module>()
   const [isWaiting, setIsWaiting] = useState(false)
@@ -59,7 +59,7 @@ export function useOnDemand<Module>(
    * Opens the part, once its module is there. The page stays as it is when that can't be had in time, and
    * says so, or loads once more if a release took the module away. A later press asks for it again.
    */
-  const press = async () => {
+  const press = async (click: { detail: number }) => {
     if (isWaiting) return
     takeBack()
     setIsWaiting(true)
@@ -67,9 +67,11 @@ export function useOnDemand<Module>(
       const loaded = await inTime(load())
       forgetReload()
       flushSync(() => setModule(loaded))
-      open()
+      // A key's press is a click that counts none (second-press.ts).
+      open(click.detail === 0)
     } catch (error) {
-      if (!(await isReplaced(error)) || !reloadOnce()) sayLost(`${lost} ${NO_ANSWER}`, press)
+      if (!(await isReplaced(error)) || !reloadOnce())
+        sayLost(`${lost} ${NO_ANSWER}`, () => press(click))
     } finally {
       setIsWaiting(false)
     }
