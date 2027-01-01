@@ -166,13 +166,26 @@ test("a word, a count, a date and an order number on two lines are found, and on
         lines(9, "From 1 to 5 January."),
         lines(6, "Embroidered"),
         lines(10, "Order AK-1042 came."),
+        lines(12, "Sent in 5–7 days."),
+        lines(20, "Open on 15 September 2026."),
+        lines(12, "We hold <strong>36</strong> pieces."),
+        lines(14, "A box of <b><i>48</i> pieces</b>."),
       ].join("")
     )
   )
   expect(await storeFaultsOf(page)).toEqual(
     [100, 200].map((percent) => ({
       rule: `broken-word at ${percent}%`,
-      where: ["24 pieces", "1 to 5 January", "Embroidered", "AK-1042"],
+      where: [
+        "Embroidered",
+        "24 pieces",
+        "1 to 5 January",
+        "AK-1042",
+        "5–7 days",
+        "15 September 2026",
+        "36 pieces",
+        "48 pieces",
+      ],
     }))
   )
 })

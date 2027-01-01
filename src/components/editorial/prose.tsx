@@ -15,7 +15,7 @@ import { RichText, type JSXConverterArgs } from "@payloadcms/richtext-lexical/re
 import type { ComponentProps, ReactNode } from "react"
 
 import { WrittenLink } from "@/components/editorial/written-link"
-import { PartOfWords } from "@/components/editorial/written-words"
+import { COUNTS, PartOfWords, Whole } from "@/components/editorial/written-words"
 import { WholeWords } from "@/components/ui/whole-words"
 import { curly } from "@/lib/curly"
 import { textLink } from "@/lib/layout"
@@ -83,32 +83,74 @@ const LOOKS: [bit: number, draw: (words: ReactNode) => ReactNode][] = [
   [64, (words) => <sup>{words}</sup>],
 ]
 
+/** Words in one look, and the node that holds them. */
+type Run = Readonly<{ node: SerializedTextNode; of: Parent }>
+
 /**
- * Turns the straight quotation marks of a node's words curly, each paragraph, heading, item and cell as a whole,
- * since bold or a link may hold the words beside a mark. Code stays as it was typed.
+ * Puts each count whose words stand in several runs, as with a bold number, into a node of its own, which a
+ * line takes whole. One that a link holds in part is left as it is.
  */
-function turnMarks(block: Parent) {
-  const parts: { text: string; format?: unknown }[] = []
-  const gather = ({ children }: Parent) => {
-    for (const child of children) {
-      if ("text" in child) parts.push(child as SerializedTextNode)
-      else if (child.type === "linebreak") parts.push({ text: "\n" })
+function keepWhole(runs: readonly Run[], read: string) {
+  const ends = runs.reduce<number[]>(
+    (found, { node }) => [...found, (found.at(-1) ?? 0) + node.text.length],
+    []
+  )
+  const counts = [...read.matchAll(COUNTS)]
+    .map(({ 0: count, index }) => ({ from: index, to: index + count.length }))
+    .filter(({ from, to }) => ends.some((end) => end > from && end < to))
+  // The runs at its two ends may hold other words too, so they are cut there first.
+  const edges = counts.flatMap(({ from, to }) => [from, to])
+  const pieces = runs.flatMap(({ node, of }, at) => {
+    const end = ends[at]!
+    const start = end - node.text.length
+    const cuts = [start, ...edges.filter((edge) => edge > start && edge < end), end]
+    if (cuts.length === 2) return [{ node, of, start }]
+    const cut = cuts.slice(1).map((to, part) => ({
+      node: { ...node, text: node.text.slice(cuts[part]! - start, to - start) },
+      of,
+      start: cuts[part]!,
+    }))
+    of.children.splice(of.children.indexOf(node), 1, ...cut.map((piece) => piece.node))
+    return cut
+  })
+  for (const { from, to } of counts) {
+    const held = pieces.filter(({ start }) => start >= from && start < to)
+    const { node, of } = held[0]!
+    if (held.some((piece) => piece.of !== of)) continue
+    const whole = { type: "whole", version: 1, children: held.map((piece) => piece.node) }
+    of.children.splice(of.children.indexOf(node), held.length, whole)
+  }
+}
+
+/**
+ * Turns the straight quotation marks of a node's words curly, and keeps its counts whole, each paragraph,
+ * heading, item and cell by itself, since bold or a link may hold the words beside a mark or a number. Code
+ * stays as it was typed.
+ */
+function readWhole(block: Parent) {
+  const runs: Run[] = []
+  const gather = (of: Parent) => {
+    for (const child of of.children) {
+      if ("text" in child) runs.push({ node: child as SerializedTextNode, of })
+      else if (child.type === "linebreak")
+        runs.push({ node: { text: "\n" } as SerializedTextNode, of })
       else if ("children" in child) {
         const isLink = child.type === "link" || child.type === "autolink"
-        ;(isLink ? gather : turnMarks)(child as Parent)
+        ;(isLink ? gather : readWhole)(child as Parent)
       }
     }
   }
   gather(block)
-  const isCode = ({ format }: (typeof parts)[number]) => Boolean(Number(format) & CODE)
-  const typed = parts.map((part) => (isCode(part) ? "x".repeat(part.text.length) : part.text))
+  const isCode = ({ node }: Run) => Boolean(Number(node.format) & CODE)
+  const typed = runs.map((run) => (isCode(run) ? "x".repeat(run.node.text.length) : run.node.text))
   const read = curly(typed.join(""))
   let at = 0
-  for (const part of parts) {
-    const end = at + part.text.length
-    if (!isCode(part)) part.text = read.slice(at, end)
+  for (const run of runs) {
+    const end = at + run.node.text.length
+    if (!isCode(run)) run.node.text = read.slice(at, end)
     at = end
   }
+  keepWhole(runs, read)
 }
 
 function text({ node }: Args<SerializedTextNode>) {
@@ -168,7 +210,7 @@ export function Prose({
 }: Readonly<{ words: Words | null | undefined; as?: keyof typeof ROLES }>) {
   if (!words) return null
   const read = structuredClone(words)
-  turnMarks(read.root)
+  readWhole(read.root)
   const role = ROLES[as]
   const heading = (args: Args<SerializedHeadingNode>) => {
     const { tag } = args.node
@@ -199,6 +241,7 @@ export function Prose({
       converters={({ defaultConverters }) => ({
         ...defaultConverters,
         text,
+        whole: (args: Args<SerializedLexicalNode & Parent>) => <Whole>{inside(args)}</Whole>,
         paragraph,
         heading,
         link,

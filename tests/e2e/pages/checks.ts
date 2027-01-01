@@ -177,32 +177,60 @@ const shortTargets = (page: Page) =>
   })
 
 /**
- * Every word, price, count, date or order number that stands on two lines (FRM-17): "24 pieces", "1 to 5
- * January" and "AK-1042" too, where their line has room for them. A line may end after any other hyphen.
+ * Every word, price, count, date or order number that stands on two lines (FRM-17): "24 pieces", "5–7 days", "15
+ * September 2026" and "AK-1042" too, where their line has room for them. Bold may hold a part of one. A line may
+ * end after any other hyphen.
  */
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
     const broken: string[] = []
     const MONTHS =
       "January|February|March|April|May|June|July|August|September|October|November|December"
+    const NUMBER = "\\d[\\d,]*"
     const COUNTS = new RegExp(
-      `\\d[\\d,]*\\s(?:pieces?|(?:to \\d+\\s)?(?:${MONTHS}))\\b|\\b[A-Z]{2,}-\\d+`,
+      `${NUMBER}(?:\\s?(?:to|or|[–-])\\s?${NUMBER})?\\s(?:pieces?|days?|(?:${MONTHS})(?:\\s\\d{4})?)\\b|\\b[A-Z]{2,}-\\d+`,
       "g"
     )
+    /** The box that the text's line runs through. What stands in the line has one of its own at most. */
+    const blockOf = (text: Text) => {
+      let box = text.parentElement!
+      while (/^inline(-block)?$/.test(getComputedStyle(box).display)) box = box.parentElement!
+      return box
+    }
+    const blocks = new Map<Element, { nodes: Text[]; words: string }>()
+    const look = (from: [Node, number], to: [Node, number], word: string, box: Element) => {
+      const range = document.createRange()
+      range.setStart(...from)
+      range.setEnd(...to)
+      const boxes = [...range.getClientRects()]
+      const lines = new Set(boxes.map(({ bottom }) => Math.round(bottom)))
+      const width = boxes.reduce((sum, each) => sum + each.width, 0)
+      const room = box.closest("p, li, h1, h2, h3")?.clientWidth ?? Infinity
+      if (lines.size > 1 && (!/[\s-]/.test(word) || width <= room)) broken.push(word)
+    }
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = texts.nextNode() as Text | null; node; node = texts.nextNode() as Text | null) {
       if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue
-      const words = [...node.data.matchAll(/[^\s\u2010-]+/g), ...node.data.matchAll(COUNTS)]
-      for (const { 0: word, index } of words) {
-        const range = document.createRange()
-        range.setStart(node, index)
-        range.setEnd(node, index + word.length)
-        const boxes = [...range.getClientRects()]
-        const lines = new Set(boxes.map(({ bottom }) => Math.round(bottom)))
-        const width = boxes.reduce((sum, box) => sum + box.width, 0)
-        const room = node.parentElement.closest("p, li, h1, h2, h3")?.clientWidth ?? Infinity
-        if (lines.size > 1 && (!/[\s-]/.test(word) || width <= room)) broken.push(word)
+      for (const { 0: word, index } of node.data.matchAll(/[^\s\u2010-]+/g))
+        look([node, index], [node, index + word.length], word, node.parentElement)
+      const box = blockOf(node)
+      const block = blocks.get(box) ?? { nodes: [], words: "" }
+      block.nodes.push(node)
+      block.words += node.data
+      blocks.set(box, block)
+    }
+    for (const [box, { nodes, words }] of blocks) {
+      /** The text that holds a place of the block's words, and where in it. */
+      const at = (place: number, isEnd: boolean): [Node, number] => {
+        let left = place
+        for (const node of nodes) {
+          if (isEnd ? left <= node.length : left < node.length) return [node, left]
+          left -= node.length
+        }
+        throw new Error(`No text holds the place ${place} of "${words}"`)
       }
+      for (const { 0: count, index } of words.matchAll(COUNTS))
+        look(at(index, false), at(index + count.length, true), count, box)
     }
     return broken
   })

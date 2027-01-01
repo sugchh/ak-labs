@@ -14,9 +14,12 @@ describe("what the store owner typed, as a shopper reads it", () => {
     ['("Dokra")', "(“Dokra”)"],
     ["From the '90s, and '24 too", "From the ’90s, and ’24 too"],
     ["Rock 'n' roll, 'tis said", "Rock ’n’ roll, ’tis said"],
+    ["'Til the fair. 'Tis new, and 'Twas here", "’Til the fair. ’Tis new, and ’Twas here"],
     ["They say '20 pieces' and '5'", "They say ‘20 pieces’ and ‘5’"],
     ["The letters 's' and 'd'", "The letters ‘s’ and ‘d’"],
     ['"…and then", or "...and then"', "“…and then”, or “...and then”"],
+    ["Ask for \"@artisankatha\", or '#dokra'", "Ask for “@artisankatha”, or ‘#dokra’"],
+    ['"+91 98765 43210" is ours', "“+91 98765 43210” is ours"],
     ["\"Made by 'Asha'\"-the label", "“Made by ‘Asha’”-the label"],
     // The rest of a word whose start is bold, and so stands in a part of its own.
     ["'s sister", "’s sister"],
@@ -25,6 +28,11 @@ describe("what the store owner typed, as a shopper reads it", () => {
     ["No quotes: 24 pieces", "No quotes: 24 pieces"],
   ])("%s", (typed, read) => {
     expect([curly(typed), curly(read)]).toEqual([read, read])
+  })
+
+  // A draft in the live preview, whose field nobody has filled in yet.
+  it.each([null, undefined])("is nothing for a field with no words: %s", (empty) => {
+    expect(curly(empty)).toBe("")
   })
 
   // The store's typefaces hold no primes, so a length keeps the marks it was typed with.

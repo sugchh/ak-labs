@@ -215,7 +215,11 @@ const about = await payload.create({
                 say(" before you wash a saree.")
               ),
               line(
-                say("We hold 24 pieces for the fair, which is open from 1 to 5 January this year.")
+                say("We hold "),
+                say("24", 1),
+                say(
+                  " pieces for the fair, which is open from 1 to 5 January 2027. What you buy there and can't carry comes to you in 5–7 days."
+                )
               )
             ),
           },

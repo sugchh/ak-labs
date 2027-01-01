@@ -47,16 +47,20 @@ function linksIn(block: Page["layout"][number]): WrittenLinkField[] {
   return (block.columns ?? []).map(({ enableLink, link }) => (enableLink ? link : undefined))
 }
 
+/** Where a button leads, or null when there is none to draw: it has no words yet, as in a draft, or leads nowhere. */
+const addressOfButton = (link: WrittenLinkField) =>
+  link?.label?.trim() ? addressOfLink(link) : null
+
 /** The first link that a page draws and that isn't asked to be an outline one. */
 const actionOf = ({ hero, layout }: Page): WrittenLinkField =>
   [...(hero.links ?? []).map(({ link }) => link), ...layout.flatMap(linksIn)].find(
-    (link) => link && link.appearance !== "outline" && addressOfLink(link)
+    (link) => link?.appearance !== "outline" && addressOfButton(link)
   )
 
 /** A link of the page's own, drawn as a button: the one action, or an outline one. */
 function ButtonLink({ link, action }: WithAction & { link: WrittenLinkField }) {
-  const address = link && addressOfLink(link)
-  if (!address) return null
+  const address = addressOfButton(link)
+  if (!link || !address) return null
   const variant = link === action ? "primary" : "outline"
   return (
     <WrittenLink

@@ -270,6 +270,32 @@ describe("a written page", () => {
     expect(whole.map(([, what]) => what)).toEqual(["Hello", "Made", "Packed", "Sent", "Bought"])
   })
 
+  // FRM-17: bold may hold a part of a count, in running words and inside a link.
+  it.each([
+    ["a bold number", [say("We hold "), say("24", 1), say(" pieces here")], "24 pieces"],
+    ["a bold word", [say("Sent in 5–7 "), say("days", 1)], "5–7 days"],
+    ["a bold day", [say("On "), say("15", 1), say(" September 2026.")], "15 September 2026"],
+    [
+      "two in a row",
+      [say("From "), say("3", 1), say(" pieces to "), say("9", 1), say(" pieces")],
+      "3 pieces, 9 pieces",
+    ],
+    [
+      "words that end one and begin the next",
+      [say("3", 1), say(" pieces, 9"), say(" pieces", 1), say(" more")],
+      "3 pieces, 9 pieces",
+    ],
+  ])("keeps a count whole across %s", (_, parts, whole) => {
+    const inLink = { ...link({ url: "/shop" }), children: parts }
+    for (const markup of [body(line(...parts)), body(line(say("See "), inLink))]) {
+      const typed = parts.map((each) => each.text).join("")
+      const shown = markup.slice(markup.indexOf("</h1>"))
+      expect(shown.replace(/<[^>]*>/g, "")).toContain(typed)
+      const boxes = [...shown.matchAll(/<span class="inline-block[^>]*>(.*?)<\/span>/g)]
+      expect(boxes.map(([, held]) => held!.replace(/<[^>]*>/g, "")).join(", ")).toBe(whole)
+    }
+  })
+
   // FRM-38
   it("never breaks a phone number on a button or under a photograph", () => {
     const whole = '<span class="whitespace-nowrap">+91 98765 43210</span>'
@@ -338,6 +364,35 @@ describe("a written page", () => {
     expect(looks({ hero: { type: "lowImpact", links: [nowhere] }, layout: [cta] })).toEqual([
       ["in a panel", "haldi"],
     ])
+  })
+
+  // The live preview shows a draft as it is typed, with what nobody has filled in yet.
+  it("draws a draft whose title, button, heading and photograph have no words yet", () => {
+    const to = (label: string | null, more: Fields = {}) => ({
+      id: String(label),
+      link: { type: "custom", label, url: "/shop", ...more },
+    })
+    const markup = draw({
+      title: null,
+      hero: {
+        type: "photographs",
+        links: [to(null), to(" "), to("See what’s new")],
+        photographs: [{ ...PHOTOGRAPH, alt: null }],
+      },
+      layout: [
+        {
+          id: "1",
+          blockType: "content",
+          columns: [{ ...to(null), enableLink: true, richText: null }],
+        },
+        { id: "2", blockType: "cta", links: [to(null)] },
+      ],
+    })
+    expect(markup).toMatch(/<img[^>]*alt=""/)
+    // A button with no words isn't there, so it takes the yellow from no other.
+    const buttons = [...markup.matchAll(/<a href="\/shop" class="([^"]*)"><span>(.*?)<\/span>/g)]
+    expect(buttons.map(([, , label]) => label)).toEqual(["See what’s new"])
+    expect(buttons[0]![1]).toContain("bg-haldi ")
   })
 
   it("holds a table that is wider than its column in a box of its own that the keyboard can scroll", () => {

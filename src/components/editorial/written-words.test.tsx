@@ -19,7 +19,11 @@ describe("words that someone wrote", () => {
     ["24 pieces came in", ["24 pieces"]],
     ["1 piece, or 1,200 pieces.", ["1 piece", "1,200 pieces"]],
     ["Closed from 1 to 5 January", ["1 to 5 January"]],
-    ["On 15 September 2026, at 8 am", ["15 September", "8 am"]],
+    ["On 15 September 2026, at 8 am", ["15 September 2026", "8 am"]],
+    ["Open from 1 to 5 January 2027.", ["1 to 5 January 2027"]],
+    ["We sent 24 pieces 2026 times", ["24 pieces", "2026 times"]],
+    ["It comes in 5–7 days", ["5–7 days"]],
+    ["Within 5-7 days, or 10 – 12 days", ["5-7 days", "10 – 12 days"]],
     ["For ₹ 1,500 or more", ["₹ 1,500"]],
     ["Write AK-1042 on it.", ["AK-1042"]],
   ])(
