@@ -1,5 +1,6 @@
 import type { Cart, User } from "@/payload-types"
 
+import { checkRole } from "@/access/utilities"
 import { answerOf, Refused } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { untilAnswered } from "@/lib/until-answered"
@@ -120,7 +121,8 @@ export function useShopOf(
   const isAnothers = (id?: number) => user !== undefined && id !== undefined && id !== userID
   const holdsAnothers =
     isAnothers(ownerOf(cart)) ||
-    isAnothers(ownerOf(addresses?.[0])) ||
+    // The store gives an admin everybody's addresses, so one of another's says nothing there.
+    (!checkRole(["admin"], user) && isAnothers(ownerOf(addresses?.[0]))) ||
     // Not while a guest's cart shows: the plugin would forget that too. The next sign-in mends this.
     (!isGuests && isAnothers(shopUser?.id))
   useLayoutEffect(() => {
