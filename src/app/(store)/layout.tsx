@@ -8,8 +8,8 @@ import "./theme.css"
 import { ErrorSheet } from "@/components/feedback/error-sheet"
 import { ErrorPlace } from "@/components/feedback/error-state"
 import { AnnouncementBar } from "@/components/layout/announcement-bar"
+import { LostMessage } from "@/components/layout/lost-message"
 import { NoScript, NoScriptSheet } from "@/components/layout/no-script"
-import { OfflineMessage } from "@/components/layout/offline-message"
 import { PageChange } from "@/components/layout/page-change"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
@@ -64,7 +64,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         </main>
         <SiteFooter frame={frame} />
         <PageChange />
-        <OfflineMessage />
+        <LostMessage />
       </body>
     </html>
   )

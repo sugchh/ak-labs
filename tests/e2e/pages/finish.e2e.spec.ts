@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 import { Loader } from "@/components/feedback/loader"
 import { buttonVariants, type ButtonVariant } from "@/components/ui/button-variants"
+import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { Spinner } from "@/components/ui/spinner"
-import { pageContainer, sheet, textLink } from "@/lib/layout"
+import { centredSheet, pageContainer, textLink } from "@/lib/layout"
 
 import { expect, test, type Page } from "../fixtures"
 import { enlargeText, openAbout } from "./checks"
@@ -215,7 +216,7 @@ test("a sheet has an edge in forced colours, which take its fill and its shadow 
   const paper = await put(page, {
     tag: "div",
     words: "A sheet",
-    classes: sheet,
+    classes: centredSheet,
     ground: "bg-cloth",
   })
   await expect(paper).toHaveCSS("border-top-style", "solid")
@@ -400,5 +401,43 @@ for (const [motion, name, time] of [
     })
     if (motion === "reduce") expect(drawn).toEqual({ places: 1, least: 0.45 })
     else expect(drawn).toEqual({ places: 3, least: 1 })
+  })
+}
+
+// FRM-56. The pages that are still the template's have the store's small spinner under another stylesheet, and
+// one of the template's own.
+for (const [motion, name] of [
+  ["no-preference", "spin"],
+  ["reduce", "breathe"],
+] as const) {
+  test(`a spinner does the ${name} on a page of the template's too, with ${motion} of motion`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await page.goto("/login")
+    await page.route("**/api/users/login", () => new Promise(() => {}))
+    await page.getByLabel("Email").fill("asha@example.com")
+    await page.getByLabel("Password").fill("not-for-production")
+    await page.getByRole("button", { name: "Continue" }).click()
+    const button = page.getByRole("button", { name: "Signing in" })
+    const spinner = button.locator("[data-slot=spinner]")
+    await button.evaluate(
+      (each, html) => {
+        // eslint-disable-next-line store/no-raw-html -- it is the template's own part, drawn by this case
+        each.insertAdjacentHTML("afterend", html)
+      },
+      renderToStaticMarkup(LoadingSpinner({}))
+    )
+    for (const each of [spinner, page.locator("main .lucide-loader-circle")]) {
+      await expect(each).toHaveCSS("animation-name", name)
+      await expect(each).toHaveCSS("animation-iteration-count", "infinite")
+    }
+    const faintest = await spinner.evaluate((each) => {
+      const [run] = each.getAnimations()
+      run!.pause()
+      run!.currentTime = Number(run!.effect!.getComputedTiming().duration) / 2
+      return getComputedStyle(each).opacity
+    })
+    expect(faintest).toBe(motion === "reduce" ? "0.45" : "1")
   })
 }

@@ -2,7 +2,7 @@
 
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
-import { email, needed } from "@/components/forms/rules"
+import { email, needed, samePassword } from "@/components/forms/rules"
 import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -160,11 +160,7 @@ export const AccountForm: React.FC = () => {
               </Label>
               <Input
                 id="passwordConfirm"
-                {...register("passwordConfirm", {
-                  ...needed("Enter the same password again."),
-                  validate: (value, { password }) =>
-                    value === password || "The two passwords don’t match.",
-                })}
+                {...register("passwordConfirm", samePassword)}
                 type="password"
               />
             </FormItem>

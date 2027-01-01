@@ -1,6 +1,6 @@
-import { WifiOffIcon, XIcon } from "lucide-react"
+import { WifiOffIcon, XIcon } from "@/components/icons/drawn"
 
-import { OfflineLine } from "@/components/layout/shell-islands"
+import { LostLine } from "@/components/layout/shell-islands"
 import { buttonVariants, onKajalLink } from "@/components/ui/button-variants"
 
 // The toast's kajal slip (DESIGN.md, Toast). On a phone it crosses the column, 20 px from the screen's sides
@@ -15,9 +15,9 @@ const SLIP =
  * with "Try again" and Close. Each page has it from the start, since nothing can be fetched when it is needed.
  * So the server draws it, and only what it does and its words are a script (shell-islands.tsx).
  */
-export function OfflineMessage() {
+export function LostMessage() {
   return (
-    <OfflineLine
+    <LostLine
       className={SLIP}
       icon={<WifiOffIcon size={20} className="size-5 shrink-0" focusable="false" />}
     >
@@ -33,6 +33,6 @@ export function OfflineMessage() {
           <XIcon size={20} focusable="false" />
         </button>
       </span>
-    </OfflineLine>
+    </LostLine>
   )
 }

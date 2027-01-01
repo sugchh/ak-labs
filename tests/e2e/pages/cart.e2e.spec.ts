@@ -122,11 +122,9 @@ test("Add to cart, plus, minus and remove say when a press is lost, show that th
   }
 })
 
-test("the checkout pays once, whatever is pressed twice or lost on the way", async ({
-  page,
-  newShopper,
-}) => {
-  await signIn(page, newShopper)
+/** Signs in a shopper who has an address to send to. */
+async function signInWithAddress(page: Page, shopper: Parameters<typeof signIn>[1]) {
+  await signIn(page, shopper)
   const address = {
     firstName: "Asha",
     lastName: "Sen",
@@ -136,6 +134,49 @@ test("the checkout pays once, whatever is pressed twice or lost on the way", asy
     country: "GB",
   }
   expect(await page.request.post("/api/addresses", { data: address })).toBeOK()
+}
+
+// FRM-70 and FRM-64: the cart opens over the checkout, so a shopper can mend there what the words are about.
+test("what the checkout says of a refused payment goes as the cart changes, and no button says more than it does", async ({
+  page,
+  newShopper,
+}) => {
+  await signInWithAddress(page, newShopper)
+  await page.goto("/products/apron")
+  const cart = page.getByRole("button", { name: /^Cart/ })
+  await page.getByRole("button", { name: "Add to cart" }).click()
+  await expect(cart).toHaveText("Cart•1")
+  await page.getByRole("button", { name: "Add to cart" }).click()
+  await expect(cart).toHaveText("Cart•2")
+
+  await page.goto("/checkout")
+  await page.route(/\/payments\/stripe\/initiate$/, (route) =>
+    route.fulfill({
+      status: 400,
+      json: { message: "Out of stock", cause: { code: "OutOfStock" } },
+    })
+  )
+  const go = page.getByRole("button", { name: "Go to payment" })
+  const words = page.getByText("One or more items in your cart are out of stock.")
+  await go.click()
+  await expect(words).toBeFocused()
+  // "Go to payment" stands over the words, and asks for the payment again.
+  await expect(page.getByRole("main").getByRole("button", { name: "Try again" })).toHaveCount(0)
+  await cart.click()
+  await expect(words).toBeVisible()
+  await page.getByRole("button", { name: "Reduce item quantity" }).click()
+  await expect(words).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(cart).toHaveText("Cart•1")
+  await go.click()
+  await expect(words).toBeFocused()
+})
+
+test("the checkout pays once, whatever is pressed twice or lost on the way", async ({
+  page,
+  newShopper,
+}) => {
+  await signInWithAddress(page, newShopper)
   await page.goto("/products/apron")
   await page.getByRole("button", { name: "Add to cart" }).click()
   await expect(page.getByRole("button", { name: /^Cart/ })).toHaveText("Cart•1")

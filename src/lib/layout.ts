@@ -10,17 +10,13 @@ export const pageContainer = "mx-auto box-content max-w-page px-[20px] md:px-8 l
  */
 export const pageFrame = "pt-4 pb-12 lg:pt-6 lg:pb-18"
 
-// Forced colours take a sheet's fill and its shadow away, so there it has an edge.
-const paper = "rounded-md bg-cotton shadow-rest md:rounded-lg forced-colors:border"
-
-/** A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). */
-export const sheet = `${paper} px-[16px] py-5 md:p-8`
-
 /**
- * A sheet that holds one centred thing and no form, such as an error page's: at most 720 px wide, with 48 px
- * at its sides from 768 px. Each says what it keeps above and below.
+ * A sheet of cotton on cloth (DESIGN.md, Elevation & Depth) that holds one centred thing and no form, such as
+ * an error page's: at most 720 px wide, with 48 px at its sides from 768 px. Each says what it keeps above and
+ * below. Forced colours take its fill and its shadow away, so there it has an edge.
  */
-export const centredSheet = `${paper} mx-auto flex w-full max-w-180 flex-col items-center px-[16px] text-center md:px-12`
+export const centredSheet =
+  "mx-auto flex w-full max-w-180 flex-col items-center rounded-md bg-cotton px-[16px] text-center shadow-rest md:rounded-lg md:px-12 forced-colors:border"
 
 /**
  * The least height of a page's main part. On a page shorter than the screen it leaves the header its room,

@@ -10,3 +10,9 @@ export const email = {
   ...needed(EMAIL),
   pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: EMAIL },
 }
+/** A new password typed once more, which has to be the same. */
+export const samePassword = {
+  ...needed("Enter the same password again."),
+  validate: (typed: string, { password }: { password: string }) =>
+    typed === password || "The two passwords don’t match.",
+}

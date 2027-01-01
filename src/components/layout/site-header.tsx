@@ -1,4 +1,4 @@
-import { CheckIcon, CircleHelpIcon, MenuIcon, UserRoundIcon } from "lucide-react"
+import { CheckIcon, CircleHelpIcon, MenuIcon, UserRoundIcon } from "@/components/icons/drawn"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { AccountLink } from "@/components/layout/account-link"

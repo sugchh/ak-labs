@@ -7,7 +7,7 @@ import { BagLink } from "./bag-link"
 // The header's bag (DESIGN.md, Header icons): an outline over its word, with no fill and no edge; while it holds
 // pieces a haldi badge counts them, and the link's name says the count ("Bag, 2 pieces"), never a live
 // region.
-vi.mock("lucide-react", () => ({
+vi.mock("@/components/icons/drawn", () => ({
   ShoppingBagIcon: (props: ComponentProps<"svg">) => <svg data-icon="bag" {...props} />,
 }))
 vi.mock("next/link", () => ({

@@ -240,6 +240,53 @@ test.describe("the phone menu", () => {
     expect(await storeFaultsOf(page)).toEqual([])
   })
 
+  // FRM-54. Someone who works by the keyboard waits for nothing to move.
+  for (const motion of ["no-preference", "reduce"] as const) {
+    test(`is there at once when a key opens it, and gone at once, with ${motion} of motion`, async ({
+      page,
+      isMobile,
+    }) => {
+      if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+      await page.emulateMedia({ reducedMotion: motion })
+      await page.addInitScript(() => {
+        const moved: string[] = []
+        Object.assign(window, { moved })
+        addEventListener(
+          "transitionrun",
+          ({ target }) => {
+            const part = (target as HTMLElement).dataset.slot
+            if (part?.startsWith("sheet-")) moved.push(part)
+          },
+          true
+        )
+      })
+      /** Which parts of the menu have moved or faded since this was asked last. */
+      const moved = () =>
+        page.evaluate(() => {
+          const each = (window as unknown as { moved: string[] }).moved.splice(0)
+          return [...new Set(each)].sort()
+        })
+      await openAbout(page)
+      const menu = page.getByRole("dialog", { name: "Menu" })
+      for (const key of ["Enter", "Space"]) {
+        await menuButton(page).focus()
+        await page.keyboard.press(key)
+        await expect(menu.getByRole("button", { name: "Close menu" })).toBeFocused()
+        expect((await box(menu)).x).toBe(0)
+        await page.keyboard.press("Escape")
+        await expect(menu).toHaveCount(0)
+        await expect(menuButton(page)).toBeFocused()
+        expect(await moved(), key).toEqual([])
+      }
+      // The button still has the focus that the key gave back to it.
+      const menuOfPress = await openMenu(page)
+      expect(await moved()).toEqual(["sheet-content", "sheet-overlay"])
+      await page.keyboard.press("Escape")
+      await expect(menuOfPress).toHaveCount(0)
+      expect(await moved()).toEqual(["sheet-content", "sheet-overlay"])
+    })
+  }
+
   // The menu's opening is slowed a hundredfold and read at its first frame: it starts off to the side,
   // unless the shopper asked for less motion, when it starts where it rests.
   for (const [motion, starts, place] of [

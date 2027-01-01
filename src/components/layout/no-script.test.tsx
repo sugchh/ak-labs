@@ -18,3 +18,9 @@ it.each([null, ""])("names no number once the store owner has taken it out: %j",
   expect(words(sheet)).toBe("This store needs JavaScript. Turn it on.")
   expect(sheet).not.toContain("<a ")
 })
+
+it("leaves the page's one h1 to the words that follow the sheet", () => {
+  const sheet = renderToStaticMarkup(<NoScriptSheet whatsApp="917477793196" hours={null} />)
+  expect(sheet).not.toContain("<h1")
+  expect(sheet).toMatch(/<h2 [^>]*text-h1[^>]*>.*This store needs JavaScript\..*<\/h2>/)
+})

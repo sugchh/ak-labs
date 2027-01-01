@@ -3,8 +3,8 @@ import {
   CircleHelpIcon,
   PackageSearchIcon,
   TruckIcon,
-  type LucideIcon,
-} from "lucide-react"
+  type DrawnIcon,
+} from "@/components/icons/drawn"
 import { WrittenWords } from "@/components/editorial/written-words"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
@@ -15,7 +15,7 @@ import { groupLabel } from "@/lib/layout"
 
 type HelpLink = Frame["menuHelp"][number]
 
-const ICONS: Record<HelpLink["icon"], LucideIcon> = {
+const ICONS: Record<HelpLink["icon"], DrawnIcon> = {
   delivery: TruckIcon,
   cash: BanknoteIcon,
   order: PackageSearchIcon,

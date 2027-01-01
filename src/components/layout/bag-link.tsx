@@ -1,4 +1,4 @@
-import { ShoppingBagIcon } from "lucide-react"
+import { ShoppingBagIcon } from "@/components/icons/drawn"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { pieces } from "@/lib/copy"

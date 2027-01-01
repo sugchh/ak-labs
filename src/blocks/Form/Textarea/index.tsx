@@ -6,9 +6,8 @@ import { Textarea as TextAreaComponent } from "@/components/ui/textarea"
 import React from "react"
 
 import { Width } from "../Width"
-import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
 import { FormItem } from "@/components/forms/FormItem"
-import { wordsAbout } from "../wordsAbout"
+import { neededWords, wordsAbout } from "../wordsAbout"
 
 export const Textarea: React.FC<
   TextField & {
@@ -40,9 +39,7 @@ export const Textarea: React.FC<
           id={name}
           rows={rows}
           {...register(name, {
-            required: requiredFromProps
-              ? `${capitaliseFirstLetter(label || name)} is required.`
-              : undefined,
+            required: neededWords(label || name, requiredFromProps),
           })}
         />
       </FormItem>

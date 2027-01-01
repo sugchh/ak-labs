@@ -23,7 +23,8 @@ body { display: grid; align-items: center; box-sizing: border-box; min-height: 1
 main { box-sizing: border-box; width: 100%; max-width: 45rem; margin: 0 auto; padding: 36px 16px 24px; border-radius: 16px; background: #fffbf4; box-shadow: 0 0 0 1px rgb(34 28 22 / 0.07), 0 1px 2px -1px rgb(34 28 22 / 0.1), 0 2px 6px rgb(34 28 22 / 0.05) }
 h1 { margin: 24px 0 28px; outline: none; font-size: min(1.75rem, 14vw); line-height: 1.1786; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance }
 p { margin: 24px 0 0 }
-h1 + p { margin: -16px 0 28px; font-size: 1.0625rem; font-weight: 500 }
+h1 + p { margin: 0; font-size: clamp(1.0625rem, 1.024rem + 0.158vw, 1.125rem); line-height: 1.5556; font-weight: 500 }
+h1 + p:not(:empty) { margin: -16px 0 28px }
 a, button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 52px; padding: 8px 32px; border: 1.5px solid #221c16; border-radius: 999px; box-shadow: 0 1px 2px rgb(34 28 22 / 0.08); color: #221c16; font: 700 1rem/1.25 ui, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color 150ms, scale 160ms }
 button { border-width: 0; background: #f2b035; box-shadow: inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12), 0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55) }
 a:active { background: #f4e9d6 }
@@ -102,7 +103,7 @@ export default function GlobalError({ retry }: ErrorPageProps) {
           <h1 ref={heading} tabIndex={-1}>
             {ERROR_WORDS.whole}
           </h1>
-          {words && <p>{words}</p>}
+          <p role="status">{words}</p>
           <div className="ways">
             <button
               type="button"

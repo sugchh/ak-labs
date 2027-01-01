@@ -1,4 +1,9 @@
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "lucide-react"
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from "@/components/icons/drawn"
 import type { ComponentType } from "react"
 
 import type { STORE_BLOCKS } from "@/blocks/storeBlocks"
@@ -7,14 +12,13 @@ import { ChalkLine } from "@/components/editorial/chalk-aside"
 import { Prose, textOf } from "@/components/editorial/prose"
 import { Statements } from "@/components/editorial/statements"
 import { WrittenLink } from "@/components/editorial/written-link"
-import { WrittenWords } from "@/components/editorial/written-words"
+import { WrittenHeading, WrittenWords } from "@/components/editorial/written-words"
 import { PagePhotograph } from "@/components/information/page-photograph"
 import { PhotographField } from "@/components/information/photograph-field"
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
-import { WholeWords } from "@/components/ui/whole-words"
 import { curly } from "@/lib/curly"
 import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
@@ -93,7 +97,7 @@ function Title({ title, words }: { title: string; words: Page["hero"]["richText"
   return (
     <div className="@container">
       <h1 className="text-display">
-        <WholeWords>{title}</WholeWords>
+        <WrittenHeading text={title} />
       </h1>
     </div>
   )
@@ -143,7 +147,7 @@ function OpeningWithPhotographs({ title, hero, action }: OpeningProps) {
         </div>
         <Buttons links={links} action={action} className="mt-5 lg:mt-8" />
       </div>
-      <div className="mx-1.25 mt-9 max-w-[672px] empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
+      <div className="mx-1.25 mt-9 empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
         <PhotographField photographs={photographs} />
       </div>
     </div>

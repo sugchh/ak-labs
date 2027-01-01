@@ -61,7 +61,7 @@ describe("the pairs of colours that DESIGN.md allows", () => {
     const grounds = WORDS.filter(([words]) => words === "kajal").map(([, ground]) => ground)
     const all = [...theme.matchAll(/--color-([\w-]+): #/g)].map(([, name]) => name!)
     // The rest write, edge or decorate, and nothing lies on them.
-    const WRITES = ["dust", "jute", "kajal", "neem", "rani", "rule", "sutli"]
+    const WRITES = ["dust", "jute", "kajal", "neem", "rani", "sutli"]
     expect(grounds.sort()).toEqual(all.filter((name) => !WRITES.includes(name)).sort())
   })
 

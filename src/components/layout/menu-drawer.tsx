@@ -15,11 +15,10 @@ import type { OwnLink } from "@/lib/own-pages"
 // account's row, and the navigation's rows, 52 px each with a dust chevron: the row of the page shown
 // marked as the header's row marks it, by its weight and an underline that hang on aria-current. A press
 // on it goes to the page's top. Last the help links, drawn by the server. The crafts join between the two
-// at step 6. The menu keeps the
-// focus inside, closes on Escape, on Back, on the scrim, under a finger that drags it away and on any
-// link it holds, and gives the focus back to the menu's button. Its rows are plain links that close the drawer as they navigate, so the drawer
-// never outlives the page it opened on. mobile-nav.tsx fetches this module on demand, so it runs in
-// the browser without a directive of its own.
+// at step 2. The menu keeps the focus inside, closes on Escape, on Back, on the scrim, under a finger that
+// drags it away and on any link it holds, and gives the focus back to the menu's button. Its rows are plain
+// links that close the drawer as they navigate, so the drawer never outlives the page it opened on.
+// mobile-nav.tsx fetches this module on demand, so it runs in the browser without a directive of its own.
 const ROW =
   "focus-inset leans flex min-h-13 items-center justify-between gap-3 px-[20px] text-lead font-semibold text-kajal no-underline transition-colors over:bg-cloth pressed:bg-khadi aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-kajal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8"
 
@@ -30,6 +29,7 @@ export function MenuDrawer({
   help,
   lockup,
   open,
+  isByKey,
   onOpenChange,
   opener,
 }: {
@@ -40,6 +40,8 @@ export function MenuDrawer({
   help: ReactNode
   lockup: ReactNode
   open: boolean
+  /** Whether a key opened it. */
+  isByKey: boolean
   onOpenChange: (open: boolean) => void
   /** The menu's button, which takes the focus back when the drawer closes. */
   opener: RefObject<HTMLElement | null>
@@ -49,7 +51,7 @@ export function MenuDrawer({
   const current = useCurrentNavItem(items)
   const close = closeOnLink(onOpenChange)
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} isByKey={isByKey} onOpenChange={onOpenChange}>
       <SheetContent
         initialFocus={closer}
         finalFocus={opener}

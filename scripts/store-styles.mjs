@@ -19,6 +19,7 @@
 const STORE = [
   "src/app/(store)/**/*.{ts,tsx}",
   "src/components/{editorial,feedback,information,layout,ui}/**/*.{ts,tsx}",
+  "src/components/icons/drawn.tsx",
   "src/lib/**/*.{ts,tsx}",
 ]
 // The template's parts that stand in the same folders. The step that replaces one takes it off.
@@ -86,7 +87,7 @@ const bannedStyling = [
   ],
   [
     String.raw`\b(?:backdrop-)?blur-(?:xs|sm|md|lg|xl|2xl|3xl)\b|\bbackdrop-blur\b(?!-)`,
-    "backdrop-blur and the blur sizes compile to nothing here (theme.css clears --blur-*): there is no blur anywhere, and the overlay scrim is bg-kajal/42 (DESIGN.md, Elevation & Depth).",
+    "backdrop-blur and the blur sizes compile to nothing here (theme.css clears --blur-*): no ground is blurred, and the overlay scrim is bg-kajal/42 (DESIGN.md, Elevation & Depth).",
   ],
   [
     String.raw`\bease-(?:in|out|in-out|linear)\b`,

@@ -12,4 +12,7 @@ export const STORE_BLOCKS = [
 ] as const
 
 /** Those of them that the template's pages can't draw. */
-export const STORE_ONLY_BLOCKS: readonly string[] = ["band", "statements"]
+export const STORE_ONLY_BLOCKS: readonly string[] = [
+  "band",
+  "statements",
+] satisfies (typeof STORE_BLOCKS)[number][]

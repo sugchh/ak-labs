@@ -35,8 +35,12 @@ export function MobileNav({
 }) {
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [isByKey, setIsByKey] = useState(false)
   const drawer = useOnDemand(loadDrawer, {
-    open: () => setOpen(true),
+    open: (isKey) => {
+      setIsByKey(isKey)
+      setOpen(true)
+    },
     lost: "The menu didn’t open.",
   })
   return (
@@ -62,6 +66,7 @@ export function MobileNav({
           help={help}
           lockup={lockup}
           open={open}
+          isByKey={isByKey}
           onOpenChange={setOpen}
           opener={button}
         />

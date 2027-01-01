@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react"
+import { SearchIcon } from "@/components/icons/drawn"
 import type { ComponentProps } from "react"
 
 import { SEARCH_THE_STALL } from "@/lib/copy"

@@ -1,6 +1,6 @@
 import type { Block, Field } from "payload"
 
-/** The rows of a neem band of statements, which the home takes too (HOM-6). */
+/** The rows of a neem band of statements. Step 3 gives the home the same ones (HOM-6). */
 const statements: Field = {
   name: "statements",
   type: "array",
@@ -16,7 +16,7 @@ const statements: Field = {
       admin: { description: "The drawing in the yellow disc over the statement." },
       defaultValue: "hand",
       options: [
-        { label: "A hand, for how a piece is bought or made", value: "hand" },
+        { label: "A hand, for how a product is bought or made", value: "hand" },
         { label: "A camera, for the photographs", value: "camera" },
         { label: "A box, for the packing", value: "box" },
         { label: "A truck, for delivery", value: "truck" },

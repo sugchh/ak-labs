@@ -256,3 +256,131 @@ it("takes its words away as Back leaves the page, and not as something closes ov
   dispatchEvent(new PopStateEvent("popstate"))
   expect(said).toEqual([null])
 })
+
+// A page that the browser holds, or that was fetched ahead, needs no request, so nothing but the press or Back
+// says that the shopper has left the page that they waited on.
+describe("a page change that waits", () => {
+  const NEXT = "/care-notes?_rsc=abc"
+  let fail: () => void
+  const asked: (() => void)[] = []
+  const ask = (address = ASKED) => void fetch(address, change)
+  /** What the router does as a loader takes the page's place: the address changes, and no answer has come. */
+  const showLoader = (address: string) => history.pushState(null, "", address)
+  const goBackTo = (address: string) => {
+    history.replaceState(null, "", address)
+    dispatchEvent(new PopStateEvent("popstate"))
+  }
+  const words = () => new Promise((done) => setTimeout(done)).then(() => said.filter(Boolean))
+  let went: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    asked.length = 0
+    answer = () =>
+      new Promise((_, reject) => {
+        fail = () => reject(new TypeError())
+        asked.push(fail)
+      })
+    went = vi.spyOn(history, "go").mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it("is left behind by Back to another page", async () => {
+    press("/about")
+    ask()
+    goBackTo("/care-notes")
+    fail()
+    expect(await words()).toEqual([])
+  })
+
+  it("is left behind by Back from its loader", async () => {
+    press("/about")
+    ask()
+    showLoader("/about")
+    goBackTo(HERE)
+    fail()
+    expect(await words()).toEqual([])
+    expect(went).not.toHaveBeenCalled()
+  })
+
+  it("is left behind by a link to a page that was fetched ahead", async () => {
+    press("/about")
+    ask()
+    press("/care-notes")
+    showLoader("/care-notes")
+    fail()
+    expect(await words()).toEqual([])
+    expect(went).not.toHaveBeenCalled()
+  })
+
+  it("still says so when its own link was pressed once more, for which the router asks nothing", async () => {
+    press("/about")
+    ask()
+    press("/about")
+    fail()
+    expect(await words()).toEqual([NOT_OPENED])
+  })
+
+  it("gives the page back from its loader, wherever a shopper has pressed meanwhile", async () => {
+    press("/about")
+    ask()
+    showLoader("/about")
+    document.body.click()
+    document.body.click()
+    fail()
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went.mock.calls).toEqual([[-1]])
+  })
+
+  it("gives back the last page that came, though a shopper pressed a loader after the next link", async () => {
+    press("/about")
+    ask()
+    showLoader("/about")
+    press("/care-notes")
+    ask(NEXT)
+    document.body.click()
+    asked[1]!()
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went.mock.calls).toEqual([[-1]])
+  })
+
+  it("stays on a page that has come, whose loader was pressed, when the next one is lost", async () => {
+    press("/about")
+    answer = async () => rowsThen((rest) => rest.close())
+    const whole = fetch(ASKED, change)
+    showLoader("/about")
+    document.body.click()
+    await (await whole).text()
+    press("/care-notes")
+    answer = () => Promise.reject(new TypeError())
+    ask(NEXT)
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["with a loader of its own", true, -2],
+    ["with none", false, -1],
+  ])(
+    "gives back the last page that came when the next one %s is lost too",
+    async (_, hasLoader, steps) => {
+      press("/about")
+      ask()
+      showLoader("/about")
+      press("/care-notes")
+      ask(NEXT)
+      if (hasLoader) showLoader("/care-notes")
+      asked[0]!()
+      expect(await words()).toEqual([])
+      asked[1]!()
+      expect(await words()).toEqual([NOT_OPENED])
+      expect(went.mock.calls).toEqual([[steps]])
+      // The words stay as the page comes back.
+      goBackTo(HERE)
+      expect(said.at(-1)).toBe(NOT_OPENED)
+      again()
+      expect(opened).toEqual([])
+    }
+  )
+})
