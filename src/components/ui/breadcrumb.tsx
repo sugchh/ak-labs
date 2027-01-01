@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons/drawn"
 import { StoreLink as Link } from "@/components/layout/store-link"
 import type { UrlObject } from "node:url"
 import type { ComponentProps } from "react"

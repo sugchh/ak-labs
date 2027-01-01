@@ -1,4 +1,9 @@
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "lucide-react"
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from "@/components/icons/drawn"
 import type { ComponentType } from "react"
 
 import type { STORE_BLOCKS } from "@/blocks/storeBlocks"

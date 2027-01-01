@@ -2,11 +2,11 @@ import {
   CameraIcon,
   HandIcon,
   HeartIcon,
-  type LucideIcon,
+  type DrawnIcon,
   MapPinIcon,
   PackageIcon,
   TruckIcon,
-} from "lucide-react"
+} from "@/components/icons/drawn"
 
 import { WrittenHeading, WrittenWords } from "@/components/editorial/written-words"
 import { pageContainer, phoneInset8 } from "@/lib/layout"
@@ -15,7 +15,7 @@ import type { StatementsBlock } from "@/payload-types"
 type Statement = NonNullable<StatementsBlock["statements"]>[number]
 
 /** The icons that the admin panel offers, by their names there. */
-const ICONS: Record<Statement["icon"], LucideIcon> = {
+const ICONS: Record<Statement["icon"], DrawnIcon> = {
   hand: HandIcon,
   camera: CameraIcon,
   box: PackageIcon,

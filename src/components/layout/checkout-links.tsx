@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, LockIcon } from "lucide-react"
+import { ArrowLeftIcon, LockIcon } from "@/components/icons/drawn"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { HELP } from "@/components/layout/navigation"

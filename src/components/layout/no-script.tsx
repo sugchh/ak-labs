@@ -1,4 +1,4 @@
-import { MessageCircleIcon } from "lucide-react"
+import { MessageCircleIcon } from "@/components/icons/drawn"
 import type { ReactNode } from "react"
 
 import { WrittenWords } from "@/components/editorial/written-words"

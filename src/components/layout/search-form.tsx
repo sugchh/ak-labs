@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react"
+import { SearchIcon } from "@/components/icons/drawn"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { SearchField } from "@/components/layout/search-field"
