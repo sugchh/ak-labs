@@ -12,56 +12,48 @@ type Part = readonly [
   ...rest: unknown[],
 ]
 
-/** The part that every page stands in: the store's frame. */
-const FRAME = "/"
-
 /** The names of a page's parts, from the frame to the page itself, and whether a request brings each. */
 function namesOf(
   [folder, inside, , mark]: Part,
   address: string,
   above = "",
   isInside = false
-): { name: string; isBrought: boolean }[] {
+): (readonly [name: string, isBrought: boolean])[] {
   const isBrought = isInside || mark === "refetch"
   // One folder holds a page for each filter and each sort, so a page is its address. A folder whose name is
   // in the address is a list, and what follows its first three words is the browser's own.
   const name = folder === "__PAGE__" ? address : `${above}/${[folder].flat().slice(0, 3)}`
   return [
-    { name, isBrought },
+    [name, isBrought],
     ...Object.values(inside).flatMap((part) => namesOf(part, address, name, isBrought)),
   ]
 }
 
-/** Follows which parts the router has asked for and hasn't got. Each address is without its hash. */
-export function followParts() {
-  /** Each of them, with the last request that was to bring it. */
-  const missing = new Map<string, object>()
-  const isMissing = ({ name }: { name: string }) => missing.has(name)
-  return {
-    /** Notes what a request of the router is to bring. */
-    ask(headers: Headers, address: string) {
-      const tree = headers.get("next-router-state-tree")
-      const names = tree ? namesOf(JSON.parse(decodeURIComponent(tree)) as Part, address) : []
-      const canShow = !names.some((part) => !part.isBrought && isMissing(part))
-      const request = {}
-      const brought = names.filter(({ isBrought }) => isBrought)
-      for (const { name } of brought) missing.set(name, request)
-      return {
-        /** Whether its page shows once it is answered, and stands in no part that is missing itself. */
-        canShow,
-        /** Notes that the whole answer is there. */
-        end() {
-          for (const { name } of brought) if (missing.get(name) === request) missing.delete(name)
-        },
-      }
-    },
-    /** Whether the frame is missing, and with it every page that the router could draw next. */
-    isFrameMissing: () => missing.has(FRAME),
-    /** Whether the page where the browser stands in its history can't show. */
-    isPageMissing(address: string) {
-      const state = history.state as Record<string, { tree?: Part } | undefined> | null
-      const tree = state?.__PRIVATE_NEXTJS_INTERNALS_TREE?.tree
-      return tree ? namesOf(tree, address).some(isMissing) : false
-    },
+/** Each part that the router has asked for and hasn't got, with what ends the last request for it. */
+const missing = new Map<string, () => void>()
+
+/**
+ * Notes what a request of the router is to bring for the page at `address`, which is without its hash. It gives
+ * what to call once the whole answer is there, or nothing when the page can't show by then: it stands in a part
+ * that is missing, and that this request doesn't bring.
+ */
+export function askParts(headers: Headers, address: string): (() => void) | undefined {
+  const tree = headers.get("next-router-state-tree")
+  const names = tree ? namesOf(JSON.parse(decodeURIComponent(tree)) as Part, address) : []
+  const canShow = names.every(([name, isBrought]) => isBrought || !missing.has(name))
+  const end = () => {
+    for (const [name] of names) if (missing.get(name) === end) missing.delete(name)
   }
+  for (const [name, isBrought] of names) if (isBrought) missing.set(name, end)
+  return canShow ? end : undefined
+}
+
+/** Whether the frame is missing, which every page stands in, and so every page that the router could draw. */
+export const isFrameMissing = () => missing.has("/")
+
+/** Whether the page at `address`, where the browser stands in its history, can't show. */
+export function isPageMissing(address: string) {
+  const state = history.state as Record<string, { tree?: Part } | undefined> | null
+  const tree = state?.__PRIVATE_NEXTJS_INTERNALS_TREE?.tree
+  return tree !== undefined && namesOf(tree, address).some(([name]) => missing.has(name))
 }

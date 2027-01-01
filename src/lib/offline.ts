@@ -6,7 +6,7 @@
 import { stepsHere } from "@/lib/history-steps"
 import { linkPressed } from "@/lib/link-press"
 import { inTime, NO_ANSWER, OFFLINE } from "@/lib/patience"
-import { followParts } from "@/lib/router-parts"
+import { askParts, isFrameMissing, isPageMissing } from "@/lib/router-parts"
 
 /** What a page change says that didn't come. */
 const NOT_OPENED = `That page didn’t open. ${NO_ANSWER}`
@@ -79,7 +79,6 @@ const letGo = () => history.replaceState({ ...history.state, __NA: undefined }, 
 export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   say = frame.say
   const { fetch } = window
-  const parts = followParts()
   let pressed: HTMLAnchorElement | undefined
   // A page is waited for until it comes, until the next one is asked for, or until the shopper leaves it by a
   // link or by Back, which may lead to a page that the browser holds and so ask nothing of the store.
@@ -120,7 +119,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   const openAgain = (address: string, link: HTMLAnchorElement | undefined) => () => {
     if (link?.isConnected) link.click()
     else if (!navigator.onLine) refuse(openAgain(address, link))
-    else if (parts.isPageMissing(plain(location.href))) void openWhole(address)
+    else if (isPageMissing(plain(location.href))) void openWhole(address)
     else frame.go(address)
   }
 
@@ -163,8 +162,8 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     nextChange = {}
     takeBack()
     const address = plain(input instanceof Request ? input.url : String(input))
-    const asked = parts.ask(headers, address)
-    if (!asked.canShow) {
+    const endParts = askParts(headers, address)
+    if (!endParts) {
       void openWhole(address, change)
       return never
     }
@@ -189,7 +188,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
         const part = await inTime(reader.read()).catch(() => null)
         if (!part) lose(wait)
         else if (part.done) {
-          asked.end()
+          endParts()
           if (wait === awaited) {
             awaited = undefined
             from = at = address
@@ -222,7 +221,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
       return refuse(openAgain(link.href, link))
     }
     // Over a step of its own, a menu closes first and presses its link again.
-    if (parts.isFrameMissing() && link.origin === location.origin && stepsHere() === 0) {
+    if (isFrameMissing() && link.origin === location.origin && stepsHere() === 0) {
       stop()
       return void openWhole(link.href)
     }
@@ -237,7 +236,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     // Something that closes over the page is a step in the history too, at the page's own address.
     if (plain(location.href) !== at) takeBack()
     rememberPlace()
-    if (parts.isPageMissing(at)) void openWhole(location.href)
+    if (isPageMissing(at)) void openWhole(location.href)
   }
   addEventListener("click", onClick, true)
   addEventListener("submit", rememberPlace, true)
