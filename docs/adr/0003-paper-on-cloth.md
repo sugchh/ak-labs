@@ -18,7 +18,7 @@ There are two materials. Cloth is the ground of a page where a shopper chooses o
   - Motion eases out as it leaves too, where it eased in. The three curves and their times replace the old ones, and a change of colour takes 150 ms in place of 120.
   - Panels in khadi and cards with a jute edge become sheets of cotton on cloth. Khadi stays for the footer, for the ground behind a photograph and under a pointer.
   - A product's card, which had no fill, edge or shadow, becomes a sheet.
-  - Its "Don't" list drops the lines against a soft shadow and a card that lifts. It keeps those against gradients, blur, true black and white, and skeletons.
+  - Its "Don't" list drops the lines against a soft shadow and a card that lifts. It keeps those against gradients, a blurred ground, true black and white, and skeletons. Two small things are let through: the hairline inside a photograph's edge is true black at 10 percent, and the words of a button blur by 2px as they change.
   - The page's loader shows its word to a shopper who asked for less motion, and a spinner fades in place of turning.
   - The table of colour pairs is written out in it, with the pairs on cloth and on the chosen wash.
 - Forced colours take fills and shadows away, so each surface has an edge of its own there (FRM-57). The check that opens every page in forced colours holds this.

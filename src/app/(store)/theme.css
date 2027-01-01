@@ -100,9 +100,9 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
   --default-border-width: 1.5px;
-  /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and
-     a field, About's prints and its neem panel, the skip link, and the sticker's hard offset. Nothing blurs or tilts in
-     depth. */
+  /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and a
+     field, About's prints and its neem panel, the skip link, and the sticker's hard offset. No ground is
+     blurred and nothing tilts in depth: the one blur is label-out's, 2px on the words of a button. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;

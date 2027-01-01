@@ -11,5 +11,6 @@ The store's pages replace the template's one step at a time, and a page is in on
 
 - Between the frames the browser shows no loader of the store's, and the focus starts at the page's top.
 - A link of the store's fetches a page ahead only within its own frame, so a list names the pages that are in it, and a test holds the list to the folder.
-- What both frames share, such as the last error page and the words for a browser without JavaScript, can lean on neither one's stylesheet.
+- The last error page stands in the place of either frame, so it leans on neither one's stylesheet and carries a style of its own. It asks for the store's typeface by its name, and for the system's where that never came.
+- The words for a browser without JavaScript are drawn twice, each time with the looks of the frame that holds them.
 - When the template's last page goes, so do its frame, that list and the store's own link.

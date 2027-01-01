@@ -347,9 +347,14 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.thumb}"
     padding: "14px 16px"
+  piece-card:
+    backgroundColor: "{colors.cotton}"
+    textColor: "{colors.kajal}"
+    rounded: "{rounded.tile}"
+    padding: "8px"
   piece-card-photo:
     backgroundColor: "{colors.khadi}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.thumb}"
   piece-card-meta:
     textColor: "{colors.dust}"
     typography: "{typography.small}"
@@ -360,10 +365,10 @@ components:
     textColor: "{colors.kajal}"
     typography: "{typography.price-card}"
   panel:
-    backgroundColor: "{colors.khadi}"
+    backgroundColor: "{colors.cotton}"
     textColor: "{colors.kajal}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "24px"
   price-page:
     textColor: "{colors.kajal}"
@@ -522,7 +527,7 @@ A haat is the village market, and the store is one stall in it at nine in the mo
 
 The stall talks in two voices. Bricolage Grotesque says everything, from the shop sign to the small print: bold, tightly tracked headings, piece names, every price, the wordmark, body, navigation, buttons, forms and badges. Now and then a line is chalked on a slate in Kalam, a warm Hinglish aside, at most one in a page's body, never on a fact. The store is in English alone. Density is moderate: a calm twelve-column grid, rounded cards in khadi wells, five across on a wide listing, four beside its filters and two on a phone, everything starting on the content's left edge. Corners soften as things grow, and everything a person presses is a pill. The finish is paper on cloth: a page where a person chooses or does something stands on `cloth`, and a sheet of cotton lies on it for each job. Four soft heights, drawn in the stall's own kajal, say how near a thing is. What a person presses gives a little under the finger, what opens comes from where it lives, and nothing moves by itself but a loader. The theme is light only, by decision.
 
-The stall's character is not spent on one big band; it is in a few loud things placed once a view, so each stays loud: the haldi pill that marks the action, the mark with its "क", the tilted sticker, the chalk line. The confirmed rejections are a gradient, blur, true black and white, kraft-paper textures and folk-art ornament, an offset shadow on a button or a card, carousels that move by themselves, text or a badge on a photograph, and AI-generated or stock imagery.
+The stall's character is not spent on one big band; it is in a few loud things placed once a view, so each stays loud: the haldi pill that marks the action, the mark with its "क", the tilted sticker, the chalk line. The confirmed rejections are a gradient, a blurred ground, white, true black (but for a photograph's hairline), kraft-paper textures and folk-art ornament, an offset shadow on a button or a card, carousels that move by themselves, text or a badge on a photograph, and AI-generated or stock imagery.
 
 **Source of truth.** This file is the only source of token values: its front matter gives each one, and `src/app/(store)/theme.css` writes the same values, which `theme.test.ts` checks. A value changes here first, and in `theme.css` in the same pull request. How each page looks is drawn on the owner's canvas, "The whole store, with the fixes", which `docs/spec/design.md` leads to, and a value that many pages share comes from there to here. Where a page's drawing and its words below differ, the drawing wins, and the words change as the page is built. The design governs the store's own pages: Payload's admin panel keeps its own look.
 
@@ -561,7 +566,7 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 - **Washed cloth** (`cloth`, #F9F2E5): khadi at half its strength. The ground of a page where a person chooses or does something, of Help and the policies, a band across a cotton page, a quiet box inside a sheet, and the menu's help.
 - **Hand-spun khadi** (`khadi`, #F4E9D6): the footer, the well behind every photograph but the lightbox's, the Shop by type rail's All types tile, the wash under a pointer and a finger, a button that is off, the `+91` cell, and information notices.
 - **Jute sacking** (`jute`, #E4D5BC): hairlines and decoration. The rules of the header and the footer, a fact tag's edge, a bottom sheet's grabber, the timeline's dashed connector. Never text, and never the edge of a control, on a light ground; on the lightbox's kajal ground it writes the photograph's place and caption (11.67:1) and edges Close.
-- **A quiet rule** (`rule`, #EDE0CA): the 1px line that tells apart the parts of one sheet, and the top and foot of a band of cloth.
+- **A quiet rule** (`rule`, #EDE0CA): the 1px line that tells apart the parts of one sheet, and the top and foot of a band of cloth. It is a ground once: under a press on a row of the menu's help, which is khadi under a pointer.
 - **Jute twine** (`sutli`, #8C7F70): the edge of every control. Fields, the search field, checkboxes, radios and the quantity stepper; unselected filter and outline pills, the sort trigger, ringed icon buttons, page numbers and disabled controls; 3.78:1 on cotton, 3.50:1 on cloth and 3.24:1 on khadi, so every control is always found, past what WCAG asks of a pill whose words name it. Also the scrollbar's thumb, and the phone pager's dots in the gallery and the lightbox, each the only mark of its button.
 - **Road dust** (`dust`, #6B6157): secondary words. Craft and district on cards, notes, help text, placeholders, meta, footer headings, breadcrumbs, the legal row, the muted price of a sold piece, a disabled label. It passes 4.5:1 on every ground it meets (5.86:1 on cotton, 5.43:1 on cloth, 5.03:1 on khadi).
 - **Lamp-black kohl** (`kajal`, #221C16): every word and icon (16.34:1 on cotton), the focus line, the sticker's offset, the edge of a selected pill, the outline button and the marked type's ring; the ground of the toast, the skip link and the current page number; the scrim at 42 percent and the lightbox's ground. It stands in for true black.
@@ -597,6 +602,7 @@ Each pair that may meet, with its contrast. Words need 4.5 to 1, and an icon or 
 | `kajal`      | `cloth`       | 15.14 |
 | `kajal`      | `wash`        | 15.53 |
 | `kajal`      | `khadi`       | 14.03 |
+| `kajal`      | `rule`        | 12.94 |
 | `kajal`      | `haldi`       | 8.86  |
 | `kajal`      | `haldi-press` | 7.20  |
 | `kajal`      | `haldi-soft`  | 13.86 |
@@ -870,7 +876,7 @@ One component formats every amount in Bricolage 700 with tabular figures. On a p
 
 - **Sheets and drawers:** one primitive with three sides, all cotton over the 42 percent kajal scrim, each with `shadows.float` and 24px open corners. Right, the bag drawer from 768px, at most 27.5rem wide. Left, the menu: five sixths of a phone's screen, at most 25rem from 768px. Bottom, below 768px for the bag and Shop by type and below 1440px for the filters and sort: the screen's width, at most 85 percent of its height, 24px top corners, with a 40 by 5px jute grabber centred 8px from the top as a cue, not a control. Each has its title in H3 (Shop by type's in H2) with a 44px Close (ringed in drawers and the menu, plain in a phone's bottom sheet), a scrolling body, and actions pinned under a 1px jute rule, except the bag drawer and its sheet, which set their actions in their flow. A sheet slides in from where it lives over 360ms and leaves over 240ms; under reduced motion it fades in place. A finger drags it shut from anywhere on it, towards the edge it came from: past half its size or with a flick, and otherwise it comes back. What it holds scrolls first, and one taller than the screen scrolls whole. For 0.4s after one opens a press does nothing, so a double press chooses nothing in it, and as soon as it starts to close a press reaches the page.
 - **Dialog:** cotton, `rounded.lg`, at most 32.5rem wide, 32px padding, 24px between parts, centred over the scrim, 16px from each side on a phone, scrolling when the screen is shorter; a 56px haldi-soft disc holding a 24px kajal clock; the title in H2, the first sentence in Body kajal and the second in Body dust, 12px apart; the actions large (side by side from 768px, the primary taking the row's width, stacked full width below); and a footnote in Small dust. It fades in with its scrim over 200ms. The store has two dialogs: Shop by type, 52rem wide, and the payment hold running out ("Your 10 minutes are up", "Try paying again" and "Back to bag"). The second is an alert dialog with no Close: the focus starts on "Try paying again", a press on the scrim does nothing, and Escape goes back to the bag.
-- **Toast:** on the bag, and after a press that came to nothing. A kajal slip at `rounded.thumb`, at least 56px tall, cotton words in Body 500 (a failure with a title, the connection notice, in 700 over its line in Small, as a notice sets them), at most one action ("Undo", in haldi-soft at 700, underlined), and a cotton Close. With the text enlarged on a phone, Undo and Close go together under the words, still at the slip's end. It rises 8px and fades in over 240ms, and fades out in 200ms without moving. A press that came to nothing has the same slip on every page, over an open sheet too: a 20px `wifi-off` in cotton, "You're offline." or what didn't come ("That page didn't open. Check your connection and try again."), "Try again" in Undo's look and Close. "Try again" takes the slip away and presses the same thing again, and the slip comes back while nothing answers. It stays until one of the two, or until the page changes. Below 768px it crosses the column, 20px from the sides and the foot; from 768px it is as wide as its words, in the middle, 24px from the foot.
+- **Toast:** on the bag, and after a press that came to nothing. A kajal slip at `rounded.thumb`, at least 56px tall, cotton words in Body 500 (a failure with a title, the connection notice, in 700 over its line in Small, as a notice sets them), at most one action ("Undo", in haldi-soft at 700, underlined), and a cotton Close. With the text enlarged on a phone, Undo and Close go together under the words, still at the slip's end. It rises 8px and fades in over 240ms, and fades out in 200ms without moving. A press that came to nothing has the same slip on every page, over an open sheet too: a 20px `wifi-off` in cotton, "You're offline." or what didn't come ("That page didn't open. Check your connection and try again."), "Try again" in Undo's look and Close. On the slip the focus line is haldi-soft, 4px inside the button's edge and with no halo, which would have no room. "Try again" takes the slip away and presses the same thing again, and the slip comes back while nothing answers. It stays until one of the two, or until the page changes. Below 768px it crosses the column, 20px from the sides and the foot; from 768px it is as wide as its words, in the middle, 24px from the foot.
 
 ### The home's sections
 
@@ -971,7 +977,7 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 
 - **Do** fill the one action in a view with haldi (`haldi`, #F2B035), and set its words in kajal.
 - **Do** keep rani for the arrival badge, the last-few dot and errors.
-- **Do** put every photograph in a khadi well with its radius (16px on a card), and keep badges, names, prices and actions below it. The lightbox alone shows a photograph in its own shape, on its near-black ground, with no corner.
+- **Do** put every photograph in a khadi well with its radius (12px on a card, and 10px on a phone's), and keep badges, names, prices and actions below it. The lightbox alone shows a photograph in its own shape, on its near-black ground, with no corner.
 - **Do** edge every control (fields, checkboxes, radios, the stepper, pills and ringed icon buttons) in sutli at 1.5px, and float every drawer, sheet and dialog over the kajal scrim at 42 percent.
 - **Do** lay each job on a sheet of its own, cotton on cloth, and tell its parts apart by space or a quiet rule.
 - **Do** use the one hard offset (3 by 4px kajal) under the one tilted sticker, and nowhere else.
