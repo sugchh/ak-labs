@@ -646,6 +646,28 @@ for (const name of ["Sign in", "Find my order"]) {
   })
 }
 
+// FRM-65. Next.js sends the presses of its own forms one after the other, and would keep the next one for ever.
+test("Find my order: the next press is sent though the one before it never gets an answer", async ({
+  page,
+  newShopper,
+  admin,
+}) => {
+  const form = FORMS.find(({ name }) => name === "Find my order")!
+  await form.open(page, newShopper, admin)
+  let asked = 0
+  const { stop } = await answerForm(page, form, async (route) => {
+    asked += 1
+    if (asked > 1) await route.continue()
+  })
+  const button = page.getByRole("button", { name: form.button[0], exact: true })
+  await button.click()
+  await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+  await button.click()
+  await form.done(page)
+  expect(asked).toBe(2)
+  await stop()
+})
+
 // FRM-68. The pressed button goes with its form, so the words that take the form's place take the focus too.
 for (const [name, words] of [
   ["Forgot password", "Check your email for a link"],

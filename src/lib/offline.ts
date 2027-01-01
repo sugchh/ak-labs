@@ -149,6 +149,9 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   const never = new Promise<never>(() => {})
   window.fetch = async (input, init) => {
     const headers = new Headers(init?.headers)
+    // Next.js keeps a form's next press until this one has ended, so one that gets no answer is given up.
+    if (headers.has("next-action"))
+      return fetch(input, { ...init, signal: AbortSignal.timeout(PATIENCE_MS) })
     // What is fetched ahead of a press may fail in silence.
     if (
       !headers.has("rsc") ||
