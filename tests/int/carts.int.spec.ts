@@ -1,4 +1,5 @@
 import config from "@payload-config"
+import { drizzle } from "@payloadcms/db-postgres/drizzle/node-postgres"
 import { getPayload, type Payload } from "payload"
 import { beforeAll, describe, expect, it } from "vitest"
 
@@ -230,4 +231,60 @@ describe("a product that the store owner took away", () => {
       expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 200 })
     })
   }
+})
+
+// A change that waits for ever keeps its connection to the database, and once all ten are kept, every page that
+// reads the database waits too.
+describe("many changes to one cart", () => {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  /** Sends that many, and gives the status of each answer. */
+  const press = async (guest: { id: number; secret: string }, times: number, apart = 0) => {
+    const item = { item: { product: await product() }, secret: guest.secret }
+    const answers = Array.from({ length: times }, async (_, at) => {
+      await wait(at * apart)
+      return (await call(POST, `carts/${guest.id}/add-item`, { body: item })).status
+    })
+    return Promise.all(answers)
+  }
+
+  it.each([
+    [20, "at one moment", 0],
+    [20, "5 ms apart", 5],
+    // More than wait for the cart at once, and for a connection.
+    [60, "at one moment", 0],
+  ])("are all saved: %i %s", { timeout: 20_000 }, async (times, _, apart) => {
+    const guest = await guests([one(await product())])
+    const answers = await press(guest, times, apart)
+    expect(answers).toEqual(answers.map(() => 200))
+  })
+
+  it("make as many carts, each with a product", { timeout: 20_000 }, async () => {
+    const items = [one(await product())]
+    const answers = await Promise.all(Array.from({ length: 20 }, () => save(items)))
+    expect(answers.map(({ status }) => status)).toEqual(answers.map(() => 201))
+  })
+
+  it("are refused in time while one before them doesn't end, and the store goes on", async () => {
+    const guest = await guests([one(await product())])
+    const { $client: other } = drizzle(process.env.DATABASE_URL!)
+    const endless = await other.connect()
+    try {
+      await endless.query("begin")
+      await endless.query("select id from carts where id = $1 for update", [guest.id])
+      const asked = Date.now()
+      // Ten keep a connection and wait for the cart. Ten take theirs after them, and the rest get none in time.
+      const answers = await press(guest, 40)
+      expect(answers).toEqual(answers.map(() => 500))
+      // A shopper's page gives up after ten seconds, and couldn't say why then.
+      expect(Date.now() - asked).toBeLessThan(10_000)
+      // Each has given its connection back, though the cart is still held.
+      const reads = await Promise.all(Array.from({ length: 20 }, () => call(GET, guest.address)))
+      expect(reads.map(({ status }) => status)).toEqual(reads.map(() => 200))
+    } finally {
+      await endless.query("rollback")
+      endless.release()
+      await other.end()
+    }
+    expect(await press(guest, 1)).toEqual([200])
+  })
 })

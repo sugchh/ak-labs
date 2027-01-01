@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { backListener } from "./history-steps"
 import { ifLost, keepPage, type Lost } from "./offline"
+import { isPageMissing } from "./router-parts"
 
 // What stands between Next.js's router and the browser's fetch. line.e2e.spec.ts presses links in a
 // browser; here are the cases that it can't bring about: an answer cut off halfway, a server in front of
@@ -99,6 +100,38 @@ describe("a page change that gets no answer", () => {
     }
   )
 
+  // The router would have taken the page for whole, and shown it with a hole in it at Forward.
+  it("reads none of the pieces that come after a pause of ten seconds, and keeps the page for lost", async () => {
+    vi.useFakeTimers()
+    const PAUSE = 12_000
+    answer = async () =>
+      new Response(
+        new ReadableStream({
+          start(rest) {
+            const piece = (at: number) => rest.enqueue(new TextEncoder().encode(`${at}:row `))
+            piece(1)
+            setTimeout(piece, PAUSE, 2)
+            setTimeout(piece, PAUSE + 10, 3)
+            setTimeout(() => rest.close(), PAUSE + 20)
+          },
+        })
+      )
+    const tree = ["", { children: ["about", { children: ["__PAGE__", {}] }, null, "refetch"] }]
+    const headers = { rsc: "1", "next-router-state-tree": encodeURIComponent(JSON.stringify(tree)) }
+    const read: string[] = []
+    void fetch(ASKED, { headers }).then(async ({ body }) => {
+      const reader = body!.pipeThrough(new TextDecoderStream()).getReader()
+      for (let part = await reader.read(); !part.done; part = await reader.read())
+        read.push(part.value)
+      read.push("the end")
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect([read, said]).toEqual([["1:row "], [null, NOT_OPENED]])
+    // As the router leaves it in the history.
+    history.replaceState({ __PRIVATE_NEXTJS_INTERNALS_TREE: { tree } }, "", "/about")
+    expect(isPageMissing(location.href)).toBe(true)
+  })
+
   it("opens the same page at Try again", async () => {
     answer = () => Promise.reject(new TypeError("Failed to fetch"))
     await outcome(fetch("/shop?category=2&_rsc=abc", change))
@@ -145,6 +178,72 @@ describe("a page change that gets no answer", () => {
     fail()
     expect(await overtaken).toBe("still waiting")
     expect(said).toEqual([null, null])
+  })
+})
+
+// Another page is loaded whole, as in the other frame or behind a link out of the store. Firefox ends what the
+// page still asks for as that starts, some time before the page goes.
+describe("a page change that is on its way as the browser leaves the page", () => {
+  afterEach(() => void vi.restoreAllMocks())
+  const leave = () => dispatchEvent(new Event("beforeunload"))
+  let cut: () => void
+  beforeEach(() => {
+    vi.useFakeTimers()
+    answer = async () => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      cut = resolve
+      return new Response(
+        new ReadableStream({
+          async start(rest) {
+            rest.enqueue(new TextEncoder().encode("0:rows"))
+            await promise
+            rest.error(new TypeError("NetworkError"))
+          },
+        })
+      )
+    }
+  })
+  const ask = () => void fetch(ASKED, change).then((whole) => whole.text())
+
+  it("isn't said to be lost while the next page loads, or once it is there", async () => {
+    ask()
+    await vi.advanceTimersByTimeAsync(5)
+    leave()
+    cut()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(said).toEqual([null])
+    // A browser may keep the page as it stands, and give it back at Back.
+    dispatchEvent(new Event("pagehide"))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(said).toEqual([null])
+  })
+
+  // A press on a phone number looks like that too, and so does a file to keep.
+  it("is said to be lost after all, where the page is still there ten seconds later", async () => {
+    ask()
+    await vi.advanceTimersByTimeAsync(5)
+    leave()
+    cut()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(said).toEqual([null, NOT_OPENED])
+  })
+
+  // Firefox keeps no page for Back that listens for this, so nothing does but while a page is waited for.
+  it("is the only time that the browser is asked to say so", async () => {
+    const [add, remove] = [
+      vi.spyOn(window, "addEventListener"),
+      vi.spyOn(window, "removeEventListener"),
+    ]
+    const lastOf = ({ mock: { calls, invocationCallOrder } }: typeof add | typeof remove) =>
+      invocationCallOrder[calls.findLastIndex(([name]) => name === "beforeunload")] ?? 0
+    const listening = () => lastOf(add) > lastOf(remove)
+    answer = async () => rowsThen((rest) => rest.close())
+    const whole = fetch(ASKED, change)
+    expect(listening()).toBe(true)
+    const read = whole.then((each) => each.text())
+    await vi.advanceTimersByTimeAsync(10)
+    expect(await read).toBe("0:rows")
+    expect(listening()).toBe(false)
   })
 })
 

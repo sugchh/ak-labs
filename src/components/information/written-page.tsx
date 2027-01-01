@@ -116,8 +116,10 @@ function Opening({ title, hero, action }: OpeningProps) {
   return (
     <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-6">
       <div className={photograph ? "lg:col-span-6" : "lg:col-span-8"}>
-        <Title title={title} words={richText} />
-        <Prose words={richText} as="opening" />
+        <div className="space-y-3 lg:space-y-5">
+          <Title title={title} words={richText} />
+          <Prose words={richText} as="opening" />
+        </div>
         <Buttons links={links} action={action} />
       </div>
       {photograph && (
@@ -204,7 +206,8 @@ const NOTICES = {
 
 /** A notice that stands in the page as it opens, so it is read in its place and never announced. */
 function Banner({ style, content, className }: BannerBlock & InPage) {
-  const { kind, icon: Icon } = NOTICES[style]
+  // The live preview draws a notice whose style was just cleared.
+  const { kind, icon: Icon } = NOTICES[style] ?? NOTICES.info
   return (
     <div className={`${pageContainer} ${className}`}>
       <Notice kind={kind} role="note">
@@ -218,13 +221,12 @@ function Banner({ style, content, className }: BannerBlock & InPage) {
 /** A photograph across the page, with its caption under it, or nothing while there is none. */
 function Photograph({ media, className }: MediaBlock & InPage) {
   if (!isPhotograph(media)) return null
-  const caption = textOf(media.caption?.root)
   return (
     <figure className={`${pageContainer} ${className}`}>
       <PagePhotograph media={media} sizes="(min-width: 90rem) 1312px, 92vw" />
-      {caption && (
-        <figcaption className="mt-2 text-small text-dust">
-          <WrittenWords text={caption} />
+      {textOf(media.caption?.root).trim() && (
+        <figcaption className="mt-2 text-dust">
+          <Prose words={media.caption} as="caption" />
         </figcaption>
       )}
     </figure>

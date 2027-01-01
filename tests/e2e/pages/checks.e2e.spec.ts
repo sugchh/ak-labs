@@ -190,6 +190,22 @@ test("a word, a count, a date and an order number on two lines are found, and on
   )
 })
 
+test("a line that runs out of what is open over the page is found, though it would scroll there", async ({
+  page,
+}) => {
+  const menu = (words: string) =>
+    `<div role="dialog" aria-label="Menu" style="width: 320px; overflow-y: auto; background: white">
+      <div style="overflow-y: auto; font: 1rem monospace">
+        <a href="#here" style="display: flex; align-items: center; min-height: 48px">${words}</a>
+      </div>
+    </div>`
+  await page.setContent(pageOf(menu("All pieces")))
+  expect(await storeFaultsOf(page)).toEqual([])
+  // 25 letters of a fixed width are 240 px, and twice that with the text at 200%.
+  await page.setContent(pageOf(menu("Handembroideredtablecloth")))
+  expect((await storeFaultsOf(page)).map(({ rule }) => rule)).toEqual(["escaped-line at 200%"])
+})
+
 // Each browser of the tests starts with the same switch, the speed budget's too (DEV-13).
 test("the browser finds no other site", async ({ page }) => {
   await expect(page.goto("http://example.com/")).rejects.toThrow("ERR_NAME_NOT_RESOLVED")

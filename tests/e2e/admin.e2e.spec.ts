@@ -6,7 +6,7 @@ import { expect, type Page, test } from "./fixtures"
 import { login } from "../helpers/login"
 import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
-import { line, richText, say } from "../stack/rich-text"
+import { heading, line, linkWith, richText, say } from "../stack/rich-text"
 import { KEYS } from "../stack/settings.mjs"
 
 test.describe("Admin Panel", () => {
@@ -141,6 +141,117 @@ test.describe("Admin Panel", () => {
     await save({ title: doc.title, hero: doc.hero, layout: doc.layout })
   })
 
+  /** Saves a draft over About, and opens it as the admin panel's preview does. Visitors never see it. */
+  async function previewAbout(page: Page, data: object) {
+    const { address } = await addressOf(page, "pages", "about")
+    expect(await page.request.patch(`${address}?draft=true`, { data })).toBeOK()
+    const { PREVIEW_SECRET: previewSecret } = KEYS
+    await page.goto(`/next/preview?${new URLSearchParams({ path: "/about", previewSecret })}`)
+    await expect(page).toHaveURL("/about")
+    return page.getByRole("main")
+  }
+
+  // The X in either field empties it, and the form saves that as a draft before another is chosen.
+  test("the preview shows a statement whose icon, and a notice whose style, was cleared", async ({
+    page,
+  }) => {
+    const main = await previewAbout(page, {
+      layout: [
+        {
+          blockType: "statements",
+          heading: "How the stall works",
+          statements: [{ icon: null, title: "Bought from the makers" }],
+        },
+        { blockType: "banner", style: null, content: richText(line(say("Closed on Friday"))) },
+      ],
+    })
+    await expect(main.getByRole("heading", { name: "Bought from the makers" })).toBeVisible()
+    await expect(main.getByRole("note").getByText("Closed on Friday")).toBeVisible()
+    await expect(main.locator("svg.lucide-hand")).toBeVisible()
+  })
+
+  // The newest draft of a page says nothing of what a visitor can open.
+  test("the preview keeps a link to a published page that has a newer draft, and shows none to an unpublished one", async ({
+    page,
+  }) => {
+    const { doc } = await addressOf(page, "pages", "about")
+    const make = async (title: string, _status: "published" | "draft") => {
+      const data = {
+        title: `${title}, ${randomUUID().slice(0, 8)}`,
+        hero: { type: "none" },
+        layout: [{ blockType: "content" }],
+        _status,
+      }
+      const made = await page.request.post("/api/pages", { data })
+      expect(made).toBeOK()
+      return (await made.json()).doc as { id: number; title: string; slug: string }
+    }
+    const [open, shut] = [await make("Open", "published"), await make("Shut", "draft")]
+    // A visitor finds it at its old address until the draft is published.
+    const newer = { title: "A draft", slug: `${open.slug}-moved` }
+    expect(await page.request.patch(`/api/pages/${open.id}?draft=true`, { data: newer })).toBeOK()
+
+    const button = ({ id, title }: typeof open) => ({
+      link: {
+        type: "reference",
+        label: `To ${title}`,
+        reference: { relationTo: "pages", value: id },
+      },
+    })
+    const inWords = ({ id, title }: typeof open) =>
+      linkWith(`Read ${title}`, {
+        linkType: "internal",
+        newTab: false,
+        doc: { relationTo: "pages", value: id },
+      })
+    const main = await previewAbout(page, {
+      hero: { ...doc.hero, links: [button(open), button(shut)] },
+      layout: [
+        {
+          blockType: "content",
+          columns: [{ size: "full", richText: richText(line(inWords(open)), line(inWords(shut))) }],
+        },
+      ],
+    })
+    await expect(main.getByText(`Read ${shut.title}`)).toBeVisible()
+    for (const name of [`To ${open.title}`, `Read ${open.title}`]) {
+      await expect(main.getByRole("link", { name })).toHaveAttribute("href", `/${open.slug}`)
+    }
+    await expect(main.getByRole("link", { name: shut.title })).toHaveCount(0)
+    for (const { id } of [open, shut])
+      expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+  })
+
+  // As far apart as they stand in About's own opening: 12 px on a phone, and 20 px on a laptop.
+  for (const type of ["none", "lowImpact", "highImpact"]) {
+    test(`the title stands apart from the first words in an opening of the kind ${type}`, async ({
+      page,
+    }) => {
+      const { doc } = await addressOf(page, "pages", "about")
+      const open = (...children: Parameters<typeof richText>) =>
+        previewAbout(page, {
+          title: "About the stall",
+          hero: { type, media: doc.hero.photographs[0].id, richText: richText(...children) },
+        })
+      const first = line(say("We sell pieces from the crafts of India."))
+      for (const [width, apart] of [
+        [360, 12],
+        [1280, 20],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 })
+        const main = await open(first)
+        const title = (await main.getByRole("heading", { level: 1 }).boundingBox())!
+        const words = (await main.getByText("We sell pieces").boundingBox())!
+        expect(words.y - title.y - title.height, `${width} px`).toBeCloseTo(apart, 0)
+      }
+      // Words that bring a title of their own keep the space that a heading has among them.
+      const main = await open(heading("h1", "Our stall"), first)
+      const title = (await main.getByRole("heading", { level: 1 }).boundingBox())!
+      const words = (await main.getByText("We sell pieces").boundingBox())!
+      expect(words.y - title.y - title.height).toBeCloseTo(16, 0)
+    })
+  }
+
   // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
   // for the photographs, of which there are six at most. Visitors never see the draft.
   for (const { many, photographs, paragraphs, statements } of [
@@ -239,6 +350,89 @@ test.describe("Admin Panel", () => {
     expect(await save(old, "/shop?sort=-createdAt")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", old])
+  })
+
+  // Any page may show it, in the store's frame and in the template's. No other case reads the name of About's.
+  test("a photograph that is changed or deleted changes the pages that show it at the next visit", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const shown = async (path: string) => {
+      expect((await visitor.goto(path))?.status()).toBe(200)
+      const photographs = visitor.getByRole("main").getByRole("img")
+      return photographs.evaluateAll((all) => all.map((each) => (each as HTMLImageElement).alt))
+    }
+    const { doc: about } = await addressOf(page, "pages", "about")
+    const { id: print, alt: old } = about.hero.photographs.at(-1) as { id: number; alt: string }
+    const describe = async (id: number, alt: string) =>
+      expect(await page.request.patch(`/api/media/${id}`, { data: { alt } })).toBeOK()
+
+    expect(await shown("/about")).toContain(old)
+    const changed = `A pen stand, ${randomUUID().slice(0, 8)}`
+    await describe(print, changed)
+    try {
+      expect(await shown("/about")).toContain(changed)
+    } finally {
+      await describe(print, old)
+    }
+    expect(await shown("/about")).toContain(old)
+
+    const name = randomUUID()
+    const fileOf = async (hue: number, called = `${name}-${hue}.webp`) => ({
+      name: called,
+      mimeType: "image/webp",
+      buffer: await photograph(hue),
+    })
+    const image = visitor.getByRole("main").getByRole("img")
+    /** Whether the picture that the page shows, once it is there, is more red or more blue. */
+    const colour = async () => {
+      await expect
+        .poll(() => image.evaluate((each: HTMLImageElement) => each.naturalWidth))
+        .toBeGreaterThan(0)
+      return image.evaluate((each: HTMLImageElement) => {
+        const point = new OffscreenCanvas(1, 1).getContext("2d")!
+        point.drawImage(each, 0, 0, 1, 1)
+        const [red, , blue] = point.getImageData(0, 0, 1, 1).data
+        return red! > blue! ? "red" : "blue"
+      })
+    }
+    const red = await fileOf(10)
+    const made = await page.request.post("/api/media", {
+      multipart: { file: red, _payload: JSON.stringify({ alt: "A loom" }) },
+    })
+    expect(made).toBeOK()
+    const { id: loom } = (await made.json()).doc
+    const data = {
+      title: `The loom, ${name}`,
+      hero: { type: "none" },
+      layout: [{ blockType: "mediaBlock", media: loom }],
+      _status: "published",
+    }
+    const saved = await page.request.post("/api/pages", { data })
+    expect(saved).toBeOK()
+    const { id, slug } = (await saved.json()).doc
+    expect(await shown(`/${slug}`)).toEqual(["A loom"])
+    expect(await colour()).toBe("red")
+
+    const replace = async (file: typeof red, alt: string) =>
+      expect(
+        await page.request.patch(`/api/media/${loom}`, {
+          multipart: { file, _payload: JSON.stringify({ alt }) },
+        })
+      ).toBeOK()
+    await replace(await fileOf(40), "A loom at work")
+    expect(await shown(`/${slug}`)).toEqual(["A loom at work"])
+    expect(await colour()).toBe("red")
+    // The first file's name is free again, as it is kept when the store owner crops a photograph. A server and
+    // a browser each keep the picture that they had under it.
+    await replace(await fileOf(210, red.name), "A loom at rest")
+    expect(await shown(`/${slug}`)).toEqual(["A loom at rest"])
+    expect(await colour()).toBe("blue")
+
+    expect(await page.request.delete(`/api/media/${loom}`)).toBeOK()
+    expect(await shown(`/${slug}`)).toEqual([])
+    expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
   })
 
   // The template's pages keep the footer with what its links lead to, and a draft is nowhere to lead.

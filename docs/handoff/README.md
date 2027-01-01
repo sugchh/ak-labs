@@ -9,6 +9,7 @@ Where the work on tickets #4, #5 and #6 stands, for a session that knows nothing
 The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuytr`, `claude/cart-at-sign-in`, `ticket-4-about`, `ticket-4-frame`, `ticket-5`, `ticket-6` and `review-fixes`.
 
 - [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
+- [review-fixes.md](review-fixes.md) says what the fixes of the last review left open, and what may surprise you in them.
 - "Left for later steps", at the end of [step 1](../spec/01-store-frame.md), lists what each later step still owes.
 
 ## What is open
@@ -19,6 +20,11 @@ The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuyt
 4. **Two pages of the template paint a little late.** On the slow phone `/logout` takes 4,540 ms against its row of 4,400, and `/orders/1` 5,020 ms against 5,000. On `main` they take 4,340 and 4,910. The speed test warns of it, and fails only past the row and a quarter. Both show their words once their scripts have run, and each page of the template's frame loads 9 KB more script than on `main`, in one or two more files. It was so before the design came: most of it is the code for dropped lines, forms and Back. No cheap mend was found, and steps 8 and 12 replace both pages.
 
 Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), saving the footer's settings gives a server error when a category it links to was deleted meanwhile, and the template's checkout takes away what it says of a lost or refused press when the page reads the cart again as it loads, though nothing in the cart changed (steps 10 and 11 replace it).
+
+Known in the Stripe checkout, and left until step 11 takes it away (PAY-1 of [step 11](../spec/11-razorpay.md)). Mend both first if the store is to take money before then.
+
+- After one "Go to payment", the same cart can't start another payment. The plugin copies the cart's row numbers into its record of the payment, and the database refuses the second copy.
+- A guest whose bank sends them back to `/checkout/confirm-order` pays and gets no order. That page doesn't send the guest's email, the store refuses without it, and the page says "Confirming Order" for ever.
 
 **Nobody has opened the store in Safari or on a real iPhone.** The tests stand in for a browser without `CloseWatcher` by taking it out of Chrome, and for the order in which Safari calls its listeners by jsdom. FRM-24 asks for ten minutes on a real one before launch.
 

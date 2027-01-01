@@ -416,15 +416,51 @@ async function signOutWith(page: Page, read: { isHeld: () => Promise<void> }) {
   await signedOut(page)
 }
 
+const ADDRESS = {
+  firstName: "Asha",
+  lastName: "Sen",
+  addressLine1: "12 Lake Road",
+  city: "London",
+  postalCode: "WS11 1DB",
+  country: "GB",
+}
+
+// An admin may read every address, so one of somebody else's is no sign that the page holds another's data.
+for (const how of ["already", "by the form"] as const) {
+  test(`an admin who signed in ${how} keeps a cart of their own beside a customer's address`, async ({
+    page,
+    admin,
+    newShopper,
+    request,
+  }) => {
+    expect(await request.post("/api/users/login", { data: newShopper })).toBeOK()
+    expect(await request.post("/api/addresses", { data: ADDRESS })).toBeOK()
+    // An admin of this case's own, since the cart stays with the account.
+    const owner = { ...newShopper, email: `owner-${newShopper.email}` }
+    await signIn(page, admin)
+    const data = { ...owner, roles: ["admin"] }
+    expect(await page.request.post("/api/users", { data })).toBeOK()
+    await page.context().clearCookies()
+
+    let asked = 0
+    page.on("request", (each) => {
+      if (new URL(each.url()).pathname.startsWith("/api/")) asked += 1
+    })
+    if (how === "already") await signIn(page, owner)
+    else await signInByForm(page, owner)
+    await page.goto("/products/apron")
+    await page.getByRole("button", { name: "Add to cart" }).click()
+    await expect(cart(page)).toHaveText("Cart•1")
+    // The page has read all that it needs, and asks for nothing more by itself.
+    await page.waitForTimeout(1000)
+    asked = 0
+    await page.waitForTimeout(2000)
+    expect(asked).toBe(0)
+    await expect(cart(page)).toHaveText("Cart•1")
+  })
+}
+
 test.describe("nobody gets the cart of whoever signed out", () => {
-  const ADDRESS = {
-    firstName: "Asha",
-    lastName: "Sen",
-    addressLine1: "12 Lake Road",
-    city: "London",
-    postalCode: "WS11 1DB",
-    country: "GB",
-  }
   const READS = {
     "the stored cart": [STORED_CART],
     "who is signed in": [ME],

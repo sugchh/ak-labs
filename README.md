@@ -174,7 +174,7 @@ In addition to draft previews you can also enable live preview to view your end 
 
 We've added hooks to collections and globals so that all of your pages, products, footer, or header changes will automatically be updated in the frontend via on-demand revalidation supported by Nextjs.
 
-> Note: if an image has been changed, for example it's been cropped, you will need to republish the page it's used on in order to be able to revalidate the Nextjs image cache.
+A photograph that was changed, for example cropped, shows at the next visit too, since its address says when it was last saved.
 
 ## SEO
 

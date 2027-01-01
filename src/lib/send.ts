@@ -1,5 +1,4 @@
-import { isStoreAway } from "@/lib/offline"
-import { PATIENCE_MS } from "@/lib/patience"
+import { isStoreAway, PATIENCE_MS } from "@/lib/patience"
 
 // A press that sends something to the store. One that gets no answer isn't one that was refused: the store
 // may have acted on it, so the form keeps what was typed, says so, and never takes it for a wrong password

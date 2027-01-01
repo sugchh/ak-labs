@@ -39,8 +39,8 @@ Take these before you draw a part of your own. Each file says at its top what it
 - **There is no `loading.tsx` in `(store)` yet.** Step 3 adds it with the second page. With one, an address that names nothing answers 200 when its page is drawn at each request (FRM-31), and a page's words wait behind the loader for a browser without JavaScript. Try then what no page of the frame could show: two waits at once, Back from a loader, and a lost Back.
 - `(store)` has no `not-found.tsx` (FRM-10, issue 13), so an unpublished page is a real 404 with Next.js's own words.
 - At Back a browser takes whatever answer it kept, unless the answer says `no-store`. Payload's API says nothing, so `next.config.ts` says it for `/api/users/me`. An answer about the shopper that a later page reads in the browser wants the same.
-- A hook that calls `revalidatePath` throws outside Next.js. A script or a test that saves the Header, the Footer, Business details, a page or a category passes `context: { disableRevalidate: true }`.
-- Every script of the frame counts on every page. `/about` loads 154.0 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
+- A hook that calls `revalidatePath` throws outside Next.js. A script or a test that saves the Header, the Footer, Business details, a page or a category, or changes or deletes a photograph, passes `context: { disableRevalidate: true }`.
+- Every script of the frame counts on every page. `/about` loads 154.2 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
 - `global-error.tsx` carries its own style, since each stylesheet and typeface that it imports would be sent with every page, the admin panel's too. `global-error.test.tsx` holds its imports and its values.
 - Next.js serves a `favicon.ico` of `src/app` from its top folder alone, so the store's is `public/favicon.ico`.
 
@@ -62,13 +62,15 @@ Take these before you draw a part of your own. Each file says at its top what it
 - The plugin ends every press on the cart alike. `Cart/useCartPress.ts` looks for the new cart object that only a press that worked leaves.
 - It takes each answer whenever it comes, also after `onLogout`. One lost read of the stored cart at a page load, and it forgets a guest's cart.
 - What the store asks of a cart besides the plugin is in `collections/Carts`. Nobody but an admin names another's account as its owner. A product or an option that is deleted or in the trash goes out of it before the plugin looks up its price, or the whole cart would be refused. `secret` can't be written over the API, so it is cleared there at a handover. `user.cart.docs[0]`, the newest cart, is the one that the plugin takes for the account's.
-- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. A cart takes one at a time (`oneAtATime` there), by a lock on its row for as long as the change runs. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
+- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. A cart takes one at a time (`oneAtATime` there), by a lock on its row for as long as the change runs, and one that waits for three seconds is refused. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
 - A refusal to give a guest's cart to an account says nothing of the cart. `useShopOf.ts` asks whether it is still a guest's before it lets go of it, and tries again in ten seconds while it is.
 - Step 10 (BAG-13) has rules of its own for two carts. Until then an account with a cart takes the guest's products into it, as the plugin does.
 - The template's checkout still lets a guest in. Four journeys and the `/checkout` row of `pages.ts` hold it to that, so step 10 redirects it with `signInFirst("/checkout", …)`.
 
 ## Payload
 
+- A change keeps one of the ten connections to the database until it is saved. A hook that asks Payload for something without its own `req` takes a second one meanwhile, and ten such changes at one moment wait for each other. So pass `req`. A question that gets no connection in five seconds fails (`payload.config.ts`).
+- In the live preview Payload gives each page that a link leads to by its newest draft. `readPage` puts the published one's address and state back, so judge a link by what it gives.
 - `plugins/keepReasons.ts` puts `refused-reasons.tsx` into the form of every collection and setting, so a refused field keeps its reason. In such a part read the fields from `useWatchForm()`, since `useAllFormFields()` gives them a render late. After a new admin component, run `pnpm generate:importmap`.
 - After a refused save Payload greys Save until something on the form changes.
 - Every collection with a name in its address uses `nameInAddress()` in place of Payload's `slugField()`. A folder of `src/app` in square brackets that isn't `[slug]` fails `proxy.test.ts` until it is a name there, or an id.
@@ -85,7 +87,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - What opens is in the page for a frame before it moves. Wait for it by its own `toBeVisible()`, and then `waitForStillPage`, which can't know that something is coming. For 0.4 s after it opens, a press does nothing and a key does, but for Enter and Space where a key opened it.
 - Before code is there to lead somewhere, a case can put a part into About by its own markup, as `finish.e2e.spec.ts` does with the loader.
 - Take a route away with `page.unrouteAll({ behavior: "wait" })`. `page.unroute()` fails the case while a handler is still at work.
-- `page.clock.fastForward(10_500)` ends a wait of ten seconds at once.
+- `page.clock.fastForward(10_500)` ends a wait of ten seconds at once, but for a request that is given up by `AbortSignal.timeout`, as a form's is.
 - Playwright asks Chrome to close the newest `CloseWatcher` by Escape, hidden from the page. An Escape that the page takes never reaches one.
 - Playwright finds no text and no role inside a `<noscript>`.
 - `navigator.onLine` is false in Chromium on a machine with no network card but the loopback.

@@ -10,6 +10,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/template-sheet"
 import { closeOnLink } from "@/lib/close-on-link"
+import { photographAddress } from "@/lib/photograph-address"
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { ShoppingCart } from "lucide-react"
 import Image from "next/image"
@@ -124,7 +125,7 @@ export function CartModal() {
                                 className="h-full w-full object-cover"
                                 height={94}
                                 quality={90}
-                                src={image.url}
+                                src={photographAddress(image)}
                                 width={94}
                               />
                             )}

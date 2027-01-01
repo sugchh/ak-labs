@@ -44,6 +44,9 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || "",
+      // How long a question waits for one of the ten connections. Without a limit, questions that keep one
+      // and wait for another wait for ever, and every page of the store with them.
+      connectionTimeoutMillis: 5_000,
     },
   }),
   editor: lexicalEditor({

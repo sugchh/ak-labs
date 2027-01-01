@@ -7,6 +7,7 @@ import {
 } from "@/components/icons/drawn"
 import { WrittenWords } from "@/components/editorial/written-words"
 import { StoreLink as Link } from "@/components/layout/store-link"
+import { WholeWords } from "@/components/ui/whole-words"
 
 import { linkOf } from "@/components/layout/navigation"
 import type { Frame } from "@/lib/data/frame"
@@ -47,7 +48,9 @@ export function MenuHelp({ links, hours }: { links: readonly HelpLink[]; hours: 
                 className="focus-inset flex min-h-12 items-center gap-3 px-[20px] py-2 text-body text-kajal no-underline transition-colors over:bg-khadi pressed:bg-rule"
               >
                 <Icon size={20} className="size-5 shrink-0" focusable="false" />
-                {item.label}
+                <span className="@container min-w-0 grow">
+                  <WholeWords>{item.label}</WholeWords>
+                </span>
               </Link>
             </li>
           )

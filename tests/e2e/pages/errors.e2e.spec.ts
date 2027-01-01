@@ -483,6 +483,32 @@ test("a page that couldn't load at all has the logo, a way home and another try"
   await expectKnownFaults(page, info.project.name)
 })
 
+// FRM-65. A server in front of the store answers in its place while the store starts again.
+test("another try on a page that couldn't load at all stays there while another server answers for the store", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get: () => {
+        throw new DOMException("The page may keep nothing", "SecurityError")
+      },
+    })
+  })
+  await page.goto("/login")
+  const failed = heading(page, "This page couldn’t load.")
+  await expect(failed).toBeVisible()
+  for (const status of [502, 503, 504]) {
+    await page.route("/login", (route) => route.fulfill({ status, body: "Bad Gateway" }))
+    await tryAgain(page).click()
+    await expect(sentence(page)).toHaveText("Check your connection and try again.")
+    await expect(failed).toBeFocused()
+    await page.unrouteAll({ behavior: "wait" })
+    // Its own answer says no such thing.
+    await tryAgain(page).click()
+    await expect(sentence(page)).toHaveText("")
+  }
+})
+
 // FRM-12. What a visitor meets while the store starts again: the same build, served with no database behind
 // it. Every root layout reads one, and the panel's is never kept from an earlier visit.
 test("a root layout that fails on the server has the same page, and never a blank one", async ({

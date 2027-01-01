@@ -62,7 +62,7 @@ const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Fields, shows: RegEx
   ],
   mediaBlock: [
     { media: PHOTOGRAPH },
-    /<img[^>]*alt="A loom".*<figcaption[^>]*>The loom at Birbhum</,
+    /<img[^>]*alt="A loom".*<figcaption[^>]*>.*The loom at Birbhum</,
   ],
   band: [
     { heading: "Who runs the stall", richText: words(line(say("A project of Nanritam."))) },
@@ -176,6 +176,30 @@ describe("a written page", () => {
     expect(markup).toContain("<s>crossed</s>")
     expect(markup.match(/<p\b/g)).toHaveLength(1)
     expect(markup).toMatch(/<ol class="[^"]*list-decimal[^"]*"><li[^>]*>Silk<\/li><\/ol>/)
+  })
+
+  // The editor saves each item's number, and a list inside an item has an item of its own, which is no step.
+  it("counts a numbered list as the editor does, past a list inside it and from where it starts", () => {
+    const item = (value: number, ...children: Part[]) => part("listitem", children, { value })
+    const numbered = (start: number, ...items: Part[]) =>
+      part("list", items, { tag: "ol", listType: "number", start })
+    const numbers = (markup: string) =>
+      // The page's trail is a list too.
+      [...markup.split("</h1>")[1]!.matchAll(/<li(?: value="(\d+)")?[^>]*>(\w+)/g)].map(
+        ([, at, words]) => [words, at]
+      )
+    const inner = part("list", [item(1, say("Saree"))], { tag: "ul", listType: "bullet", start: 1 })
+    expect(
+      numbers(body(numbered(1, item(1, say("Pick")), item(2, inner), item(2, say("Pay")))))
+    ).toEqual([
+      ["Pick", "1"],
+      ["Saree", undefined],
+      ["Pay", "2"],
+    ])
+    expect(numbers(body(numbered(3, item(3, say("Wrap")), item(4, say("Send")))))).toEqual([
+      ["Wrap", "3"],
+      ["Send", "4"],
+    ])
   })
 
   it("reads the words on two lines of a heading as two, so neither is set smaller", () => {
@@ -318,8 +342,36 @@ describe("a written page", () => {
     const caption = words(line(say("Ask on +91 98765 43210")))
     const media = { ...PHOTOGRAPH, caption }
     expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media }] })).toContain(
-      `>Ask on ${whole}</figcaption>`
+      `>Ask on ${whole}<`
     )
+  })
+
+  it("draws a photograph's caption with its paragraphs, its links and its bold words", () => {
+    const caption = words(
+      line(say("The loom at "), say("Birbhum", 1)),
+      line(say("See "), link({ linkType: "custom", url: "/shop" }))
+    )
+    const markup = draw({
+      layout: [{ id: "1", blockType: "mediaBlock", media: { ...PHOTOGRAPH, caption } }],
+    })
+    expect(markup).toMatch(
+      /<figcaption[^>]*>.*<p[^>]*>The loom at <strong[^>]*>Birbhum<\/strong><\/p><p[^>]*>See <a href="\/shop"[^>]*>a link<\/a><\/p>.*<\/figcaption>/
+    )
+    // One that was emptied again leaves no room under the photograph.
+    const emptied = { ...PHOTOGRAPH, caption: words(line()) }
+    expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media: emptied }] })).not.toContain(
+      "<figcaption"
+    )
+  })
+
+  // Next.js makes an image's own words see-through, which are all that a shopper has of one that is lost.
+  it("lets a photograph that didn't load show its words", () => {
+    const markup = draw({
+      hero: { type: "photographs", photographs: [PHOTOGRAPH] },
+      layout: [{ id: "1", blockType: "mediaBlock", media: PHOTOGRAPH }],
+    })
+    expect(markup.match(/<img/g)).toHaveLength(2)
+    expect(markup).not.toMatch(/<img[^>]*style="[^"]*color:/)
   })
 
   // The digits at its end and the word after them look like a count.
@@ -432,6 +484,17 @@ describe("a written page", () => {
     const buttons = [...markup.matchAll(/<a href="\/shop" class="([^"]*)"><span>(.*?)<\/span>/g)]
     expect(buttons.map(([, , label]) => label)).toEqual(["See what’s new"])
     expect(buttons[0]![1]).toContain("bg-haldi ")
+  })
+
+  // The X in either field empties it, and the live preview draws the page before another is chosen.
+  it("draws a statement with no icon and a notice with no style as the first that the form offers", () => {
+    const row = { id: "1", title: "Bought from the makers" }
+    const statements = (icon: string | null) =>
+      draw({ layout: [{ id: "1", blockType: "statements", statements: [{ ...row, icon }] }] })
+    expect(statements(null)).toBe(statements("hand"))
+    const notice = (style: string | null) =>
+      draw({ layout: [{ id: "1", ...BLOCKS.banner[0], blockType: "banner", style }] })
+    expect(notice(null)).toBe(notice("info"))
   })
 
   it("holds a table that is wider than its column in a box of its own that the keyboard can scroll", () => {

@@ -240,6 +240,27 @@ test.describe("the phone menu", () => {
     expect(await storeFaultsOf(page)).toEqual([])
   })
 
+  // FRM-17. The store owner writes the words of its rows, and one may be as long as a heading's.
+  test("keeps a long word whole and inside it, at the default size and at 200%", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+    const LONG = "Handembroidered sarees"
+    await page.route("/about", async (route) => {
+      const answer = await route.fetch()
+      const body = (await answer.text()).replaceAll("Jewellery", LONG)
+      await route.fulfill({ response: answer, body })
+    })
+    await openAbout(page)
+    const menu = await openMenu(page)
+    const row = menu.getByRole("link", { name: LONG })
+    await expect(row).toBeVisible()
+    expect(await storeFaultsOf(page)).toEqual([])
+    const [panel, arrow] = [await box(menu), await box(row.locator("svg"))]
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(panel.x + panel.width - 20)
+  })
+
   // FRM-54. Someone who works by the keyboard waits for nothing to move.
   for (const motion of ["no-preference", "reduce"] as const) {
     test(`is there at once when a key opens it, and gone at once, with ${motion} of motion`, async ({

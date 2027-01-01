@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useTransition } from "react"
 import { KA } from "@/components/layout/mark"
 import type { ErrorPageProps } from "@/lib/error-page"
 import { ERROR_WORDS } from "@/lib/error-words"
-import { NO_ANSWER, OFFLINE, PATIENCE_MS } from "@/lib/patience"
+import { isStoreAway, NO_ANSWER, OFFLINE, PATIENCE_MS } from "@/lib/patience"
 import { isPaying, WERE_YOU_PAYING } from "@/lib/paying"
 
 // It carries its own style, in the design's colours, sizes, shadows and focus ring. Next.js would send
@@ -68,7 +68,8 @@ export default function GlobalError({ retry }: ErrorPageProps) {
     startTrying(async () => {
       setWords("")
       const asked = { method: "HEAD", signal: AbortSignal.timeout(PATIENCE_MS) }
-      if (await fetch(location.href, asked).catch(() => null)) retry()
+      const answer = await fetch(location.href, asked).catch(() => null)
+      if (answer && !isStoreAway(answer.status)) retry()
       else sayLost()
     })
   return (

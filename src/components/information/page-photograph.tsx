@@ -1,6 +1,7 @@
 import { getImageProps } from "next/image"
 
 import { curly } from "@/lib/curly"
+import { photographAddress } from "@/lib/photograph-address"
 import type { Media } from "@/payload-types"
 
 /** A photograph with a size, which a file that is no picture, such as a film, has none of. */
@@ -35,7 +36,7 @@ export function PagePhotograph({
   if (!isPhotograph(media)) return null
   const alt = curly(media.alt)
   const { props } = getImageProps({
-    src: media.url,
+    src: photographAddress(media),
     alt,
     width: media.width,
     height: media.height,
@@ -44,8 +45,10 @@ export function PagePhotograph({
     loading: fetch === "lazy" ? "lazy" : "eager",
     fetchPriority: fetch === "first" ? "high" : undefined,
   })
+  // Next.js makes the words of an image see-through, and they are all that shows of one that doesn't load.
+  const style = { ...props.style, color: undefined }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- getImageProps wrote this img's attributes
-    <img {...props} alt={alt} className={className} />
+    <img {...props} style={style} alt={alt} className={className} />
   )
 }

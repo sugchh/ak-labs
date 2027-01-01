@@ -7,6 +7,7 @@ import { useCurrentNavItem } from "@/components/layout/nav-links"
 import { linkOf, type NavItem } from "@/components/layout/navigation"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { WholeWords } from "@/components/ui/whole-words"
 import { closeOnLink } from "@/lib/close-on-link"
 import type { OwnLink } from "@/lib/own-pages"
 
@@ -85,7 +86,9 @@ export function MenuDrawer({
                       aria-current={item === current ? "page" : undefined}
                       className={ROW}
                     >
-                      {item.label}
+                      <span className="@container min-w-0 grow">
+                        <WholeWords>{item.label}</WholeWords>
+                      </span>
                       <ChevronRightIcon
                         size={20}
                         className="size-5 shrink-0 text-dust"
