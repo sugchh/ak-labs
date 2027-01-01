@@ -8,6 +8,7 @@ import { heard, listen } from "./checks"
 // it is working, and what it keeps and says when no answer comes. The template's forms stand here for the
 // ones that later steps build from the same parts.
 
+// Each form says first what didn't come, as the drawing Waiting does.
 const NO_ANSWER = "Check your connection and try again."
 type Shopper = { email: string; password: string }
 
@@ -21,6 +22,8 @@ type Form = {
   button: [string, string]
   /** What the press asks of the store. */
   asks: [method: string, path: RegExp]
+  /** What the form says first of a press that got no answer. */
+  lost?: string
   /** What the shopper reads once the press has worked. */
   done: (page: Page) => Promise<void>
   /** Why the store wouldn't, once it has answered REFUSAL. Find my order never says so. */
@@ -57,6 +60,7 @@ const FORMS: Form[] = [
     },
     button: ["Continue", "Signing in"],
     asks: ["POST", /^\/api\/users\/login$/],
+    lost: "We couldn’t sign you in.",
     done: (page) => expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible(),
     refused: "There was an error with the credentials provided. Try again.",
   },
@@ -240,7 +244,8 @@ for (const form of [...FORMS, CREATE_ACCOUNT]) {
         const mend = await cut(page)
         const button = page.getByRole("button", { name: label, exact: true })
         await button.click()
-        await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+        const words = `${form.lost ?? "No answer came."} ${NO_ANSWER}`
+        await expect(page.getByRole("alert").getByText(words, { exact: true })).toBeVisible()
         await expect(button).toBeFocused()
         await expect(button).not.toHaveAttribute("aria-disabled")
         for (const [field, words] of Object.entries(form.typed)) {

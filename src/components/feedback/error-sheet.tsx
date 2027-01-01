@@ -6,11 +6,12 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { WholeWords } from "@/components/ui/whole-words"
 import { answerHours } from "@/lib/copy"
 import { ERROR_WORDS } from "@/lib/error-words"
-import { centredSheet, pageContainer } from "@/lib/layout"
+import { centredSheet, pageContainer, phoneInset8 } from "@/lib/layout"
 import type { OwnLink } from "@/lib/own-pages"
 
-// The page's one haldi button, and the outline one beside it: large, across a phone's column.
-const WIDE = "w-full md:w-auto"
+// The page's one haldi button, and the outline one beside it: large, across a phone's column, whose words keep
+// their room when the text is enlarged.
+const WIDE = `w-full md:w-auto ${phoneInset8}`
 
 /**
  * The sheet of an error page: a thread that has parted, what happened in plain words, that it was nothing the

@@ -33,7 +33,9 @@ export const LoginForm: React.FC = () => {
   const router = useRouter()
   const [isLeaving, leave] = useTransition()
 
-  const { form, failure, say, fail } = useFields<FormData>()
+  const { form, failure, say, fail } = useFields<FormData>({
+    lost: "We couldn’t sign you in.",
+  })
   const {
     formState: { errors, isSubmitting, submitCount },
     handleSubmit,

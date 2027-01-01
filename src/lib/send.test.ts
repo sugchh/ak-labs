@@ -14,7 +14,7 @@ const said = (press: Promise<unknown>) =>
     () => "It worked",
     (error) => wordsFor(error, "The store refused")
   )
-const NO_ANSWER = "Check your connection and try again."
+const NO_ANSWER = "No answer came. Check your connection and try again."
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -97,4 +97,11 @@ it("a form tells a refusal from a press that nobody refused", () => {
   const isRefusal = (error: unknown) => failureOf(error, "The store refused").isRefusal
   expect([new Refused(), new Error()].map(isRefusal)).toEqual([true, true])
   expect([new NoAnswer(), new StoreFault()].map(isRefusal)).toEqual([false, false])
+})
+
+// FRM-65, and the drawing Waiting.
+it("a form can name what didn't come", () => {
+  expect(wordsFor(new NoAnswer(), "Wrong password.", "We couldn’t sign you in.")).toBe(
+    "We couldn’t sign you in. Check your connection and try again."
+  )
 })

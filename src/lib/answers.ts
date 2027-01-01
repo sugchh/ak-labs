@@ -12,9 +12,15 @@ export class Refused extends Error {}
 /** The page stood open across a release, and the new one doesn't know what its form sends. */
 class OldPage extends Error {}
 
-/** What a form says when its press came to nothing: `refused` when the store answered and wouldn't. */
-export function wordsFor(error: unknown, refused: string): string {
-  if (error instanceof NoAnswer) return NO_ANSWER
+/** What didn't come, for a press that the store may have acted on all the same. */
+const LOST = "No answer came."
+
+/**
+ * What a form says when its press came to nothing: `refused` when the store answered and wouldn't, and `lost`
+ * first when no answer came, such as "We couldn’t sign you in."
+ */
+export function wordsFor(error: unknown, refused: string, lost = LOST): string {
+  if (error instanceof NoAnswer) return `${lost} ${NO_ANSWER}`
   if (error instanceof StoreFault) return "Something went wrong on our side. Try again."
   if (error instanceof OldPage) return "This page is out of date. Refresh it to carry on."
   return refused
@@ -28,9 +34,9 @@ export type Failure = {
 }
 /** What a form says when the store answered and wouldn't. */
 export const refusedWith = (words: string): Failure => ({ words, isRefusal: true })
-/** Why a press came to nothing: `refused` when the store answered and wouldn't. */
-export const failureOf = (error: unknown, refused: string): Failure => ({
-  words: wordsFor(error, refused),
+/** Why a press came to nothing, in the words of `wordsFor`. */
+export const failureOf = (error: unknown, refused: string, lost?: string): Failure => ({
+  words: wordsFor(error, refused, lost),
   isRefusal: !(
     error instanceof NoAnswer ||
     error instanceof StoreFault ||
@@ -40,9 +46,9 @@ export const failureOf = (error: unknown, refused: string): Failure => ({
 
 /**
  * What a form keeps of its presses that came to nothing: why the last one did, and whether any got no
- * answer, since that one may have done its work all the same.
+ * answer, since that one may have done its work all the same. `lost` is what it says first then.
  */
-export function useFailure() {
+export function useFailure(lost?: string) {
   const [failure, setFailure] = useState<Failure | null>(null)
   const [isUnanswered, setIsUnanswered] = useState(false)
   /** Says why the store wouldn't, or takes away what was said of the press before. */
@@ -51,10 +57,13 @@ export function useFailure() {
     []
   )
   /** Says why a press came to nothing: `refused` when the store answered and wouldn't. */
-  const fail = useCallback((error: unknown, refused: string) => {
-    setIsUnanswered((before) => before || error instanceof NoAnswer)
-    setFailure(failureOf(error, refused))
-  }, [])
+  const fail = useCallback(
+    (error: unknown, refused: string) => {
+      setIsUnanswered((before) => before || error instanceof NoAnswer)
+      setFailure(failureOf(error, refused, lost))
+    },
+    [lost]
+  )
   return { failure, say, fail, isUnanswered }
 }
 
