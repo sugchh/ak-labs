@@ -9,6 +9,7 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 import { adminOnly } from "@/access/adminOnly"
+import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -40,6 +41,10 @@ export const Media: CollectionConfig = {
       }),
     },
   ],
+  hooks: {
+    afterChange: [redrawPhotograph],
+    afterDelete: [redrawWithoutPhotograph],
+  },
   upload: {
     // The tests name a folder of their own (DEV-30). Nobody else sets it.
     staticDir: process.env.MEDIA_DIR || path.resolve(dirname, "../../public/media"),

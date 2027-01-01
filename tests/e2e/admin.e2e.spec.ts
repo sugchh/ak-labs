@@ -241,6 +241,69 @@ test.describe("Admin Panel", () => {
     await expect(stall).toHaveText(["About the stall", old])
   })
 
+  // Any page may show it, in the store's frame and in the template's. No other case reads the name of About's.
+  test("a photograph that is changed or deleted changes the pages that show it at the next visit", async ({
+    page,
+    browser,
+  }) => {
+    const visitor = await (await browser.newContext()).newPage()
+    const shown = async (path: string) => {
+      expect((await visitor.goto(path))?.status()).toBe(200)
+      const photographs = visitor.getByRole("main").getByRole("img")
+      return photographs.evaluateAll((all) => all.map((each) => (each as HTMLImageElement).alt))
+    }
+    const { doc: about } = await addressOf(page, "pages", "about")
+    const { id: print, alt: old } = about.hero.photographs.at(-1) as { id: number; alt: string }
+    const describe = async (id: number, alt: string) =>
+      expect(await page.request.patch(`/api/media/${id}`, { data: { alt } })).toBeOK()
+
+    expect(await shown("/about")).toContain(old)
+    const changed = `A pen stand, ${randomUUID().slice(0, 8)}`
+    await describe(print, changed)
+    try {
+      expect(await shown("/about")).toContain(changed)
+    } finally {
+      await describe(print, old)
+    }
+    expect(await shown("/about")).toContain(old)
+
+    const name = randomUUID()
+    const fileOf = async (hue: number) => ({
+      name: `${name}-${hue}.webp`,
+      mimeType: "image/webp",
+      buffer: await photograph(hue),
+    })
+    const made = await page.request.post("/api/media", {
+      multipart: { file: await fileOf(30), _payload: JSON.stringify({ alt: "A loom" }) },
+    })
+    expect(made).toBeOK()
+    const { id: loom } = (await made.json()).doc
+    const data = {
+      title: `The loom, ${name}`,
+      hero: { type: "none" },
+      layout: [{ blockType: "mediaBlock", media: loom }],
+      _status: "published",
+    }
+    const saved = await page.request.post("/api/pages", { data })
+    expect(saved).toBeOK()
+    const { id, slug } = (await saved.json()).doc
+    expect(await shown(`/${slug}`)).toEqual(["A loom"])
+
+    const replaced = await page.request.patch(`/api/media/${loom}`, {
+      multipart: { file: await fileOf(40), _payload: JSON.stringify({ alt: "A loom at work" }) },
+    })
+    expect(replaced).toBeOK()
+    expect(await shown(`/${slug}`)).toEqual(["A loom at work"])
+    const image = visitor.getByRole("main").getByRole("img")
+    await expect
+      .poll(() => image.evaluate((each: HTMLImageElement) => each.naturalWidth))
+      .toBeGreaterThan(0)
+
+    expect(await page.request.delete(`/api/media/${loom}`)).toBeOK()
+    expect(await shown(`/${slug}`)).toEqual([])
+    expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
+  })
+
   // The template's pages keep the footer with what its links lead to, and a draft is nowhere to lead.
   test("a link of the template's footer comes at the next visit once its page is published, and goes with it", async ({
     page,

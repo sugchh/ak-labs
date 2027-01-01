@@ -44,3 +44,22 @@ export const redrawLinksWithout: CollectionAfterDeleteHook = ({ doc, req: { cont
   if (!context.disableRevalidate) redraw()
   return doc
 }
+
+/** Any page may show a photograph, in either frame, and none says which, so each is drawn again. */
+const redrawAll = () => revalidatePath("/", "layout")
+
+/** After a photograph, its file or its description is changed. No page shows one that is new. */
+export const redrawPhotograph: CollectionAfterChangeHook = ({
+  doc,
+  operation,
+  req: { context },
+}) => {
+  if (operation === "update" && !context.disableRevalidate) redrawAll()
+  return doc
+}
+
+/** After one is deleted. */
+export const redrawWithoutPhotograph: CollectionAfterDeleteHook = ({ doc, req: { context } }) => {
+  if (!context.disableRevalidate) redrawAll()
+  return doc
+}
