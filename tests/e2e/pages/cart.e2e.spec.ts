@@ -136,6 +136,16 @@ async function signInWithAddress(page: Page, shopper: Parameters<typeof signIn>[
   expect(await page.request.post("/api/addresses", { data: address })).toBeOK()
 }
 
+/**
+ * Opens the checkout once it has read the cart for the last time. It reads it again for whoever is signed in, and
+ * takes its words away with each cart that comes, a changed one or not.
+ */
+async function openCheckout(page: Page) {
+  await page.goto("/checkout")
+  await expect(page.getByRole("button", { name: "Go to payment" })).toBeVisible()
+  await page.waitForLoadState("networkidle")
+}
+
 // FRM-70 and FRM-64: the cart opens over the checkout, so a shopper can mend there what the words are about.
 test("what the checkout says of a refused payment goes as the cart changes, and no button says more than it does", async ({
   page,
@@ -149,7 +159,7 @@ test("what the checkout says of a refused payment goes as the cart changes, and 
   await page.getByRole("button", { name: "Add to cart" }).click()
   await expect(cart).toHaveText("Cart•2")
 
-  await page.goto("/checkout")
+  await openCheckout(page)
   await page.route(/\/payments\/stripe\/initiate$/, (route) =>
     route.fulfill({
       status: 400,
@@ -181,7 +191,7 @@ test("the checkout pays once, whatever is pressed twice or lost on the way", asy
   await page.getByRole("button", { name: "Add to cart" }).click()
   await expect(page.getByRole("button", { name: /^Cart/ })).toHaveText("Cart•1")
 
-  await page.goto("/checkout")
+  await openCheckout(page)
   const go = page.getByRole("button", { name: "Go to payment" })
   await expectLostPress(page, go, /\/payments\/stripe\/initiate$/)
   await expectOnePress(page, go, /\/payments\/stripe\/initiate$/, { doing: "Going to payment" })
