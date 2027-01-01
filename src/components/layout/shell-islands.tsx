@@ -112,7 +112,10 @@ export function OfflineLine({
   const say = useCallback((lost?: Lost) => {
     next.current = lost
     setIsLeaving(true)
-    left.current ??= new Promise((done) => setTimeout(done, box.current!.className ? LEAVES_MS : 0))
+    // With nothing there, the message comes at once.
+    left.current ??= new Promise<void>((done) =>
+      box.current!.className ? setTimeout(done, LEAVES_MS) : done()
+    )
     void left.current.then(() => {
       left.current = undefined
       if (next.current !== lost) return

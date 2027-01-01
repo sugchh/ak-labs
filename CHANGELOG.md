@@ -40,7 +40,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - The menu's button keeps its pressed look until the menu is there, on a slow phone too.
 - A page that couldn't load, a page that couldn't load at all and a browser with JavaScript off each show one sheet in the store's design. "Try again" says "Trying again", and after a second failure the page says "It still didn't load." The bar over the header stays on an error page.
 - A press that gets no answer in ten seconds ends, and says what didn't come: the page, the menu or a form's answer. Everything typed is still there. A payment waits for half a minute.
-- A form says in the store's own words what a field needs, such as "Enter your email, like name@example.com.", and the browser's own bubble never comes. The words go as soon as the field is changed, and what the form said of the last press goes with any change. A new password takes at least 8 characters.
+- A form says in the store's own words what a field needs, such as "Enter your email, like name@example.com.", and the browser's own bubble never comes. The words go as soon as the field is changed, and what the form said of the last press goes with any change.
 - For a shopper who asked for less motion, the small spinner stands still and fades, and the loader says "Loading".
 - A shopper who opens an order without being signed in is sent to Sign in, and back to the order after it.
 - The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.

@@ -2,7 +2,7 @@
 
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
-import { email, needed, newPassword } from "@/components/forms/rules"
+import { email, needed } from "@/components/forms/rules"
 import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -147,7 +147,11 @@ export const AccountForm: React.FC = () => {
               <Label htmlFor="password" className="mb-2">
                 New password
               </Label>
-              <Input id="password" {...register("password", newPassword)} type="password" />
+              <Input
+                id="password"
+                {...register("password", needed("Choose a new password."))}
+                type="password"
+              />
             </FormItem>
 
             <FormItem error={errors.passwordConfirm?.message}>

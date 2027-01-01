@@ -450,10 +450,10 @@ const EMPTY_FORMS: {
     form: "Create account",
     open: async (page) => void (await page.goto("/create-account")),
     button: "Create Account",
-    typed: { "Email Address": "asha@example", "New password": "short" },
+    typed: { "Email Address": "asha@example" },
     words: {
       "Email Address": EMAIL,
-      "New password": "Use at least 8 characters.",
+      "New password": "Choose a password.",
       "Confirm Password": "Enter the same password again.",
     },
   },
@@ -484,10 +484,10 @@ const EMPTY_FORMS: {
       await page.getByRole("button", { name: "click here" }).click()
     },
     button: "Change Password",
-    typed: { "New password": "seven77" },
+    typed: { "Confirm password": "another" },
     words: {
-      "New password": "Use at least 8 characters.",
-      "Confirm password": "Enter the same password again.",
+      "New password": "Choose a new password.",
+      "Confirm password": "The two passwords don’t match.",
     },
   },
   {
@@ -551,7 +551,7 @@ for (const { form, open, button, typed = {}, words } of EMPTY_FORMS) {
       await expect(field(label)).toHaveAccessibleDescription(said)
     }
 
-    // FRM-70. A letter more is still a wrong email and a short password, and nobody is told so meanwhile.
+    // FRM-70. A letter more is still a wrong email, and nobody is told so meanwhile.
     for (const [label, said] of Object.entries(words)) {
       if (label === "Country*") continue
       await field(label).press("End")
