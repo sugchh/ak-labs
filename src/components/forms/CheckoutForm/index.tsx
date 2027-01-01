@@ -146,7 +146,8 @@ export const CheckoutForm: React.FC<Props> = ({
   return (
     <form onSubmit={handleSubmit}>
       <Message error={error} />
-      <PaymentElement />
+      {/* A refusal is about the card, and a lost answer isn't (FRM-70). */}
+      <PaymentElement onChange={() => setError((said) => (said?.isRefusal ? null : said))} />
       <div className="mt-8 flex gap-4">
         <SubmitButton className={buttonVariants()} busy={isLoading} off={!stripe} waiting="Paying">
           Pay now

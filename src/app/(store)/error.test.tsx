@@ -3,13 +3,15 @@ import {
   PathnameContext,
   SearchParamsContext,
 } from "next/dist/shared/lib/hooks-client-context.shared-runtime"
-import { act } from "react"
+import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import OrderError from "@/app/(app)/(account)/orders/[id]/error"
 import CheckoutError from "@/app/(app)/checkout/error"
 import TemplateError from "@/app/(app)/error"
+import { ErrorSheet } from "@/components/feedback/error-sheet"
+import { ErrorPlace } from "@/components/feedback/error-state"
 
 import StoreError from "./error"
 
@@ -30,9 +32,25 @@ function Results({ term }: { term: string }) {
 
 let root: Root
 
+/** What the store's layout hands to its error pages. The template's draw all of theirs by themselves. */
+const InLayout = ({ children }: { children: ReactNode }) => (
+  <ErrorPlace sheet={<ErrorSheet hours={null} ownLinks={[]} />}>{children}</ErrorPlace>
+)
+
 const heading = () => document.querySelector("h1, h2")?.textContent
 
+/** The names of the buttons, without the words that a button keeps hidden until it waits. */
+const namesOf = (selector: string) =>
+  [...document.querySelectorAll(selector)].map((button) =>
+    [...button.querySelectorAll("span > span")]
+      .filter((label) => !label.closest(".invisible"))
+      .map(({ textContent }) => textContent)
+      .join("")
+  )
+
 beforeEach(() => {
+  // jsdom scrolls nothing.
+  Element.prototype.scrollIntoView = () => {}
   vi.spyOn(console, "error").mockImplementation(() => {})
   document.title = "Search | ArtisanKatha"
   root = createRoot(document.body.appendChild(document.createElement("div")))
@@ -53,9 +71,11 @@ describe.each([
       root.render(
         <PathnameContext value="/search">
           <SearchParamsContext value={new URLSearchParams({ q: term })}>
-            <ErrorBoundary errorComponent={RouteError}>
-              <Results term={term} />
-            </ErrorBoundary>
+            <InLayout>
+              <ErrorBoundary errorComponent={RouteError}>
+                <Results term={term} />
+              </ErrorBoundary>
+            </InLayout>
           </SearchParamsContext>
         </PathnameContext>
       )
@@ -76,7 +96,7 @@ describe.each([
     expect(document.body.textContent).toContain(
       "This page didn’t load, and it’s nothing you did. Try again in a moment."
     )
-    expect(document.querySelector("button")!.textContent).toBe("Try again")
+    expect(namesOf("button")).toEqual(["Try again"])
     const home = document.querySelector("a")!
     expect([home.textContent, home.getAttribute("href")]).toEqual(["Go to the home page", "/"])
   })
@@ -87,6 +107,27 @@ describe.each([
     expect(heading()).toBe(failed)
     await goTo("Dhokra")
     expect(heading()).toBe("Pieces for Dhokra")
+  })
+
+  // FRM-64 and FRM-68
+  it("says that it tries again, and after a second failure that it still didn’t load, with the focus", async () => {
+    await goTo("jute")
+    const failedHeading = () => document.querySelector("h1")
+    expect(document.activeElement).toBe(failedHeading())
+    const first = failedHeading()
+    document.querySelector("button")!.focus()
+    await act(async () => document.querySelector("button")!.click())
+    // Next.js has drawn the error page anew.
+    expect(failedHeading()).not.toBe(first)
+    expect(document.activeElement).toBe(failedHeading())
+    expect(document.querySelector("[role=status]")!.textContent).toBe("It still didn’t load.")
+    expect(namesOf("button")).toEqual(["Try again"])
+
+    await goTo("kantha")
+    await goTo("jute")
+    expect(document.querySelector("[role=status]")!.textContent).toBe(
+      "This page didn’t load, and it’s nothing you did. Try again in a moment."
+    )
   })
 
   // FRM-39
@@ -113,7 +154,9 @@ describe("a question about a payment", () => {
     await act(async () =>
       root.render(
         <SearchParamsContext value={new URLSearchParams()}>
-          <RouteError {...props} />
+          <InLayout>
+            <RouteError {...props} />
+          </InLayout>
         </SearchParamsContext>
       )
     )

@@ -10,12 +10,24 @@ export const pageContainer = "mx-auto box-content max-w-page px-[20px] md:px-8 l
  */
 export const pageFrame = "pt-4 pb-12 lg:pt-6 lg:pb-18"
 
+// Forced colours take a sheet's fill and its shadow away, so there it has an edge.
+const paper = "rounded-md bg-cotton shadow-rest md:rounded-lg forced-colors:border"
+
+/** A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). */
+export const sheet = `${paper} px-[16px] py-5 md:p-8`
+
 /**
- * A sheet of cotton on cloth, for one job (DESIGN.md, Elevation & Depth). Forced colours take its fill and
- * its shadow away, so there it has an edge.
+ * A sheet that holds one centred thing and no form, such as an error page's: at most 720 px wide, with 48 px
+ * at its sides from 768 px. Each says what it keeps above and below.
  */
-export const sheet =
-  "rounded-md bg-cotton px-[16px] py-5 shadow-rest md:rounded-lg md:p-8 forced-colors:border"
+export const centredSheet = `${paper} mx-auto flex w-full max-w-180 flex-col items-center px-[16px] text-center md:px-12`
+
+/**
+ * The least height of a page's main part. On a page shorter than the screen it leaves the header its room,
+ * and 4rem in which the footer shows.
+ */
+export const mainRoom =
+  "min-h-[calc(100svh-11rem)] md:min-h-[calc(100svh-15.5rem)] lg:min-h-[calc(100svh-15rem)]"
 
 /** The capitals over a group of links: the footer's columns and the menu's help. */
 export const groupLabel = "text-label text-dust uppercase"
@@ -47,10 +59,12 @@ export const OFF_CHECKOUT = "group-has-[[data-checkout]]/page:hidden"
 export const ON_CHECKOUT = "group-has-[[data-checkout]]/page:flex"
 export const ON_PHONE_CHECKOUT = "max-md:group-has-[[data-checkout]]/page:inline-flex"
 
-/** An error page is calm, so the announcement bar gives way to it. */
-export const OFF_ERROR_PAGE = "group-has-[[data-route-error]]/page:hidden"
-/** What stands on an error page alone. The browser draws that page, and this comes from the server. */
-export const ON_ERROR_PAGE = "hidden group-has-[[data-route-error]]/page:block"
+// An error page's sheet lies on cloth, and the footer follows it. On a screen taller than the whole page the
+// cloth fills what is left, so the footer ends at the foot.
+export const ERROR_PAGE =
+  "has-[[data-route-error]]:flex has-[[data-route-error]]:min-h-svh has-[[data-route-error]]:flex-col"
+export const MAIN_OF_ERROR_PAGE =
+  "group-has-[[data-route-error]]/page:min-h-0 group-has-[[data-route-error]]/page:grow group-has-[[data-route-error]]/page:bg-cloth"
 
 /** A 44 px circle in the header. With the text enlarged it grows no wider than a fifth of the screen. */
 const circle = "inline-flex h-11 w-[min(2.75rem,20vw)] shrink-0"

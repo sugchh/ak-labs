@@ -3,7 +3,7 @@ import { act, startTransition, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
-import { keepPage, OFFLINE } from "@/lib/offline"
+import { keepPage, type Lost } from "@/lib/offline"
 
 import { SearchForm } from "./shell-islands"
 
@@ -17,6 +17,8 @@ let stop: () => void
 let answer: () => Promise<Response>
 const said: string[] = []
 const pushed: string[] = []
+let again: Lost["again"]
+const NOT_OPENED = "That page didn’t open. Check your connection and try again."
 
 /** Next.js's router, as far as a search goes: it asks for the page, and the page changes once it is there. */
 function Page() {
@@ -56,7 +58,14 @@ beforeEach(async () => {
   history.replaceState(null, "", "/about")
   vi.stubGlobal("fetch", () => answer())
   vi.spyOn(window, "scrollTo").mockImplementation(() => {})
-  stop = keepPage((words) => void said.push(words))
+  stop = keepPage({
+    say: (lost) => {
+      if (!lost) return
+      said.push(lost.words)
+      again = lost.again
+    },
+    go: () => {},
+  })
   root = createRoot(document.body.appendChild(document.createElement("div")))
   await act(async () => root.render(<Page />))
 })
@@ -68,13 +77,14 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-it("keeps its word when no answer comes, and empties the field once the results are there", async () => {
+it("keeps its word when no answer comes, and empties the field once Try again brings the results", async () => {
   answer = () => Promise.reject(new TypeError("Failed to fetch"))
   expect(await search("kantha")).toBe(false)
-  expect([field().value, said, location.pathname]).toEqual(["kantha", [OFFLINE], "/about"])
+  expect([field().value, said, location.pathname]).toEqual(["kantha", [NOT_OPENED], "/about"])
 
   answer = async () => new Response("0:rows")
-  expect(await search("kantha")).toBe(false)
+  await act(async () => again())
+  await settled()
   expect([field().value, location.pathname]).toEqual(["", "/search"])
   expect(pushed).toEqual(["/search?q=kantha", "/search?q=kantha"])
 })
@@ -83,5 +93,7 @@ it("never leaves the press to the browser while that is offline, from a search p
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
   history.replaceState(null, "", "/search?q=jute")
   expect(await search("kantha")).toBe(false)
-  expect([field().value, said, pushed]).toEqual(["kantha", [OFFLINE], []])
+  expect([field().value, said, pushed]).toEqual(["kantha", ["You’re offline."], []])
+  await act(async () => again())
+  expect([field().value, said.length, pushed]).toEqual(["kantha", 2, []])
 })

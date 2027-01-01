@@ -1,4 +1,8 @@
+import { renderToStaticMarkup } from "react-dom/server"
+
+import { Loader } from "@/components/feedback/loader"
 import { buttonVariants, type ButtonVariant } from "@/components/ui/button-variants"
+import { Spinner } from "@/components/ui/spinner"
 import { pageContainer, sheet, textLink } from "@/lib/layout"
 
 import { expect, test, type Page } from "../fixtures"
@@ -278,5 +282,123 @@ for (const [motion, place] of [
     await expect(next).toHaveCSS("filter", "none")
     await expect(old).toHaveCSS("visibility", "hidden")
     await expect(old).toHaveCSS("translate", place)
+  })
+}
+
+// FRM-56 and FRM-64. No page of the store's frame leads to another yet, so nothing draws the loader by itself:
+// its own markup stands in About's place here, as a page change will put it there.
+test.describe("the loader", () => {
+  const markup = renderToStaticMarkup(Loader({}))
+  /** Puts the loader in the page's place, and notes from the first frame on when it can be seen. */
+  async function load(page: Page, motion: "no-preference" | "reduce") {
+    await page.emulateMedia({ reducedMotion: motion })
+    await openAbout(page)
+    return page.evaluate(async (html) => {
+      const main = document.querySelector("main")!
+      const template = document.createElement("template")
+      // eslint-disable-next-line store/no-raw-html -- it is the store's own part, drawn by this case
+      template.innerHTML = html
+      main.prepend(template.content)
+      const box = main.querySelector("[role=status] > div")!
+      const start = performance.now()
+      const seen: { at: number; opacity: number; isSaid: boolean }[] = []
+      while (performance.now() - start < 700) {
+        const { opacity, visibility } = getComputedStyle(box)
+        seen.push({
+          at: performance.now() - start,
+          opacity: Number(opacity),
+          isSaid: visibility === "visible",
+        })
+        await new Promise(requestAnimationFrame)
+      }
+      return seen
+    }, markup)
+  }
+
+  for (const [motion, takes] of [
+    ["no-preference", 200],
+    ["reduce", 120],
+  ] as const) {
+    test(`comes 0.2 s after the press, over ${takes} ms, with ${motion} of motion`, async ({
+      page,
+    }) => {
+      const seen = await load(page, motion)
+      const early = seen.filter(({ at }) => at < 180)
+      expect(early.length).toBeGreaterThan(0)
+      // A page that comes this soon shows no loader, and a screen reader says nothing of one.
+      expect(early.every(({ opacity, isSaid }) => opacity === 0 && !isSaid)).toBe(true)
+      const late = seen.filter(({ at }) => at > 200 + takes + 60)
+      expect(late.every(({ opacity, isSaid }) => opacity === 1 && isSaid)).toBe(true)
+    })
+  }
+
+  test("is the mark alone in the middle of the screen under the header, over the page it covers", async ({
+    page,
+  }) => {
+    await load(page, "no-preference")
+    const mark = page.getByRole("main").locator("[role=status] svg")
+    const { x, y, width, height } = (await mark.boundingBox())!
+    const screen = page.viewportSize()!
+    const header = (await page.getByRole("main").boundingBox())!.y
+    expect([width, height]).toEqual([72, 72])
+    expect(Math.abs(x + 36 - screen.width / 2)).toBeLessThan(1)
+    expect(Math.abs(y + 36 - (header + screen.height) / 2)).toBeLessThan(2)
+    // The word is a screen reader's.
+    const word = page.getByRole("status").getByText("Loading")
+    expect((await word.boundingBox())!.width).toBe(1)
+    await expect(page.getByRole("heading", { level: 1 })).toBeHidden()
+  })
+
+  test("stands still over its word for a shopper who asked for less motion", async ({ page }) => {
+    await load(page, "reduce")
+    const loader = page.getByRole("main").getByRole("status")
+    const [mark, word] = [
+      (await loader.locator("svg").boundingBox())!,
+      (await loader.getByText("Loading").boundingBox())!,
+    ]
+    // LoaderPhone: 12 px under the mark, in the middle.
+    expect(word.y - mark.y - 72).toBeCloseTo(12, 0)
+    expect(Math.abs(word.x + word.width / 2 - mark.x - 36)).toBeLessThan(1)
+    await expect(loader.getByText("Loading")).toHaveCSS("font-size", "14px")
+    await expect(loader.getByText("Loading")).toHaveCSS("color", "rgb(107, 97, 87)")
+    for (const stitch of await loader.locator("path").all()) {
+      await expect(stitch).toHaveCSS("animation-name", "none")
+      await expect(stitch).toHaveCSS("opacity", "1")
+    }
+  })
+})
+
+// FRM-56 and the drawing Buttons: once in 0.8 s, or a fade in its place.
+for (const [motion, name, time] of [
+  ["no-preference", "spin", "0.8s"],
+  ["reduce", "breathe", "1.6s"],
+] as const) {
+  test(`the small spinner does the ${name}, with ${motion} of motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await openAbout(page)
+    await page.getByRole("main").evaluate(
+      (main, html) => {
+        // eslint-disable-next-line store/no-raw-html -- it is the store's own part, drawn by this case
+        main.insertAdjacentHTML("afterbegin", html)
+      },
+      renderToStaticMarkup(Spinner({}))
+    )
+    const spinner = page.locator("[data-slot=spinner]")
+    await expect(spinner).toHaveCSS("animation-name", name)
+    await expect(spinner).toHaveCSS("animation-duration", time)
+    await expect(spinner).toHaveCSS("animation-iteration-count", "infinite")
+    const drawn = await spinner.evaluate(async (each) => {
+      const turned = new Set<string>()
+      const shown: number[] = []
+      for (const [run] = each.getAnimations(), at = [0, 200, 400, 800]; at.length > 0;) {
+        run!.pause()
+        run!.currentTime = at.shift()!
+        turned.add(getComputedStyle(each).transform)
+        shown.push(Number(getComputedStyle(each).opacity))
+      }
+      return { places: turned.size, least: Math.min(...shown) }
+    })
+    if (motion === "reduce") expect(drawn).toEqual({ places: 1, least: 0.45 })
+    else expect(drawn).toEqual({ places: 3, least: 1 })
   })
 }

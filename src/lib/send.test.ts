@@ -14,7 +14,7 @@ const said = (press: Promise<unknown>) =>
     () => "It worked",
     (error) => wordsFor(error, "The store refused")
   )
-const NO_ANSWER = "Check your connection, then try again."
+const NO_ANSWER = "No answer came. Check your connection and try again."
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -23,7 +23,8 @@ afterEach(() => {
 })
 
 describe("words sent to the store", () => {
-  it("wait half a minute for an answer, and no longer", async () => {
+  // FRM-65
+  it("wait ten seconds for an answer, and no longer", async () => {
     const patience = new AbortController()
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(patience.signal)
     answerWith(
@@ -33,7 +34,7 @@ describe("words sent to the store", () => {
     const press = said(send("users/login", { data: {} }))
     patience.abort(new DOMException("The time is up", "TimeoutError"))
     expect(await press).toBe(NO_ANSWER)
-    expect(timeout).toHaveBeenCalledWith(30_000)
+    expect(timeout).toHaveBeenCalledWith(10_000)
   })
 
   it("got no answer when it is cut off halfway, or when a server in front of the store gives one", async () => {
@@ -62,11 +63,19 @@ describe("words sent to the store", () => {
 })
 
 describe("the answer of a server action", () => {
-  it("is waited for half a minute, and no longer", async () => {
+  // FRM-65
+  it("is waited for ten seconds and no longer, and one that comes later changes nothing", async () => {
     vi.useFakeTimers()
-    const press = said(answerOf(new Promise(() => {})))
-    await vi.advanceTimersByTimeAsync(30_000)
-    expect(await press).toBe(NO_ANSWER)
+    const { promise: late, resolve: answer } = Promise.withResolvers<void>()
+    const heard: string[] = []
+    void said(answerOf(late)).then((words) => heard.push(words))
+    await vi.advanceTimersByTimeAsync(9_999)
+    expect(heard).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(heard).toEqual([NO_ANSWER])
+    answer()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(heard).toEqual([NO_ANSWER])
   })
 
   it("is none when the request failed, and the store's own when the store threw it", async () => {
@@ -88,4 +97,11 @@ it("a form tells a refusal from a press that nobody refused", () => {
   const isRefusal = (error: unknown) => failureOf(error, "The store refused").isRefusal
   expect([new Refused(), new Error()].map(isRefusal)).toEqual([true, true])
   expect([new NoAnswer(), new StoreFault()].map(isRefusal)).toEqual([false, false])
+})
+
+// FRM-65, and the drawing Waiting.
+it("a form can name what didn't come", () => {
+  expect(wordsFor(new NoAnswer(), "Wrong password.", "We couldn’t sign you in.")).toBe(
+    "We couldn’t sign you in. Check your connection and try again."
+  )
 })

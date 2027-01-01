@@ -1,7 +1,7 @@
 import type { Route } from "@playwright/test"
 
 import { expect, type Page, test, WAYS_BACK } from "../fixtures"
-import { openMenu, waitForStillPage } from "./checks"
+import { faultsOf, openAbout, openMenu, storeFaultsOf, waitForStillPage } from "./checks"
 
 // A press that finds the line cut (docs/spec/01-store-frame.md, "When the line drops or the store fails"):
 // before the press, when the browser knows that it is offline, and after the store has acted, when only
@@ -11,10 +11,23 @@ import { openMenu, waitForStillPage } from "./checks"
 // for a busy runner (CODING_STANDARDS.md).
 test.describe.configure({ timeout: 90_000 })
 
-const OFFLINE = "You’re offline. Try again."
+const OFFLINE = "You’re offline."
+const CHECK = "Check your connection and try again."
+const NOT_OPENED = `That page didn’t open. ${CHECK}`
 
-/** The words for a lost press. They stand for some seconds, and the template's frame shows one line for all. */
-const said = (page: Page) => page.getByText(OFFLINE)
+/** Waits until the frame says these words of a press, and marks them, so that the next press needs its own. */
+async function expectSaid(page: Page, words: string) {
+  const said = page
+    .getByText(words, { exact: true })
+    .and(page.locator(":not([data-heard])"))
+    .filter({ visible: true })
+  await expect(said).toBeVisible()
+  await said.evaluate((each) => each.setAttribute("data-heard", ""))
+  // The message before it has left.
+  await expect(again(page)).toHaveCount(1)
+}
+/** The message's own button, which presses the lost thing again. */
+const again = (page: Page) => page.getByRole("button", { name: "Try again" })
 
 /** Cuts the line until it is told to mend it, which says that both presses found it cut. */
 const CUTS = {
@@ -42,7 +55,8 @@ const CUTS = {
   },
 }
 
-// FRM-11. Each press finds the line cut twice, and then finds it back.
+// FRM-11 and FRM-65. Each press finds the line cut, and so does "Try again", which then finds it back. Only a
+// browser that knows that it is offline says so.
 const PRESSES = [
   { what: "a link", from: "/shop", press: ["link", /Apron/], to: "/products/apron" },
   { what: "a filter", from: "/shop", press: ["button", "Textiles"], to: /category=\d+/ },
@@ -66,6 +80,8 @@ for (const [when, cut] of Object.entries(CUTS)) {
       test.skip(isMobile, "a phone holds the header's links and the sorts in a menu")
       await page.goto(from)
       await waitForStillPage(page)
+      // A page that was being fetched ahead as the line was cut opens on its error page.
+      await page.waitForLoadState("networkidle")
       const [role, name] = press
       const pressed = page.getByRole(role, { name }).first()
       await expect(pressed).toBeVisible()
@@ -73,11 +89,9 @@ for (const [when, cut] of Object.entries(CUTS)) {
       await page.evaluate(() => Object.assign(window, { isSamePage: true }))
 
       const mend = await cut(page)
-      for (let time = 1; time <= 2; time += 1) {
-        // The words for the press before go first, so that these are for this one.
-        await expect(said(page)).toBeHidden()
-        await pressed.click()
-        await expect(said(page)).toBeVisible()
+      for (const press of [pressed, again(page)]) {
+        await press.click()
+        await expectSaid(page, when === "before the press" ? OFFLINE : NOT_OPENED)
         await expect(page).toHaveURL(from)
         // A loader that took the page's place gives it back a moment after the address.
         await expect.poll(() => page.getByRole("main").innerText()).toBe(before)
@@ -85,12 +99,128 @@ for (const [when, cut] of Object.entries(CUTS)) {
       expect(await page.evaluate(() => "isSamePage" in window)).toBe(true)
 
       await mend()
-      await pressed.click()
+      await again(page).click()
       await expect(page).toHaveURL(to)
       await expect(page.getByRole("main")).not.toBeEmpty()
+      await expect(again(page)).toHaveCount(0)
     })
   }
 }
+
+// FRM-65. A line can go quiet too, and nothing fails then.
+test("a page that doesn't come in ten seconds is given up, and one that comes later changes nothing", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone holds the header's links in a menu")
+  await page.goto("/shop")
+  await waitForStillPage(page)
+  const before = await page.getByRole("main").innerText()
+  const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+  let asked = 0
+  await page.route("**/products/apron?_rsc=*", async (route) => {
+    if (await route.request().headerValue("next-router-prefetch")) return route.continue()
+    asked += 1
+    const answer = await route.fetch()
+    if (asked === 1) await isTime
+    await route.fulfill({ response: answer })
+  })
+  const pressed = Date.now()
+  await page.getByRole("link", { name: /Apron/ }).first().click()
+  await expectSaid(page, NOT_OPENED)
+  expect(Date.now() - pressed).toBeGreaterThan(9_900)
+  expect(Date.now() - pressed).toBeLessThan(12_000)
+  goOn()
+  await page.waitForTimeout(1_000)
+  await expect(page).toHaveURL("/shop")
+  expect(await page.getByRole("main").innerText()).toBe(before)
+
+  await again(page).click()
+  await expect(page).toHaveURL("/products/apron")
+  await expect(again(page)).toHaveCount(0)
+})
+
+// FRM-11 and DESIGN.md, Toast. The drawing is a phone's.
+test.describe("the message that a press came to nothing", () => {
+  const status = (page: Page) => page.getByRole("status")
+  /** Presses the link of About's opening without a connection. */
+  async function pressOffline(page: Page) {
+    await openAbout(page)
+    await page.context().setOffline(true)
+    const link = page.getByRole("main").getByRole("link", { name: "See what’s new" })
+    await link.click()
+    await expect(status(page)).toHaveText(OFFLINE)
+    await waitForStillPage(page)
+    return link
+  }
+
+  test("stays until Close, and gives back the focus that its button had", async ({ page }) => {
+    const link = await pressOffline(page)
+    // A message that nobody could read in time told nothing.
+    await page.waitForTimeout(7_000)
+    await expect(status(page)).toHaveText(OFFLINE)
+    await page.getByRole("button", { name: "Close" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(again(page)).toHaveCount(0)
+    await expect(status(page)).toHaveText("")
+    await expect(link).toBeFocused()
+  })
+
+  test("goes as the page changes, whichever way that comes about", async ({ page }) => {
+    const link = await pressOffline(page)
+    await page.context().setOffline(false)
+    // A press of the link itself, and not of the message's button.
+    await link.press("Enter")
+    await expect(page).toHaveURL("/shop")
+    await expect(page.getByText(OFFLINE)).toHaveCount(0)
+  })
+
+  test("goes at Try again, and comes back while the line is cut", async ({ page }) => {
+    await pressOffline(page)
+    const seen = await page.evaluateHandle(() => {
+      const all: string[] = []
+      const words = document.querySelector("[role=status]")!
+      const box = words.closest("[aria-live=off]")!
+      new MutationObserver(() =>
+        all.push(box.hasAttribute("data-leaving") ? "leaves" : "stands")
+      ).observe(box, { attributes: true, attributeFilter: ["data-leaving"] })
+      return all
+    })
+    await again(page).click()
+    await expect.poll(() => seen.jsonValue()).toEqual(["leaves", "stands"])
+    await expect(status(page)).toHaveText(OFFLINE)
+    // Whoever pressed it by a key can press it again.
+    await expect(again(page)).toBeFocused()
+  })
+
+  test("is a slip across a phone's column, and as wide as its words in the middle of a laptop's page", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await page.setViewportSize({ width: 390, height: 844 })
+    await pressOffline(page)
+    const slip = status(page).locator("xpath=ancestor::*[@aria-live='off']")
+    const { width, height } = page.viewportSize()!
+    const box = (await slip.boundingBox())!
+    if (isMobile) expect(box).toEqual({ x: 20, y: 844 - 20 - 56, width: 350, height: 56 })
+    else {
+      expect(box.height).toBe(56)
+      expect(box.y).toBe(height - 24 - 56)
+      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1)
+      expect(box.width).toBeLessThan(340)
+    }
+    // It never covers the end of the page.
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }))
+    const last = page.getByRole("contentinfo").getByRole("link").last()
+    const end = (await last.boundingBox())!
+    expect(end.y + end.height).toBeLessThan((await slip.boundingBox())!.y)
+    // The buttons stand beside the words, which a screen reader hears alone.
+    await expect(status(page).getByRole("button")).toHaveCount(0)
+    expect([...(await faultsOf(page)), ...(await storeFaultsOf(page))]).toEqual([])
+    const { x, y, width: wide, height: tall } = (await slip.boundingBox())!
+    expect([x >= 0, x + wide <= width, y >= 0, y + tall <= height]).not.toContain(false)
+  })
+})
 
 const menuButton = (page: Page) => page.getByRole("button", { name: "Open menu" })
 
@@ -111,8 +241,13 @@ for (const [way, prepare] of Object.entries(WAYS_BACK)) {
     await waitForStillPage(page)
     await expect(menu).toBeVisible()
     await expect(page).toHaveURL("/about")
+    // Its button is in reach over the menu, and closes nothing.
+    await again(page).click()
+    await waitForStillPage(page)
+    await expect(page.getByRole("status")).toHaveText(OFFLINE)
+    await expect(menu).toBeVisible()
     await page.context().setOffline(false)
-    await menu.getByRole("link", { name: "All pieces" }).click()
+    await again(page).click()
     await expect(page).toHaveURL("/shop")
   })
 }
@@ -130,41 +265,75 @@ test.describe("the menu's code", () => {
   const isSamePage = (page: Page) => page.evaluate(() => "isSamePage" in window)
   const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
 
-  for (const [when, cut] of Object.entries({
-    "before the press": async (page: Page) => {
-      await answerScripts(page, (route) => route.continue())
-      await page.context().setOffline(true)
-    },
-    "after the store has answered": (page: Page) =>
-      answerScripts(page, async (route) => {
-        await route.fetch()
-        await route.abort("connectionreset")
-      }),
-  })) {
+  const LOST = `The menu didn’t open. ${CHECK}`
+
+  for (const [when, words, cut] of [
+    [
+      "before the press",
+      OFFLINE,
+      async (page: Page) => {
+        await answerScripts(page, (route) => route.continue())
+        await page.context().setOffline(true)
+      },
+    ],
+    [
+      "after the store has answered",
+      LOST,
+      (page: Page) =>
+        answerScripts(page, async (route) => {
+          await route.fetch()
+          await route.abort("connectionreset")
+        }),
+    ],
+  ] as const) {
     test(`leaves the page as it is when the line is cut ${when}, and opens it once it is back`, async ({
       page,
       isMobile,
     }) => {
       test.skip(!isMobile, "a laptop has no menu")
       await cut(page)
-      for (let time = 1; time <= 2; time += 1) {
-        // The words for the press before go first, so that these are for this one.
-        await expect(said(page)).toBeHidden()
-        await menuButton(page).click()
-        await expect(page.getByRole("status")).toHaveText(OFFLINE)
-        await expect(menuButton(page)).toBeFocused()
-        await expect(menuButton(page)).not.toHaveAttribute("aria-busy", "true")
-      }
+      await menuButton(page).click()
+      await expect(page.getByRole("status")).toHaveText(words)
+      await expect(menuButton(page)).toBeFocused()
+      await expectSaid(page, words)
+      await again(page).click()
+      await expectSaid(page, words)
+      await expect(menuButton(page)).not.toHaveAttribute("aria-busy", "true")
       await expect(menu(page)).toBeHidden()
       expect(await isSamePage(page)).toBe(true)
 
       await page.unrouteAll({ behavior: "wait" })
       await page.context().setOffline(false)
-      await menuButton(page).click()
+      await again(page).click()
       await expect(menu(page)).toBeVisible()
       expect(await isSamePage(page)).toBe(true)
+      // The words were for a press that has worked since.
+      await expect(page.getByRole("status")).toHaveText("")
     })
   }
+
+  // FRM-65
+  test("is given up after ten seconds, and opens nothing when it comes later", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a laptop has no menu")
+    const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+    await answerScripts(page, async (route) => {
+      await isTime
+      await route.continue()
+    })
+    const pressed = Date.now()
+    await menuButton(page).click()
+    await expect(page.getByRole("status")).toHaveText(LOST)
+    expect(Date.now() - pressed).toBeGreaterThan(9_900)
+    await expect(menuButton(page)).not.toHaveAttribute("aria-busy")
+    goOn()
+    await page.waitForTimeout(1_000)
+    await expect(menu(page)).toBeHidden()
+    await again(page).click()
+    await expect(menu(page)).toBeVisible()
+  })
 
   test("reloads the page once after a release took it away, and then says so", async ({
     page,
@@ -191,11 +360,12 @@ test.describe("the menu's code", () => {
     await waitForStillPage(page)
     await page.evaluate(() => Object.assign(window, { isSamePage: true }))
     await menuButton(page).click()
-    await expect(page.getByRole("status")).toHaveText(OFFLINE)
+    await expect(page.getByRole("status")).toHaveText(LOST)
     expect(await isSamePage(page)).toBe(true)
   })
 
-  test("shows within 200 ms of the press that it is coming, on a slow phone", async ({
+  // FRM-29 and the menu's row of FRM-64.
+  test("keeps its button's pressed look from the press until it is there, on a slow phone", async ({
     page,
     isMobile,
   }) => {
@@ -205,28 +375,34 @@ test.describe("the menu's code", () => {
       await arrived
       await route.continue()
     })
+    const icon = await menuButton(page).innerHTML()
     const slow = await page.context().newCDPSession(page)
     await slow.send("Emulation.setCPUThrottlingRate", { rate: 4 })
     const wait = await menuButton(page).evaluate(async (button) => {
       const pressed = performance.now()
       const drawn = new Promise<number>((resolve) => {
         const watch = new MutationObserver(() => {
-          if (!button.querySelector('[data-slot="spinner"]')) return
+          if (button.getAttribute("aria-busy") !== "true") return
           watch.disconnect()
           // The frame after the next one starts once that has been drawn.
           requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now())))
         })
-        watch.observe(button, { childList: true, subtree: true })
+        watch.observe(button, { attributes: true })
       })
       ;(button as HTMLButtonElement).click()
       return (await drawn) - pressed
     })
     expect(wait).toBeLessThan(200)
-    await expect(menuButton(page)).toHaveAttribute("aria-busy", "true")
     await slow.send("Emulation.setCPUThrottlingRate", { rate: 1 })
+    await expect(menuButton(page)).toHaveCSS("background-color", "rgb(244, 233, 214)")
+    await expect(menuButton(page)).toHaveCSS("scale", "0.92")
+    expect(await menuButton(page).innerHTML()).toBe(icon)
 
     arrive()
     await expect(menu(page)).toBeVisible()
-    await expect(page.locator('[data-slot="spinner"]')).toHaveCount(0)
+    // The open menu hides the button from a screen reader.
+    const button = page.getByRole("button", { name: "Open menu", includeHidden: true })
+    await expect(button).not.toHaveAttribute("aria-busy")
+    await expect(button).toHaveCSS("scale", "none")
   })
 })

@@ -2,19 +2,20 @@
 
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
+import { email, needed } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { reasonOf, Refused, useFailure, type Refusal } from "@/lib/answers"
+import { reasonOf, Refused, type Refusal } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef, useTransition } from "react"
-import { useForm } from "react-hook-form"
+import React, { useCallback, useTransition } from "react"
 
 type FormData = {
   email: string
@@ -29,17 +30,14 @@ export const CreateAccountForm: React.FC = () => {
   const router = useRouter()
   const [isLeaving, leave] = useTransition()
   // A press that got no answer may have made the account.
-  const { failure, say, fail, isUnanswered } = useFailure()
-
+  const { form, failure, say, fail, isUnanswered } = useFields<FormData>({
+    together: ["password", "passwordConfirm"],
+  })
   const {
     formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-    watch,
-  } = useForm<FormData>({ shouldFocusError: false })
-
-  const password = useRef({})
-  password.current = watch("password", "")
+  } = form
 
   const onSubmit = useCallback(
     async (data: FormData) => {
@@ -80,11 +78,7 @@ export const CreateAccountForm: React.FC = () => {
           <Label htmlFor="email" className="mb-2">
             Email Address
           </Label>
-          <Input
-            id="email"
-            {...register("email", { required: "Email is required." })}
-            type="email"
-          />
+          <Input id="email" {...register("email", email)} type="email" />
         </FormItem>
 
         <FormItem error={errors.password?.message}>
@@ -93,7 +87,7 @@ export const CreateAccountForm: React.FC = () => {
           </Label>
           <Input
             id="password"
-            {...register("password", { required: "Password is required." })}
+            {...register("password", needed("Choose a password."))}
             type="password"
           />
         </FormItem>
@@ -105,8 +99,9 @@ export const CreateAccountForm: React.FC = () => {
           <Input
             id="passwordConfirm"
             {...register("passwordConfirm", {
-              required: "Please confirm your password.",
-              validate: (value) => value === password.current || "The passwords do not match",
+              ...needed("Enter the same password again."),
+              validate: (value, { password }) =>
+                value === password || "The two passwords don’t match.",
             })}
             type="password"
           />

@@ -4,7 +4,6 @@ import { Media } from "@/components/Media"
 import { Message } from "@/components/Message"
 import { Price } from "@/components/Price"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { failureOf, type Failure } from "@/lib/answers"
@@ -27,7 +26,7 @@ import type { CartItem } from "@/components/Cart"
 import type { Address } from "@/payload-types"
 import { Checkbox } from "@/components/ui/checkbox"
 import { AddressItem } from "@/components/addresses/AddressItem"
-import { FormItem } from "@/components/forms/FormItem"
+import { GuestEmail } from "@/components/checkout/GuestEmail"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 
 const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
@@ -39,17 +38,19 @@ export const CheckoutPage: React.FC = () => {
   const { cart } = useCart()
   const [error, setError] = useState<Failure | null>(null)
   const { theme } = useTheme()
-  /**
-   * State to manage the email input for guest checkout.
-   */
+  /** The email that a guest gave. */
   const [email, setEmail] = useState("")
-  const [emailEditable, setEmailEditable] = useState(true)
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
   const clientSecret = clientSecretOf(paymentData)
   const { initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
+  /** Changes an address. What the last press said was about the one before, so it goes (FRM-70). */
+  const change = (set: typeof setBillingAddress, address?: Partial<Address>) => {
+    setError(null)
+    set(address)
+  }
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
   const [isProcessingPayment, setProcessingPayment] = useState(false)
   const [isOpeningPayment, setIsOpeningPayment] = useState(false)
@@ -78,7 +79,6 @@ export const CheckoutPage: React.FC = () => {
       setBillingAddress(undefined)
       setBillingAddressSameAsShipping(true)
       setEmail("")
-      setEmailEditable(true)
     }
   }, [])
 
@@ -167,32 +167,13 @@ export const CheckoutPage: React.FC = () => {
           </div>
         ) : (
           <div className="bg-accent dark:bg-black rounded-lg p-4 ">
-            <div>
-              <p className="mb-4">Enter your email to checkout as a guest.</p>
-
-              <FormItem className="mb-6">
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  disabled={!emailEditable}
-                  id="email"
-                  name="email"
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  type="email"
-                />
-              </FormItem>
-
-              <Button
-                disabled={!email || !emailEditable}
-                onClick={(e) => {
-                  e.preventDefault()
-                  setEmailEditable(false)
-                }}
-                variant="default"
-              >
-                Continue as guest
-              </Button>
-            </div>
+            <GuestEmail
+              isGiven={email !== ""}
+              give={(typed) => {
+                setError(null)
+                setEmail(typed)
+              }}
+            />
           </div>
         )}
 
@@ -207,7 +188,7 @@ export const CheckoutPage: React.FC = () => {
                   disabled={Boolean(paymentData)}
                   onClick={(e) => {
                     e.preventDefault()
-                    setBillingAddress(undefined)
+                    change(setBillingAddress)
                   }}
                 >
                   Remove
@@ -217,12 +198,15 @@ export const CheckoutPage: React.FC = () => {
             />
           </div>
         ) : user ? (
-          <CheckoutAddresses heading="Billing address" setAddress={setBillingAddress} />
+          <CheckoutAddresses
+            heading="Billing address"
+            setAddress={(address) => change(setBillingAddress, address)}
+          />
         ) : (
           <CreateAddressModal
-            disabled={!email || Boolean(emailEditable)}
+            disabled={!email}
             callback={(address) => {
-              setBillingAddress(address)
+              change(setBillingAddress, address)
             }}
             skipSubmission={true}
           />
@@ -232,8 +216,9 @@ export const CheckoutPage: React.FC = () => {
           <Checkbox
             id="shippingTheSameAsBilling"
             checked={billingAddressSameAsShipping}
-            disabled={Boolean(paymentData || (!user && (!email || Boolean(emailEditable))))}
+            disabled={Boolean(paymentData || (!user && !email))}
             onCheckedChange={(state) => {
+              setError(null)
               setBillingAddressSameAsShipping(state as boolean)
             }}
           />
@@ -251,7 +236,7 @@ export const CheckoutPage: React.FC = () => {
                       disabled={Boolean(paymentData)}
                       onClick={(e) => {
                         e.preventDefault()
-                        setShippingAddress(undefined)
+                        change(setShippingAddress)
                       }}
                     >
                       Remove
@@ -264,14 +249,14 @@ export const CheckoutPage: React.FC = () => {
               <CheckoutAddresses
                 heading="Shipping address"
                 description="Please select a shipping address."
-                setAddress={setShippingAddress}
+                setAddress={(address) => change(setShippingAddress, address)}
               />
             ) : (
               <CreateAddressModal
                 callback={(address) => {
-                  setShippingAddress(address)
+                  change(setShippingAddress, address)
                 }}
-                disabled={!email || Boolean(emailEditable)}
+                disabled={!email}
                 skipSubmission={true}
               />
             )}

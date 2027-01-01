@@ -31,7 +31,7 @@ test("the cart drawer stays open and in reach when a phone is turned", async ({
 
 // FRM-13, 16 and 36 on the template's cart and checkout, which steps 5, 10 and 11 replace. The shop plugin
 // ends every press alike, so what a shopper reads is held here.
-const NO_ANSWER = "Check your connection, then try again."
+const NO_ANSWER = "Check your connection and try again."
 
 /** Holds back the store's answer to what a press asks, or loses it, until it is told to stop. */
 async function answerLate(page: Page, path: RegExp, how: "hold" | "lose") {

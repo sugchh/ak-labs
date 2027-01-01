@@ -7,8 +7,8 @@ import React from "react"
 
 import { Width } from "../Width"
 import { FormItem } from "@/components/forms/FormItem"
+import { email } from "@/components/forms/rules"
 import { wordsAbout } from "../wordsAbout"
-import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
 
 export const Email: React.FC<
   EmailField & {
@@ -27,13 +27,8 @@ export const Email: React.FC<
         <Input
           defaultValue={defaultValue}
           id={name}
-          type="text"
-          {...register(name, {
-            pattern: /^\S[^\s@]*@\S+$/,
-            required: requiredFromProps
-              ? `${capitaliseFirstLetter(label || name)} is required.`
-              : undefined,
-          })}
+          type="email"
+          {...register(name, requiredFromProps ? email : { pattern: email.pattern })}
         />
       </FormItem>
     </Width>

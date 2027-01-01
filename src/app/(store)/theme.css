@@ -171,8 +171,10 @@
   --transition-duration-slide-in: 360ms;
   --transition-duration-slide-out: 240ms;
   --transition-duration-less-motion: 120ms;
-  /* The bag's toast rises 8 px and fades in (DESIGN.md, Toast). */
-  --animate-toast-in: toast-in var(--transition-duration-answer) var(--ease-answer);
+  /* A toast, and the message that a press came to nothing, rises 8 px and fades in, and fades out where it
+     stands (DESIGN.md, Toast). */
+  --animate-toast-in: toast-in 240ms var(--ease-answer);
+  --animate-toast-out: toast-out 200ms ease forwards;
   /* Each of the payment-confirming page's three dots fades to a quarter and back over 1.2 s, at an
      even pace as the spinner turns (DESIGN.md, Confirming now). Opacity only, and a loop, so
      reduced motion keeps it. */
@@ -180,6 +182,11 @@
   /* The page loader's ring: each stitch shows for a second and fades for one, a tenth of a second
      after the stitch before it, so the ring sews itself round (mark.tsx). */
   --animate-sew: sew 2s linear infinite;
+  /* The loader comes 0.2 s after the press, over 0.2 s, so an answer that comes sooner shows none. */
+  --animate-loader-in: loader-in 200ms var(--ease-answer) 200ms both;
+  /* The small spinner turns once in 0.8 s. With less motion it stands and fades. */
+  --animate-spin: spin 800ms linear infinite;
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
 }
 
 /* A keyframe animation, not a transition: the toast's frame is in the page before it shows, so
@@ -195,6 +202,25 @@
     from {
       opacity: 0;
     }
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Unseen until it comes, the word "Loading" is said to a screen reader as it comes too, and not before. */
+@keyframes loader-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
   }
 }
 
@@ -251,7 +277,8 @@
 @custom-variant off (&:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]));
 
 /* How it looks under a mouse pointer (over), under a press (pressed), and under either (answer). A tap
-   leaves no pointer behind, and what is off answers neither. */
+   leaves no pointer behind, and what is off answers neither. A button that waits for what it opens keeps the
+   look of a press until that is there: it is busy, and not off as one that sends something is. */
 @custom-variant over {
   @media (hover: hover) and (pointer: fine) {
     &:hover:not(:disabled, [aria-disabled="true"]) {
@@ -259,14 +286,14 @@
     }
   }
 }
-@custom-variant pressed (&:active:not(:disabled, [aria-disabled="true"]));
+@custom-variant pressed (&:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]));
 @custom-variant answer {
   @media (hover: hover) and (pointer: fine) {
     &:hover:not(:disabled, [aria-disabled="true"]) {
       @slot;
     }
   }
-  &:active:not(:disabled, [aria-disabled="true"]) {
+  &:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]) {
     @slot;
   }
 }
@@ -306,8 +333,8 @@
   initial-value: 0px;
 }
 
-/* The room the bag's toast takes while it shows: its slip's height and the gap under it, which the
-   toast measures and writes on the root, and 0 without a toast. */
+/* The room that a toast takes while it shows, or the message that a press came to nothing: its slip's
+   height and the gap under it, which it measures and writes on the root, and 0 without one. */
 @property --toast-height {
   syntax: "<length>";
   inherits: true;
@@ -347,6 +374,9 @@
     --transition-duration-travel: var(--transition-duration-less-motion);
     --transition-duration-slide-in: var(--transition-duration-less-motion);
     --transition-duration-slide-out: var(--transition-duration-less-motion);
+    --animate-toast-in: toast-in var(--transition-duration-less-motion) ease;
+    --animate-toast-out: toast-out var(--transition-duration-less-motion) ease forwards;
+    --animate-loader-in: loader-in var(--transition-duration-less-motion) ease 200ms both;
   }
 }
 
@@ -500,9 +530,10 @@
     outline: var(--focus-line);
     outline-offset: 0;
   }
-  /* The main landmark takes focus from the skip link and after a page change, but it is no control, so
-     it draws no ring. */
-  main:focus-visible {
+  /* The main landmark takes focus from the skip link and after a page change, and the heading of a page that
+     stopped takes it as it shows, but neither is a control, so neither draws a ring. */
+  main:focus-visible,
+  h1:focus-visible {
     --halo: none;
     outline: none;
   }
@@ -604,7 +635,7 @@
     transition-property: color, background-color, border-color, text-decoration-color, scale;
   }
   @media (prefers-reduced-motion: no-preference) {
-    &:active:not(:disabled, [aria-disabled="true"]) {
+    &:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]) {
       scale: var(--press, 0.97);
       &::after {
         content: "";

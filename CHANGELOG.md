@@ -37,7 +37,11 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - The phone menu ends in Help on cloth. A press on the row of the page that is open goes to its top.
 - The header stays as it is while the page moves less than 6 px, and at the top of a page it stands whole at once.
 - With large text, a phone's side margins stay as narrow as they are, so the words have the room.
-- The menu's button shows at once that the menu is coming, on a slow phone too.
+- The menu's button keeps its pressed look until the menu is there, on a slow phone too.
+- A page that couldn't load, a page that couldn't load at all and a browser with JavaScript off each show one sheet in the store's design. "Try again" says "Trying again", and after a second failure the page says "It still didn't load." The bar over the header stays on an error page.
+- A press that gets no answer in ten seconds ends, and says what didn't come: the page, the menu or a form's answer. Everything typed is still there. A payment waits for half a minute.
+- A form says in the store's own words what a field needs, such as "Enter your email, like name@example.com.", and the browser's own bubble never comes. The words go as soon as the field is changed, and what the form said of the last press goes with any change.
+- For a shopper who asked for less motion, the small spinner stands still and fades, and the loader says "Loading".
 - A shopper who opens an order without being signed in is sent to Sign in, and back to the order after it.
 - The shop's pages show the store's own icon in the browser's tab. The template's icon never came through.
 
@@ -54,7 +58,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - An error of the store's own says so. It read as a wrong password on Sign in, and as being signed out on Sign out.
 - A shopper whose account can't be read stays on its page, and is never told to sign in.
 - A phone number, a count and a date stay on one line in the bar over the header, the footer, a button and a caption too.
-- A link, a filter, a sort or a search pressed without a connection leaves the page as it is and says "You're offline. Try again." The browser's own error page took the store's place. The menu says so too when it can't be fetched, where the page loaded itself again.
+- A link, a filter, a sort or a search pressed without a connection leaves the page as it is and says "You're offline." Its button "Try again" presses the same thing again, and the message stays until you close it or the page changes. The browser's own error page took the store's place. The menu says so too when it can't be fetched, where the page loaded itself again.
 - Sign in, Create account, Forgot password, the account's details, an address, Sign out and Find my order keep what was typed when no answer comes, and say to check the connection. Sign in took a lost connection for a wrong password, and Sign out for being signed out. Sent again, none makes a second account or a second address.
 - "Try again" on an error page asks the store for the page again. It drew the same error.
 - A search in the shop finds products by their titles. Every search ended on the error page.

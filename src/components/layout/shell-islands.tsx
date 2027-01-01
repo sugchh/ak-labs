@@ -1,11 +1,19 @@
 "use client"
 // Four small islands that every page loads: the header's pinned row, the loader's way to the top, the
-// line that says a press found no connection, and the search form. They share a file because each one's own would cost every page 0.5 to 0.9 KB more.
+// message that a press came to nothing, and the search form. They share a file because each one's own would cost every page 0.5 to 0.9 KB more.
 
 import { useRouter } from "next/navigation"
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react"
 
-import { ifLost, keepPage, sayOffline } from "@/lib/offline"
+import { ifLost, keepPage, NOT_OPENED, sayLost, type Lost } from "@/lib/offline"
 import { followScroll } from "@/lib/scroll-way"
 
 // The header's top row, pinned to the top of the screen under the checkout's hold bar.
@@ -76,37 +84,84 @@ export function StartAtTop() {
   return null
 }
 
-/** How long the line about a lost press stays, as a toast that asks for nothing does. */
-const LINE_MS = 6000
+/** How long the message takes to leave, as its animation does (theme.css's toast-out). */
+const LEAVES_MS = 200
 
 /**
- * Keeps the page when the line is cut (lib/offline.ts), and says so on the toast's kajal slip, over whatever
- * is open. The place is in the page from the start, so that a screen reader hears its words arrive, and an
- * open menu, which hides the page from one, leaves an `aria-live` region alone.
+ * Keeps the page when a press comes to nothing (lib/offline.ts), and says so over whatever is open. The
+ * server draws all of it but its words (offline-message.tsx). It stays until Close, until "Try again", which
+ * presses the same thing again, or until the page changes, and the next one waits until it has left.
+ *
+ * Its words have a place on the page from the start, so that a screen reader hears them arrive. The buttons
+ * stand beside them and are no part of them. An open menu hides the page from a screen reader, but for what
+ * has an `aria-live`: hence the one that is off, for the buttons.
  */
-export function OfflineLine() {
-  const [line, setLine] = useState({ words: "", press: 0 })
-  useEffect(() => keepPage((words) => setLine(({ press }) => ({ words, press: press + 1 }))), [])
-  useEffect(() => {
-    if (!line.words) return
-    const timer = setTimeout(() => setLine({ ...line, words: "" }), LINE_MS)
-    return () => clearTimeout(timer)
-  }, [line])
+export function OfflineLine({
+  icon,
+  className,
+  children,
+}: Readonly<{ icon: ReactNode; className: string; children: ReactNode }>) {
+  const router = useRouter()
+  const box = useRef<HTMLDivElement>(null)
+  const [line, setLine] = useState<Lost & { press: number }>()
+  const [isLeaving, setIsLeaving] = useState(false)
+  const next = useRef<Lost>(undefined)
+  const left = useRef<Promise<unknown>>(undefined)
+  const cameFrom = useRef<HTMLElement>(undefined)
+
+  const say = useCallback((lost?: Lost) => {
+    next.current = lost
+    setIsLeaving(true)
+    // With nothing there, the message comes at once.
+    left.current ??= new Promise<void>((done) =>
+      box.current!.className ? setTimeout(done, LEAVES_MS) : done()
+    )
+    void left.current.then(() => {
+      left.current = undefined
+      if (next.current !== lost) return
+      // The buttons go, and with them the focus of whoever pressed one by a key.
+      if (!lost && box.current!.contains(document.activeElement))
+        cameFrom.current?.focus({ preventScroll: true })
+      setIsLeaving(false)
+      // The same words at the next press are new ones, which a screen reader hears again.
+      setLine((before) => lost && { ...lost, press: (before?.press ?? 0) + 1 })
+    })
+  }, [])
+  useEffect(() => keepPage({ say, go: (address) => router.push(address) }), [say, router])
+  // The page keeps the message's room, and the gap of 24 px under it, at its end (theme.css).
+  useEffect(
+    () =>
+      document.documentElement.style.setProperty(
+        "--toast-height",
+        line ? `${box.current!.offsetHeight + 24}px` : ""
+      ),
+    [line]
+  )
+
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className="fixed inset-x-5 bottom-[calc(var(--buy-bar-height)+1rem)] z-60 md:inset-x-8 md:bottom-8 lg:inset-x-10"
+      ref={box}
+      aria-live="off"
+      data-leaving={isLeaving || undefined}
+      className={line && className}
+      onFocus={({ relatedTarget }) => {
+        if (relatedTarget instanceof HTMLElement && !box.current!.contains(relatedTarget))
+          cameFrom.current = relatedTarget
+      }}
+      onClick={({ target }) => {
+        const button = (target as Element).closest("button")
+        if (!button || !line || isLeaving) return
+        say()
+        if ("again" in button.dataset) line.again()
+      }}
     >
-      {line.words && (
-        // The same words at the next press are a new line, which a screen reader hears again.
-        <p
-          key={line.press}
-          className="flex min-h-14 w-fit max-w-full animate-toast-in items-center rounded-thumb border border-transparent bg-kajal px-4 py-2 font-medium text-cotton"
-        >
-          {line.words}
+      <div className="flex items-center gap-3">
+        {line && icon}
+        <p role="status" aria-live="polite">
+          {line && <span key={line.press}>{line.words}</span>}
         </p>
-      )}
+      </div>
+      {line && children}
     </div>
   )
 }
@@ -133,10 +188,11 @@ export function SearchForm({
       data-searching={searching || undefined}
       onInput={() => router.prefetch(action)}
       onSubmit={(event) => {
+        const form = event.currentTarget
         // Its word stays, and the browser's own error page never takes the store's place.
         if (!navigator.onLine) {
           event.preventDefault()
-          return sayOffline()
+          return sayLost(NOT_OPENED, () => form.requestSubmit())
         }
         const main = document.querySelector("main")!
         // An error, or a page of results that doesn't exist, takes the search page's place at its own
@@ -144,14 +200,16 @@ export function SearchForm({
         const searchPage = main.querySelector("[data-search-loader]")
         if (location.pathname === action && !searchPage) return
         event.preventDefault()
-        const form = event.currentTarget
         const term = String(new FormData(form).get("q"))
         // A search empties its field, so a second press of Search while it waits has no word to send.
         if (searching && !term) return
         const query = String(new URLSearchParams({ q: term }))
         const field = form.elements.namedItem("q") as HTMLInputElement
-        ifLost(() => {
-          if (field.value === field.defaultValue) field.value = term
+        ifLost({
+          undo: () => {
+            if (field.value === field.defaultValue) field.value = term
+          },
+          again: () => form.requestSubmit(),
         })
         search(() => router.push(`${action}?${query}`))
         form.reset()

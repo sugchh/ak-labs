@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { keepPage, NO_ANSWER, OFFLINE } from "./offline"
+import { ifLost, keepPage, type Lost } from "./offline"
 
 // What stands between Next.js's router and the browser's fetch. line.e2e.spec.ts presses links in a
 // browser; here are the cases that it can't bring about: an answer cut off halfway, a server in front of
@@ -9,7 +9,15 @@ import { keepPage, NO_ANSWER, OFFLINE } from "./offline"
 const HERE = "/shop"
 const ASKED = "/about?_rsc=abc"
 const change = { headers: { rsc: "1" } }
-const said: string[] = []
+// FRM-11, for a browser that knows that it is offline, and FRM-65 for any page that didn't come.
+const OFFLINE = "You’re offline."
+const NOT_OPENED = "That page didn’t open. Check your connection and try again."
+/** What the frame was told to say, and null each time that it was told to take its words away. */
+const said: (string | null)[] = []
+/** What presses the lost thing again. */
+let again: Lost["again"]
+/** The addresses that the router was asked to open. */
+const opened: string[] = []
 let answer: () => Promise<Response>
 let stop: () => void
 
@@ -34,21 +42,66 @@ const rowsThen = (end: (rest: ReadableStreamDefaultController) => void) =>
   )
 
 beforeEach(() => {
-  said.length = 0
+  said.length = opened.length = 0
   history.replaceState(null, "", HERE)
   vi.stubGlobal("fetch", () => answer())
-  stop = keepPage((words) => void said.push(words))
+  stop = keepPage({
+    say: (lost) => {
+      said.push(lost?.words ?? null)
+      if (lost) again = lost.again
+    },
+    go: (address) => void opened.push(address),
+  })
 })
 afterEach(() => {
   stop()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe("a page change that gets no answer", () => {
+  // A page change takes the words for the one before it away, hence the null.
   it("leaves the router waiting, and says so once", async () => {
     answer = () => Promise.reject(new TypeError("Failed to fetch"))
     expect(await outcome(fetch(ASKED, change))).toBe("still waiting")
-    expect(said).toEqual([OFFLINE])
+    expect(said).toEqual([null, NOT_OPENED])
+  })
+
+  // FRM-65
+  it.each(["nothing", "half of it"])(
+    "ends after ten seconds in which %s came, and an answer that comes later changes nothing",
+    async (came) => {
+      vi.useFakeTimers()
+      const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+      answer = async () => {
+        if (came === "nothing") await isTime
+        return new Response(
+          new ReadableStream({
+            async start(rest) {
+              rest.enqueue(new TextEncoder().encode("0:rows"))
+              await isTime
+              rest.close()
+            },
+          })
+        )
+      }
+      const read: string[] = []
+      void fetch(ASKED, change).then(async (whole) => read.push(await whole.text()))
+      await vi.advanceTimersByTimeAsync(9_999)
+      expect(said).toEqual([null])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(said).toEqual([null, NOT_OPENED])
+      goOn()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect([read, said]).toEqual([[], [null, NOT_OPENED]])
+    }
+  )
+
+  it("opens the same page at Try again", async () => {
+    answer = () => Promise.reject(new TypeError("Failed to fetch"))
+    await outcome(fetch("/shop?category=2&_rsc=abc", change))
+    again()
+    expect(opened).toEqual([`${location.origin}/shop?category=2`])
   })
 
   it("is one whose answer is cut off halfway, too", async () => {
@@ -60,13 +113,25 @@ describe("a page change that gets no answer", () => {
     )
     const waited = new Promise((resolve) => setTimeout(resolve, 40, "still waiting"))
     expect(await Promise.race([read, waited])).toBe("still waiting")
-    expect(said).toEqual([OFFLINE])
+    expect(said).toEqual([null, NOT_OPENED])
   })
 
   it.each([502, 503, 504])("is one that another server answers with %i", async (status) => {
     answer = async () => new Response("Bad Gateway", { status })
     expect(await outcome(fetch(ASKED, change))).toBe("still waiting")
-    expect(said).toEqual([NO_ANSWER])
+    expect(said).toEqual([null, NOT_OPENED])
+  })
+
+  // Another try on an error page. The router would load the page whole, and it would fail the same way.
+  it("is none when the store fails, and whoever asked for the page hears of it alone", async () => {
+    answer = async () => new Response("Internal Server Error", { status: 500 })
+    const fail = vi.fn()
+    ifLost({ fail })
+    expect(await outcome(fetch(`${HERE}?_rsc=abc`, change))).toBe("still waiting")
+    expect([said, fail.mock.calls.length]).toEqual([[null], 1])
+    // Nobody asks to hear of the next one, so the router has it, and the page's own error page shows.
+    expect(await outcome(fetch(ASKED, change))).toBe("answered")
+    expect(fail).toHaveBeenCalledTimes(1)
   })
 
   it("says nothing once another press has overtaken it", async () => {
@@ -77,7 +142,7 @@ describe("a page change that gets no answer", () => {
     expect(await (await fetch("/care-notes?_rsc=abc", change)).text()).toBe("0:rows")
     fail()
     expect(await overtaken).toBe("still waiting")
-    expect(said).toEqual([])
+    expect(said).toEqual([null, null])
   })
 })
 
@@ -107,32 +172,39 @@ it.each([
   expect(said).toEqual([])
 })
 
-describe("a press while the browser is offline", () => {
-  const press = (link: string, how: MouseEventInit = {}) => {
-    const box = document.body.appendChild(document.createElement("div"))
-    const [, attributes = "", href] = /^(\[.*\])?(.+)$/.exec(link)!
-    const anchor = Object.assign(document.createElement("a"), { href })
-    for (const [, name, value] of attributes.matchAll(/(\w+)=?(\w*)/g)) {
-      anchor.setAttribute(name!, value!)
-    }
-    // jsdom follows no link, and says so in its log.
-    anchor.addEventListener("click", (event) => event.preventDefault())
-    box.append(anchor)
-    // What is open over the page listens on the window too, and would close (close-on-back.ts).
-    const next = vi.fn()
-    addEventListener("click", next, { capture: true })
-    anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...how }))
-    removeEventListener("click", next, { capture: true })
-    box.remove()
-    return next.mock.calls.length === 0
+/** Presses a link, and says whether the press went no further. */
+function press(link: string, how: MouseEventInit = {}) {
+  const box = document.body.appendChild(document.createElement("div"))
+  const [, attributes = "", href] = /^(\[.*\])?(.+)$/.exec(link)!
+  const anchor = Object.assign(document.createElement("a"), { href })
+  for (const [, name, value] of attributes.matchAll(/(\w+)=?(\w*)/g)) {
+    anchor.setAttribute(name!, value!)
   }
-  beforeEach(() => void vi.spyOn(navigator, "onLine", "get").mockReturnValue(false))
-  afterEach(() => void vi.restoreAllMocks())
+  // jsdom follows no link, and says so in its log.
+  anchor.addEventListener("click", (event) => event.preventDefault())
+  box.append(anchor)
+  // What is open over the page listens on the window too, and would close (close-on-back.ts).
+  const next = vi.fn()
+  addEventListener("click", next, { capture: true })
+  anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...how }))
+  removeEventListener("click", next, { capture: true })
+  return { isStopped: next.mock.calls.length === 0, anchor, leave: () => box.remove() }
+}
+
+describe("a press while the browser is offline", () => {
+  let isOnline: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    isOnline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
 
   it.each(["/about", "/shop?sort=title", "https://museum.example.com/"])(
     "goes no further on a link to %s",
     (link) => {
-      expect(press(link)).toBe(true)
+      expect(press(link).isStopped).toBe(true)
       expect(said).toEqual([OFFLINE])
     }
   )
@@ -144,13 +216,43 @@ describe("a press while the browser is offline", () => {
     ["another tab", "[target=_blank]/about"],
     ["a file to keep", "[download]/invoice.pdf"],
   ])("goes on to %s, which leaves the page where it is", (_, link) => {
-    expect(press(link)).toBe(false)
+    expect(press(link).isStopped).toBe(false)
     expect(said).toEqual([])
   })
 
   it("goes on when it opens a tab of its own, or keeps what it leads to", () => {
-    expect(press("/about", { ctrlKey: true })).toBe(false)
-    expect(press("/about", { metaKey: true })).toBe(false)
-    expect(press("/about", { altKey: true })).toBe(false)
+    expect(press("/about", { ctrlKey: true }).isStopped).toBe(false)
+    expect(press("/about", { metaKey: true }).isStopped).toBe(false)
+    expect(press("/about", { altKey: true }).isStopped).toBe(false)
   })
+
+  it("presses the link again at Try again, and says so again while the line is still cut", () => {
+    const { anchor } = press("/about")
+    const pressed = vi.fn()
+    anchor.addEventListener("click", pressed)
+    again()
+    expect([said, pressed.mock.calls.length]).toEqual([[OFFLINE, OFFLINE], 0])
+    isOnline.mockReturnValue(true)
+    again()
+    expect(pressed).toHaveBeenCalledTimes(1)
+    // It is a new press, so the words for the one before it go.
+    expect(said).toEqual([OFFLINE, OFFLINE, null])
+  })
+
+  it("opens the link's page at Try again once the link has gone, and never while the line is cut", () => {
+    press("/about").leave()
+    again()
+    expect([said, opened]).toEqual([[OFFLINE, OFFLINE], []])
+    isOnline.mockReturnValue(true)
+    again()
+    expect(opened).toEqual([`${location.origin}/about`])
+  })
+})
+
+it("takes its words away as Back leaves the page, and not as something closes over it", () => {
+  dispatchEvent(new PopStateEvent("popstate"))
+  expect(said).toEqual([])
+  history.replaceState(null, "", "/about")
+  dispatchEvent(new PopStateEvent("popstate"))
+  expect(said).toEqual([null])
 })

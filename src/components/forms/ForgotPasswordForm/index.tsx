@@ -3,16 +3,16 @@
 import { Form } from "@/components/forms/Form"
 import { FormAnswer } from "@/components/forms/FormAnswer"
 import { FormItem } from "@/components/forms/FormItem"
+import { email } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { useFailure } from "@/lib/answers"
 import { send } from "@/lib/send"
 import Link from "next/link"
 import React, { Fragment, useCallback, useState } from "react"
-import { useForm } from "react-hook-form"
 
 type FormData = {
   email: string
@@ -20,14 +20,14 @@ type FormData = {
 
 export const ForgotPasswordForm: React.FC = () => {
   // A press that got no answer may have sent an email of its own.
-  const { failure, say, fail, isUnanswered } = useFailure()
+  const { form, failure, say, fail, isUnanswered } = useFields<FormData>()
   const [success, setSuccess] = useState(false)
 
   const {
     formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-  } = useForm<FormData>({ shouldFocusError: false })
+  } = form
 
   const onSubmit = useCallback(
     async (data: FormData) => {
@@ -63,11 +63,7 @@ export const ForgotPasswordForm: React.FC = () => {
               <Label htmlFor="email" className="mb-2">
                 Email address
               </Label>
-              <Input
-                id="email"
-                {...register("email", { required: "Please provide your email." })}
-                type="email"
-              />
+              <Input id="email" {...register("email", email)} type="email" />
             </FormItem>
 
             <SubmitButton

@@ -1,7 +1,8 @@
 import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { useEffect, useEffectEvent, useState } from "react"
+import { toast } from "sonner"
 
-import { NO_ANSWER, sayOffline } from "@/lib/offline"
+import { NO_ANSWER } from "@/lib/patience"
 
 type Cart = ReturnType<typeof useCart>["cart"]
 
@@ -26,7 +27,7 @@ export function useCartPress(change: () => Promise<void>, done?: () => void) {
 
   const tell = useEffectEvent((before: Cart) => {
     if (cart && cart !== before) done?.()
-    else sayOffline(NO_ANSWER)
+    else toast.error(NO_ANSWER, { id: "cart" })
   })
   useEffect(() => {
     if (ended) tell(ended.before)
