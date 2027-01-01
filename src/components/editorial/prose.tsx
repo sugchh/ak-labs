@@ -39,6 +39,8 @@ const ROLES = {
     paragraph: "text-lead leading-7 font-normal",
     list: "text-lead leading-7 font-normal",
   },
+  /** The words under a photograph, as wide as it is. */
+  caption: { block: "mt-2 first:mt-0", paragraph: "text-small", list: "text-small" },
 } as const
 const HEADINGS = {
   h1: "text-display",

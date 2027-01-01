@@ -62,7 +62,7 @@ const BLOCKS: Record<(typeof STORE_BLOCKS)[number], [block: Fields, shows: RegEx
   ],
   mediaBlock: [
     { media: PHOTOGRAPH },
-    /<img[^>]*alt="A loom".*<figcaption[^>]*>The loom at Birbhum</,
+    /<img[^>]*alt="A loom".*<figcaption[^>]*>.*The loom at Birbhum</,
   ],
   band: [
     { heading: "Who runs the stall", richText: words(line(say("A project of Nanritam."))) },
@@ -342,7 +342,25 @@ describe("a written page", () => {
     const caption = words(line(say("Ask on +91 98765 43210")))
     const media = { ...PHOTOGRAPH, caption }
     expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media }] })).toContain(
-      `>Ask on ${whole}</figcaption>`
+      `>Ask on ${whole}<`
+    )
+  })
+
+  it("draws a photograph's caption with its paragraphs, its links and its bold words", () => {
+    const caption = words(
+      line(say("The loom at "), say("Birbhum", 1)),
+      line(say("See "), link({ linkType: "custom", url: "/shop" }))
+    )
+    const markup = draw({
+      layout: [{ id: "1", blockType: "mediaBlock", media: { ...PHOTOGRAPH, caption } }],
+    })
+    expect(markup).toMatch(
+      /<figcaption[^>]*>.*<p[^>]*>The loom at <strong[^>]*>Birbhum<\/strong><\/p><p[^>]*>See <a href="\/shop"[^>]*>a link<\/a><\/p>.*<\/figcaption>/
+    )
+    // One that was emptied again leaves no room under the photograph.
+    const emptied = { ...PHOTOGRAPH, caption: words(line()) }
+    expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media: emptied }] })).not.toContain(
+      "<figcaption"
     )
   })
 

@@ -219,13 +219,12 @@ function Banner({ style, content, className }: BannerBlock & InPage) {
 /** A photograph across the page, with its caption under it, or nothing while there is none. */
 function Photograph({ media, className }: MediaBlock & InPage) {
   if (!isPhotograph(media)) return null
-  const caption = textOf(media.caption?.root)
   return (
     <figure className={`${pageContainer} ${className}`}>
       <PagePhotograph media={media} sizes="(min-width: 90rem) 1312px, 92vw" />
-      {caption && (
-        <figcaption className="mt-2 text-small text-dust">
-          <WrittenWords text={caption} />
+      {textOf(media.caption?.root).trim() && (
+        <figcaption className="mt-2 text-dust">
+          <Prose words={media.caption} as="caption" />
         </figcaption>
       )}
     </figure>
