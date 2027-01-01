@@ -140,6 +140,139 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
   await expect(again(page)).toHaveCount(0)
 })
 
+// FRM-65. What a shopper has left has nothing to say on the page that they read.
+test.describe("a page that doesn't come, left for another", () => {
+  const LAPTOP = "a phone holds the header's links in a menu"
+  const inHeader = (page: Page, name: string) =>
+    page.getByRole("navigation").first().getByRole("link", { name, exact: true })
+  const mainText = (page: Page) => page.getByRole("main").innerText()
+
+  /** Opens Care notes, and holds back the answer to each page change until it is told to let them go. */
+  async function holdAnswers(page: Page) {
+    await page.clock.install()
+    await page.goto("/care-notes")
+    await waitForStillPage(page)
+    await page.waitForLoadState("networkidle")
+    const before = await mainText(page)
+    const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+    const asked: string[] = []
+    const hold = () =>
+      page.route(/[?&]_rsc=/, async (route) => {
+        const request = route.request()
+        if (await request.headerValue("next-router-prefetch")) return route.continue()
+        asked.push(new URL(request.url()).pathname)
+        await isTime
+        await route.continue()
+      })
+    return { before, asked, goOn, hold }
+  }
+  /** Waits out the ten seconds of a press, and then what comes of it. */
+  async function giveUp(page: Page) {
+    await page.clock.fastForward(10_500)
+    await page.waitForTimeout(500)
+  }
+  async function expectLeftAlone(page: Page, address: string, words: string) {
+    await expect(page).toHaveURL(address)
+    await expect(again(page)).toHaveCount(0)
+    await expect.poll(() => mainText(page)).toBe(words)
+  }
+
+  for (const when of ["in time", "late"]) {
+    test(`by Back, says nothing, and changes nothing when it comes ${when}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, LAPTOP)
+      const { before, asked, goOn, hold } = await holdAnswers(page)
+      await inHeader(page, "Shop").click()
+      const apron = page.getByRole("main").getByRole("link", { name: /Apron/ }).first()
+      await expect(apron).toBeVisible()
+      await hold()
+      await apron.click()
+      await expect.poll(() => asked).toEqual(["/products/apron"])
+      await page.goBack()
+      if (when === "late") {
+        await giveUp(page)
+        await expectLeftAlone(page, "/care-notes", before)
+      }
+      goOn()
+      await page.waitForTimeout(500)
+      await expectLeftAlone(page, "/care-notes", before)
+      expect(asked).toEqual(["/products/apron"])
+    })
+
+    test(`by Back from its loader, says nothing, and changes nothing when it comes ${when}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, LAPTOP)
+      const { before, asked, goOn, hold } = await holdAnswers(page)
+      await hold()
+      await inHeader(page, "Shop").click()
+      await expect(page).toHaveURL("/shop")
+      await expect(page.locator("main [data-loader]").first()).toBeVisible()
+      await page.goBack()
+      if (when === "late") {
+        await giveUp(page)
+        await expectLeftAlone(page, "/care-notes", before)
+      }
+      goOn()
+      await page.waitForTimeout(500)
+      await expectLeftAlone(page, "/care-notes", before)
+      expect(asked).toEqual(["/shop"])
+    })
+  }
+
+  test("by a link whose page was fetched ahead, says nothing", async ({ page, isMobile }) => {
+    test.skip(isMobile, LAPTOP)
+    const { asked, hold } = await holdAnswers(page)
+    await inHeader(page, "Shop").click()
+    const apron = page.getByRole("main").getByRole("link", { name: /Apron/ }).first()
+    await expect(apron).toBeVisible()
+    await page.waitForLoadState("networkidle")
+    await hold()
+    await apron.click()
+    await expect.poll(() => asked).toEqual(["/products/apron"])
+    await inHeader(page, "Home").click()
+    const title = page.getByRole("heading", { level: 1, name: "Payload Ecommerce Template" })
+    await expect(title).toBeVisible()
+    await giveUp(page)
+    await expect(title).toBeVisible()
+    await expectLeftAlone(page, "/", await mainText(page))
+    // The case is about a press that asks the store for nothing.
+    expect(asked).toEqual(["/products/apron"])
+  })
+
+  test("by a link whose page doesn't come either, gives back the page that was read last", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, LAPTOP)
+    const { before, asked, goOn, hold } = await holdAnswers(page)
+    await hold()
+    await inHeader(page, "Shop").click()
+    await expect(page).toHaveURL("/shop")
+    // A press of nothing, and the next one on the loader that stands in the page's place.
+    await page.getByRole("main").click({ position: { x: 1, y: 1 } })
+    await page.clock.fastForward(5_000)
+    await page.getByRole("contentinfo").getByRole("link", { name: "Find my order" }).click()
+    await expect.poll(() => asked).toEqual(["/shop", "/find-order"])
+    await page.clock.fastForward(6_000)
+    await page.waitForTimeout(500)
+    await expect(again(page)).toHaveCount(0)
+    await giveUp(page)
+    await expectSaid(page, NOT_OPENED)
+    await expect(page).toHaveURL("/care-notes")
+    await expect.poll(() => mainText(page)).toBe(before)
+    goOn()
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL("/care-notes")
+    await again(page).click()
+    await expect(page).toHaveURL("/find-order")
+    await expect(again(page)).toHaveCount(0)
+  })
+})
+
 // FRM-11 and DESIGN.md, Toast. The drawing is a phone's.
 test.describe("the message that a press came to nothing", () => {
   const status = (page: Page) => page.getByRole("status")

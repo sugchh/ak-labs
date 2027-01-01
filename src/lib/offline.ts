@@ -58,12 +58,28 @@ const isWithinPage = (link: HTMLAnchorElement) =>
  */
 export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   say = frame.say
-  // Where the shopper pressed. The next page's loader can take the page's place before the request leaves.
-  let from = plain(location.href)
   let pressed: HTMLAnchorElement | undefined
-  // A page change stands until the next one starts.
+  // A page change stands until the next one starts, or until the shopper leaves it by a link or by Back,
+  // which may lead to a page that the browser holds and so ask nothing of the store.
   let latest = 0
-  const rememberPlace = () => void (from = plain(location.href))
+  let awaited: string | undefined
+  const overtake = () => {
+    awaited = undefined
+    return (latest += 1)
+  }
+  // The last page that came, and where the shopper pressed last. A loader takes the page's place, and the
+  // address, before the answer is there, so some steps of the history may lie between the two.
+  let from = plain(location.href)
+  let at = from
+  let steps = 0
+  const rememberPlace = () => {
+    const here = plain(location.href)
+    if (here !== awaited) {
+      from = here
+      steps = 0
+    } else if (here !== at) steps += 1
+    at = here
+  }
 
   /** Presses the link again. Once that has gone, as with a menu that closed, its page is opened. */
   const openAgain = (address: string, link: HTMLAnchorElement | undefined) => () => {
@@ -74,15 +90,16 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
 
   const lose = (turn: number, asked: string, { undo, again }: Change) => {
     if (turn !== latest) return
+    overtake()
     undo?.()
     const link = pressed && plain(pressed.href) === asked ? pressed : undefined
     sayLost(NOT_OPENED, again ?? openAgain(link?.href ?? asked, link))
-    const shown = plain(location.href)
-    if (shown === from && asked !== from) {
+    if (asked !== at && asked === plain(location.href)) steps += 1
+    at = from
+    if (steps > 0) history.go(-steps)
+    else if (asked !== from) {
       // The router still waits for the answer. Its own page, given again, lets it go.
       history.replaceState({ ...history.state, __NA: undefined }, "", location.href)
-    } else if (shown === asked && asked !== from) {
-      history.back()
     }
   }
 
@@ -97,11 +114,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     ) {
       return fetch(input, init)
     }
-    const turn = (latest += 1)
+    const turn = overtake()
     const change = nextChange
     nextChange = {}
     takeBack()
     const asked = plain(input instanceof Request ? input.url : String(input))
+    awaited = asked
     // A line can go quiet too, and leave the page waiting for ever. A later answer finds nobody waiting.
     const answer = await inTime(fetch(input, init)).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
@@ -118,8 +136,10 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
       async pull(rest) {
         const part = await inTime(reader.read()).catch(() => null)
         if (!part) lose(turn, asked, change)
-        else if (part.done) rest.close()
-        else rest.enqueue(part.value)
+        else if (part.done) {
+          if (turn === latest) awaited = undefined
+          rest.close()
+        } else rest.enqueue(part.value)
       },
       cancel: (reason) => reader.cancel(reason),
     })
@@ -134,7 +154,11 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     const link = linkPressed(event)
     if (!link || isWithinPage(link)) return
     pressed = link
-    if (navigator.onLine) return takeBack()
+    if (navigator.onLine) {
+      // The router asks nothing more for a page that it waits for already.
+      if (plain(link.href) !== awaited) overtake()
+      return takeBack()
+    }
     // The press goes no further, so a menu that the link stands in stays open too. What closes one on Back
     // listens on the window as well (close-on-back.ts).
     event.preventDefault()
@@ -142,8 +166,9 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     sayLost(NOT_OPENED, openAgain(link.href, link))
   }
   const onBack = () => {
+    overtake()
     // Something that closes over the page is a step in the history too, at the page's own address.
-    if (plain(location.href) !== from) takeBack()
+    if (plain(location.href) !== at) takeBack()
     rememberPlace()
   }
   addEventListener("click", onClick, true)
