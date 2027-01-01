@@ -5,14 +5,11 @@
 
 import { stepsHere } from "@/lib/history-steps"
 import { linkPressed } from "@/lib/link-press"
-import { inTime, NO_ANSWER, OFFLINE } from "@/lib/patience"
+import { inTime, isStoreAway, NO_ANSWER, OFFLINE, PATIENCE_MS } from "@/lib/patience"
 import { askParts, isFrameMissing, isPageMissing } from "@/lib/router-parts"
 
 /** What a page change says that didn't come. */
 const NOT_OPENED = `That page didn’t open. ${NO_ANSWER}`
-
-/** Whether a server in front of the store answered in its place, as while the store starts again. */
-export const isStoreAway = (status: number) => status >= 502 && status <= 504
 
 /** A press that came to nothing: what a shopper reads of it, and what presses the same thing again. */
 export type Lost = Readonly<{ words: string; again: () => void }>
