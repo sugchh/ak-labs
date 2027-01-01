@@ -8,9 +8,8 @@ import { Label } from "@/components/ui/label"
 import React from "react"
 
 import { Width } from "../Width"
-import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
 import { FormItem } from "@/components/forms/FormItem"
-import { wordsAbout } from "../wordsAbout"
+import { neededWords, wordsAbout } from "../wordsAbout"
 
 export const Checkbox: React.FC<
   CheckboxField & {
@@ -25,9 +24,7 @@ export const Checkbox: React.FC<
   }
 > = ({ name, defaultValue, errors, label, register, required: requiredFromProps, width }) => {
   const props = register(name, {
-    required: requiredFromProps
-      ? `${capitaliseFirstLetter(label || name)} is required.`
-      : undefined,
+    required: neededWords(label || name, requiredFromProps),
   })
   const { setValue } = useFormContext()
 

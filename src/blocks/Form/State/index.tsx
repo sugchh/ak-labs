@@ -15,6 +15,7 @@ import { Controller } from "react-hook-form"
 import { FormItem } from "@/components/forms/FormItem"
 
 import { Width } from "../Width"
+import { neededWords, wordsAbout } from "../wordsAbout"
 import { stateOptions } from "./options"
 
 export const State: React.FC<
@@ -29,10 +30,7 @@ export const State: React.FC<
 > = ({ name, control, errors, label, required, width }) => {
   return (
     <Width width={width}>
-      <FormItem
-        className="gap-0"
-        error={required && errors[name] ? "This field is required" : undefined}
-      >
+      <FormItem className="gap-0" error={wordsAbout(errors[name])}>
         <Label htmlFor={name}>{label}</Label>
         <Controller
           control={control}
@@ -58,7 +56,7 @@ export const State: React.FC<
               </Select>
             )
           }}
-          rules={{ required }}
+          rules={{ required: neededWords(label || name, required) }}
         />
       </FormItem>
     </Width>

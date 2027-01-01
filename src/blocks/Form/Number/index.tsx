@@ -7,8 +7,7 @@ import React from "react"
 
 import { Width } from "../Width"
 import { FormItem } from "@/components/forms/FormItem"
-import { wordsAbout } from "../wordsAbout"
-import { capitaliseFirstLetter } from "@/utilities/capitaliseFirstLetter"
+import { neededWords, wordsAbout } from "../wordsAbout"
 export const Number: React.FC<
   TextField & {
     errors: Partial<
@@ -28,9 +27,7 @@ export const Number: React.FC<
           id={name}
           type="number"
           {...register(name, {
-            required: requiredFromProps
-              ? `${capitaliseFirstLetter(label || name)} is required.`
-              : undefined,
+            required: neededWords(label || name, requiredFromProps),
           })}
         />
       </FormItem>
