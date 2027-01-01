@@ -209,6 +209,67 @@ describe("a written page", () => {
     expect(shown).toContain("We call it “fair”")
   })
 
+  // FRM-60: which way a mark turns rests on the words beside it, which bold or a link may hold.
+  it.each([
+    ["bold", [say('"'), say("dokra", 1), say('", she said')], "“dokra”, she said"],
+    ["the end of a bold word", [say("Asha", 1), say("'s sister")], "Asha’s sister"],
+    [
+      "a link",
+      [say('The "'), linkWith("Care notes", { url: "/care" }), say('" say')],
+      "The “Care notes” say",
+    ],
+    [
+      "a mark inside a link",
+      [say("See "), linkWith("'Care notes'", { url: "/care" })],
+      "See ‘Care notes’",
+    ],
+    ["code", [say("Type "), say(`it's "x"`, 16), say(`, isn't it`)], `Type it's "x", isn’t it`],
+    [
+      "an address in two parts",
+      [say("asha.o'"), say("brien@example.com", 1)],
+      "asha.o'brien@example.com",
+    ],
+  ])("turns the quotation marks of a whole paragraph, across %s", (_, parts, read) => {
+    for (const markup of [
+      body(line(...parts)),
+      body(part("list", [part("listitem", parts)], { tag: "ul", listType: "bullet" })),
+      body(part("heading", parts, { tag: "h2" })),
+    ]) {
+      const shown = markup.slice(markup.indexOf("</h1>")).replace(/<[^>]*>/g, "")
+      expect(shown.replaceAll("&#x27;", "'").replaceAll("&quot;", '"')).toBe(read)
+    }
+  })
+
+  it("turns the marks of each paragraph and each item of a list by its own words alone", () => {
+    const inner = part("list", [part("listitem", [say('"Two"')])], {
+      tag: "ul",
+      listType: "bullet",
+    })
+    const markup = body(
+      line(say('"One')),
+      part("list", [part("listitem", [say('5"')]), part("listitem", [inner])], { tag: "ul" })
+    )
+    expect(markup).toContain("“One</p>")
+    expect(markup).toContain("5&quot;</li>")
+    expect(markup).toContain("“Two”</li>")
+  })
+
+  // FRM-17
+  it("keeps a count whole in the greeting, the title and every heading", () => {
+    const say2 = (what: string) => `${what} in 2 days`
+    const row = { id: "1", icon: "truck", title: say2("Sent") }
+    const markup = draw({
+      title: say2("Made"),
+      hero: { type: "photographs", greeting: say2("Hello") },
+      layout: [
+        { id: "1", blockType: "statements", heading: say2("Packed"), statements: [row] },
+        { id: "2", blockType: "band", heading: say2("Bought"), richText: null },
+      ],
+    })
+    const whole = [...markup.matchAll(/(\w+) in <span class="inline-block[^>]*>2 days<\/span>/g)]
+    expect(whole.map(([, what]) => what)).toEqual(["Hello", "Made", "Packed", "Sent", "Bought"])
+  })
+
   // FRM-38
   it("never breaks a phone number on a button or under a photograph", () => {
     const whole = '<span class="whitespace-nowrap">+91 98765 43210</span>'

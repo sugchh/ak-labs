@@ -15,8 +15,9 @@ import { RichText, type JSXConverterArgs } from "@payloadcms/richtext-lexical/re
 import type { ComponentProps, ReactNode } from "react"
 
 import { WrittenLink } from "@/components/editorial/written-link"
-import { WrittenWords } from "@/components/editorial/written-words"
+import { PartOfWords } from "@/components/editorial/written-words"
 import { WholeWords } from "@/components/ui/whole-words"
+import { curly } from "@/lib/curly"
 import { textLink } from "@/lib/layout"
 import { addressOfTextLink } from "@/lib/link-address"
 
@@ -48,13 +49,14 @@ const HEADINGS = {
 
 type Words = ComponentProps<typeof RichText>["data"]
 type Args<Node extends SerializedLexicalNode> = JSXConverterArgs<Node>
+type Parent = { children: SerializedLexicalNode[] }
 
 /** What a node holds, drawn. */
 function inside({
   node,
   nodesToJSX,
 }: {
-  node: { children: SerializedLexicalNode[] }
+  node: Parent
   nodesToJSX: Args<SerializedLexicalNode>["nodesToJSX"]
 }): ReactNode {
   return nodesToJSX({ nodes: node.children })
@@ -70,6 +72,7 @@ export function textOf(node: SerializedLexicalNode | null | undefined): string {
 }
 
 // The editor keeps how a text looks as one number, a bit for each look.
+const CODE = 16
 const LOOKS: [bit: number, draw: (words: ReactNode) => ReactNode][] = [
   // The store's face has no italic, so emphasis is its 700, as DESIGN.md has it.
   [1, (words) => <strong className="font-bold">{words}</strong>],
@@ -80,8 +83,36 @@ const LOOKS: [bit: number, draw: (words: ReactNode) => ReactNode][] = [
   [64, (words) => <sup>{words}</sup>],
 ]
 
+/**
+ * Turns the straight quotation marks of a node's words curly, each paragraph, heading, item and cell as a whole,
+ * since bold or a link may hold the words beside a mark. Code stays as it was typed.
+ */
+function turnMarks(block: Parent) {
+  const parts: { text: string; format?: unknown }[] = []
+  const gather = ({ children }: Parent) => {
+    for (const child of children) {
+      if ("text" in child) parts.push(child as SerializedTextNode)
+      else if (child.type === "linebreak") parts.push({ text: "\n" })
+      else if ("children" in child) {
+        const isLink = child.type === "link" || child.type === "autolink"
+        ;(isLink ? gather : turnMarks)(child as Parent)
+      }
+    }
+  }
+  gather(block)
+  const isCode = ({ format }: (typeof parts)[number]) => Boolean(Number(format) & CODE)
+  const typed = parts.map((part) => (isCode(part) ? "x".repeat(part.text.length) : part.text))
+  const read = curly(typed.join(""))
+  let at = 0
+  for (const part of parts) {
+    const end = at + part.text.length
+    if (!isCode(part)) part.text = read.slice(at, end)
+    at = end
+  }
+}
+
 function text({ node }: Args<SerializedTextNode>) {
-  const words = <WrittenWords text={node.text} />
+  const words = <PartOfWords text={node.text} />
   return LOOKS.reduce(
     (drawn, [bit, draw]) => (node.format & bit ? draw(drawn) : drawn),
     words as ReactNode
@@ -136,6 +167,8 @@ export function Prose({
   as = "body",
 }: Readonly<{ words: Words | null | undefined; as?: keyof typeof ROLES }>) {
   if (!words) return null
+  const read = structuredClone(words)
+  turnMarks(read.root)
   const role = ROLES[as]
   const heading = (args: Args<SerializedHeadingNode>) => {
     const { tag } = args.node
@@ -161,7 +194,7 @@ export function Prose({
   }
   return (
     <RichText
-      data={words}
+      data={read}
       className="@container"
       converters={({ defaultConverters }) => ({
         ...defaultConverters,

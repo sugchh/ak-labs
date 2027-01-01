@@ -7,14 +7,13 @@ import { ChalkLine } from "@/components/editorial/chalk-aside"
 import { Prose, textOf } from "@/components/editorial/prose"
 import { Statements } from "@/components/editorial/statements"
 import { WrittenLink } from "@/components/editorial/written-link"
-import { WrittenWords } from "@/components/editorial/written-words"
+import { WrittenHeading, WrittenWords } from "@/components/editorial/written-words"
 import { PagePhotograph } from "@/components/information/page-photograph"
 import { PhotographField } from "@/components/information/photograph-field"
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Notice, type NoticeKind } from "@/components/ui/notice"
-import { WholeWords } from "@/components/ui/whole-words"
 import { curly } from "@/lib/curly"
 import { pageContainer, pageFrame, phoneInset6, phoneInset8 } from "@/lib/layout"
 import { addressOfLink } from "@/lib/link-address"
@@ -93,7 +92,7 @@ function Title({ title, words }: { title: string; words: Page["hero"]["richText"
   return (
     <div className="@container">
       <h1 className="text-display">
-        <WholeWords>{title}</WholeWords>
+        <WrittenHeading text={title} />
       </h1>
     </div>
   )

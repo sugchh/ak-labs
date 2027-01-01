@@ -13,13 +13,31 @@ describe("what the store owner typed, as a shopper reads it", () => {
     ["The label says \"Made by 'Asha'\"", "The label says “Made by ‘Asha’”"],
     ['("Dokra")', "(“Dokra”)"],
     ["From the '90s, and '24 too", "From the ’90s, and ’24 too"],
+    ["Rock 'n' roll, 'tis said", "Rock ’n’ roll, ’tis said"],
+    ["They say '20 pieces' and '5'", "They say ‘20 pieces’ and ‘5’"],
+    ["The letters 's' and 'd'", "The letters ‘s’ and ‘d’"],
+    ['"…and then", or "...and then"', "“…and then”, or “...and then”"],
+    ["\"Made by 'Asha'\"-the label", "“Made by ‘Asha’”-the label"],
     // The rest of a word whose start is bold, and so stands in a part of its own.
     ["'s sister", "’s sister"],
     ['", she said', "”, she said"],
     ["Already ‘curly’, “too”", "Already ‘curly’, “too”"],
     ["No quotes: 24 pieces", "No quotes: 24 pieces"],
   ])("%s", (typed, read) => {
-    expect(curly(typed)).toBe(read)
+    expect([curly(typed), curly(read)]).toEqual([read, read])
+  })
+
+  // The store's typefaces hold no primes, so a length keeps the marks it was typed with.
+  it.each([
+    [`A door of 5'6", or 5' 6"`, `A door of 5'6", or 5' 6"`],
+    [`6" x 4", and 6' tall`, `6" x 4", and 6' tall`],
+    [`The makers' 9" bowl isn't "small"`, `The makers’ 9" bowl isn’t “small”`],
+    [`"Size 42" and '42'`, "“Size 42” and ‘42’"],
+    [`"A 6" bowl", she said`, `“A 6" bowl”, she said`],
+    [`"It is 6" wide"`, `“It is 6" wide”`],
+    ["2024's first", "2024’s first"],
+  ])("leaves feet and inches alone: %s", (typed, read) => {
+    expect([curly(typed), curly(read)]).toEqual([read, read])
   })
 
   it.each([

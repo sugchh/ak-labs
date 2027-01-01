@@ -1,4 +1,4 @@
-import { curly } from "@/lib/curly"
+import { WrittenWords } from "@/components/editorial/written-words"
 
 // The chalk aside (DESIGN.md): a warm Hinglish line in Kalam 700, in neem, standing straight. One a
 // page at most beside the footer's, never on a fact, and the page reads the same without it. The words of a
@@ -13,7 +13,7 @@ const ASIDES = {
 export function ChalkLine({ words }: Readonly<{ words: string }>) {
   return (
     <p lang="hi-Latn" className="font-hand text-chalk text-neem">
-      {curly(words)}
+      <WrittenWords text={words} />
     </p>
   )
 }
