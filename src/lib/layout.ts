@@ -59,8 +59,12 @@ export const OFF_CHECKOUT = "group-has-[[data-checkout]]/page:hidden"
 export const ON_CHECKOUT = "group-has-[[data-checkout]]/page:flex"
 export const ON_PHONE_CHECKOUT = "max-md:group-has-[[data-checkout]]/page:inline-flex"
 
-/** The ground of an error page, whose sheet lies on cloth. */
-export const CLOTH_ON_ERROR_PAGE = "group-has-[[data-route-error]]/page:bg-cloth"
+// An error page's sheet lies on cloth, and the footer follows it. On a screen taller than the whole page the
+// cloth fills what is left, so the footer ends at the foot.
+export const ERROR_PAGE =
+  "has-[[data-route-error]]:flex has-[[data-route-error]]:min-h-svh has-[[data-route-error]]:flex-col"
+export const MAIN_OF_ERROR_PAGE =
+  "group-has-[[data-route-error]]/page:min-h-0 group-has-[[data-route-error]]/page:grow group-has-[[data-route-error]]/page:bg-cloth"
 
 /** A 44 px circle in the header. With the text enlarged it grows no wider than a fifth of the screen. */
 const circle = "inline-flex h-11 w-[min(2.75rem,20vw)] shrink-0"

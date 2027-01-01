@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 
+import { ifLost } from "@/lib/offline"
 import { takeFocus } from "@/lib/page-focus"
 
 /**
@@ -7,23 +8,38 @@ import { takeFocus } from "@/lib/page-focus"
  * too, so nothing that it holds by itself would know.
  */
 let hasTried = false
+const remember = (isTried: boolean) => void (hasTried = isTried)
 
 /**
  * "Try again" on a page that stopped. Its heading takes the focus as the page shows, and again after each
  * failure, so that a screen reader reads it.
  */
-export function useTryAgain<Box extends HTMLElement>(retry: () => void) {
+export function useTryAgain(retry: () => void) {
   /** What holds the heading. */
-  const box = useRef<Box>(null)
-  const [isTrying, startTrying] = useTransition()
-  const [isStillFailing] = useState(hasTried)
+  const box = useRef<HTMLDivElement>(null)
+  const [isPending, startTrying] = useTransition()
+  // A try that got no answer leaves the router waiting for ever, until the next one is answered.
+  const [isLost, setIsLost] = useState(false)
+  const [isStillFailing, setIsStillFailing] = useState(hasTried)
+  const readHeading = () => takeFocus(box.current!.querySelector("h1")!)
   useEffect(() => {
-    takeFocus(box.current!.querySelector("h1")!)
-    return () => void (hasTried = false)
+    readHeading()
+    return () => {
+      remember(false)
+      // The page is there, and "Try again" went with the focus.
+      if (document.activeElement === document.body)
+        document.querySelector("main")?.focus({ preventScroll: true })
+    }
   }, [])
   const tryAgain = () => {
-    hasTried = true
+    remember(true)
+    setIsLost(false)
+    ifLost(() => {
+      setIsLost(true)
+      setIsStillFailing(true)
+      readHeading()
+    }, tryAgain)
     startTrying(retry)
   }
-  return { box, isTrying, isStillFailing, tryAgain }
+  return { box, isTrying: isPending && !isLost, isStillFailing, tryAgain }
 }

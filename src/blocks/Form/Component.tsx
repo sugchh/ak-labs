@@ -3,14 +3,15 @@ import type { Form as FormType } from "@payloadcms/plugin-form-builder/types"
 
 import { useRouter } from "next/navigation"
 import React, { useCallback, useState } from "react"
-import { useForm, FormProvider } from "react-hook-form"
+import { FormProvider, type FieldValues } from "react-hook-form"
 import { RichText } from "@/components/RichText"
 import { Form } from "@/components/forms/Form"
+import { useFields } from "@/components/forms/useFields"
 import { FormAnswer } from "@/components/forms/FormAnswer"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { reasonOf, useFailure, type Refusal } from "@/lib/answers"
+import { reasonOf, type Refusal } from "@/lib/answers"
 import { send } from "@/lib/send"
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 
@@ -48,8 +49,12 @@ export const FormBlock: React.FC<
     introContent,
   } = props
 
-  const formMethods = useForm({
-    shouldFocusError: false,
+  const {
+    form: formMethods,
+    failure,
+    say,
+    fail,
+  } = useFields<FieldValues>({
     defaultValues: buildInitialFormState(formFromProps.fields),
   })
   const {
@@ -60,7 +65,6 @@ export const FormBlock: React.FC<
   } = formMethods
 
   const [hasSubmitted, setHasSubmitted] = useState<boolean>()
-  const { failure, say, fail } = useFailure()
   const router = useRouter()
 
   const onSubmit = useCallback(

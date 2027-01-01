@@ -5,6 +5,7 @@
 import { createContext, use, type ReactNode } from "react"
 
 import { WaitingButton } from "@/components/ui/waiting-button"
+import { useErrorPage, type ErrorPageProps } from "@/lib/error-page"
 import { ERROR_WORDS } from "@/lib/error-words"
 import { useTryAgain } from "@/lib/try-again"
 
@@ -22,10 +23,12 @@ export function ErrorPlace({
 
 /**
  * What a page shows when it couldn't load. `children` is what its own error page adds, such as a question
- * about a payment. Its marker lays the page's sheet on cloth (lib/layout.ts).
+ * about a payment. Its marker lays the page's sheet on cloth (lib/layout.ts). All that an error page does is
+ * here and not in its route's own file, which would be one more script of every page.
  */
-export function ErrorState({ retry, children }: { retry: () => void; children?: ReactNode }) {
-  const { box, ...page } = useTryAgain<HTMLDivElement>(retry)
+export function ErrorState({ children, ...failed }: ErrorPageProps & { children?: ReactNode }) {
+  useErrorPage(failed, `${ERROR_WORDS.tab} | ArtisanKatha`)
+  const { box, ...page } = useTryAgain(failed.retry)
   return (
     <FailedPage value={{ ...page, more: children }}>
       <div ref={box} data-route-error>

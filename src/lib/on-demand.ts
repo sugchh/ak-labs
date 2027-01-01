@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { flushSync } from "react-dom"
 
-import { NO_ANSWER, sayLost, takeBack } from "@/lib/offline"
-import { inTime } from "@/lib/patience"
+import { sayLost, takeBack } from "@/lib/offline"
+import { inTime, NO_ANSWER } from "@/lib/patience"
 
 // A module that an island fetches when a shopper first reaches for it, not in the page's first
 // load: the phone menu's drawer, with Base UI behind it. The trigger starts the fetch on pointer or

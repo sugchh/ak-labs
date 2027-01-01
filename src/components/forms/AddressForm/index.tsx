@@ -1,6 +1,5 @@
 "use client"
 import React, { useCallback } from "react"
-import { useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { defaultCountries as supportedCountries } from "@payloadcms/plugin-ecommerce/client/react"
@@ -17,12 +16,14 @@ import { titles } from "./constants"
 import { buttonVariants } from "@/components/ui/button"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { Message } from "@/components/Message"
-import { answerOf, Refused, useFailure } from "@/lib/answers"
+import { answerOf, Refused } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import { deepMergeSimple } from "payload/shared"
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
+import { needed } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 
 type AddressFormValues = {
   title?: string | null
@@ -69,20 +70,19 @@ export const AddressForm: React.FC<Props> = ({
   callback,
   skipSubmission,
 }) => {
+  const { form, failure, say, fail, isUnanswered } = useFields<AddressFormValues>({
+    defaultValues: initialData,
+  })
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting, submitCount },
     setValue,
-  } = useForm<AddressFormValues>({
-    shouldFocusError: false,
-    defaultValues: initialData,
-  })
+  } = form
 
   // Not the shop plugin's own way to save an address. That one asks nothing of the store unless the plugin
   // knows who is signed in, which one lost answer keeps from it until the page is loaded again.
   const { readShopAgain } = useAuth()
-  const { failure, say, fail, isUnanswered } = useFailure()
 
   const onSubmit = useCallback(
     async (data: AddressFormValues) => {
@@ -139,7 +139,7 @@ export const AddressForm: React.FC<Props> = ({
             <Input
               id="firstName"
               autoComplete="given-name"
-              {...register("firstName", { required: "First name is required." })}
+              {...register("firstName", needed("Enter your first name."))}
             />
           </FormItem>
 
@@ -148,7 +148,7 @@ export const AddressForm: React.FC<Props> = ({
             <Input
               autoComplete="family-name"
               id="lastName"
-              {...register("lastName", { required: "Last name is required." })}
+              {...register("lastName", needed("Enter your last name."))}
             />
           </FormItem>
         </div>
@@ -168,7 +168,7 @@ export const AddressForm: React.FC<Props> = ({
           <Input
             id="addressLine1"
             autoComplete="address-line1"
-            {...register("addressLine1", { required: "Address line 1 is required." })}
+            {...register("addressLine1", needed("Enter your house number and street."))}
           />
         </FormItem>
 
@@ -182,7 +182,7 @@ export const AddressForm: React.FC<Props> = ({
           <Input
             id="city"
             autoComplete="address-level2"
-            {...register("city", { required: "City is required." })}
+            {...register("city", needed("Enter your city."))}
           />
         </FormItem>
 
@@ -193,19 +193,14 @@ export const AddressForm: React.FC<Props> = ({
 
         <FormItem error={errors.postalCode?.message}>
           <Label htmlFor="postalCode">Zip Code*</Label>
-          <Input
-            id="postalCode"
-            {...register("postalCode", { required: "Postal code is required." })}
-          />
+          <Input id="postalCode" {...register("postalCode", needed("Enter your zip code."))} />
         </FormItem>
 
         <FormItem error={errors.country?.message}>
           <Label htmlFor="country">Country*</Label>
 
           <Select
-            {...register("country", {
-              required: "Country is required.",
-            })}
+            {...register("country", needed("Choose your country."))}
             onValueChange={(value) => {
               setValue("country", value, { shouldValidate: true })
             }}

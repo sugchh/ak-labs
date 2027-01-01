@@ -607,10 +607,11 @@ test.describe("the frame gives way", () => {
     }
   })
 
-  test("to an error page, which is calm", async ({ page }) => {
+  // ErrorLaptop and ErrorPhone draw the bar over the header.
+  test("in nothing to an error page, which has the whole frame round it", async ({ page }) => {
     await openAbout(page)
     await mark(page, "data-route-error")
-    await expect(announcement(page)).toBeHidden()
+    await expect(announcement(page)).toBeVisible()
     await expect(page.getByRole("contentinfo")).toBeVisible()
   })
 })

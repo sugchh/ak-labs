@@ -2,7 +2,7 @@ import { useCart } from "@payloadcms/plugin-ecommerce/client/react"
 import { useEffect, useEffectEvent, useState } from "react"
 import { toast } from "sonner"
 
-import { NO_ANSWER } from "@/lib/offline"
+import { NO_ANSWER } from "@/lib/patience"
 
 type Cart = ReturnType<typeof useCart>["cart"]
 

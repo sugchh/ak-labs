@@ -16,8 +16,14 @@ export const SonnerProvider = ({ children }: { children?: React.ReactNode }) => 
     return keepPage({
       say: (lost) => {
         if (shown !== undefined) toast.dismiss(shown)
-        const action = lost && { label: "Try again", onClick: lost.again }
-        shown = lost && toast.error(lost.words, { action })
+        // It stays until one of its buttons, or until the page changes.
+        shown =
+          lost &&
+          toast.error(lost.words, {
+            action: { label: "Try again", onClick: lost.again },
+            closeButton: true,
+            duration: Infinity,
+          })
       },
       go: (address) => router.push(address),
     })

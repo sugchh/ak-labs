@@ -333,8 +333,8 @@
   initial-value: 0px;
 }
 
-/* The room the bag's toast takes while it shows: its slip's height and the gap under it, which the
-   toast measures and writes on the root, and 0 without a toast. */
+/* The room that a toast takes while it shows, or the message that a press came to nothing: its slip's
+   height and the gap under it, which it measures and writes on the root, and 0 without one. */
 @property --toast-height {
   syntax: "<length>";
   inherits: true;

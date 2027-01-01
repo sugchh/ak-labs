@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { keepPage, type Lost } from "./offline"
+import { ifLost, keepPage, type Lost } from "./offline"
 
 // What stands between Next.js's router and the browser's fetch. line.e2e.spec.ts presses links in a
 // browser; here are the cases that it can't bring about: an answer cut off halfway, a server in front of
@@ -120,6 +120,17 @@ describe("a page change that gets no answer", () => {
     answer = async () => new Response("Bad Gateway", { status })
     expect(await outcome(fetch(ASKED, change))).toBe("still waiting")
     expect(said).toEqual([null, NOT_OPENED])
+  })
+
+  // The router would load the page whole, and it would fail the same way.
+  it("is none when the store fails on the page that is shown, and what asked for it hears alone", async () => {
+    answer = async () => new Response("Internal Server Error", { status: 500 })
+    const undone = vi.fn()
+    ifLost(undone, () => {})
+    expect(await outcome(fetch(`${HERE}?_rsc=abc`, change))).toBe("still waiting")
+    expect([said, undone.mock.calls.length]).toEqual([[null], 1])
+    // Another page that fails is loaded whole, so its own error page shows.
+    expect(await outcome(fetch(ASKED, change))).toBe("answered")
   })
 
   it("says nothing once another press has overtaken it", async () => {

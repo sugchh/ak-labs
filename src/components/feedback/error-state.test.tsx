@@ -29,7 +29,9 @@ const drawn = (
 ) =>
   renderToStaticMarkup(
     <ErrorPlace sheet={<ErrorSheet {...sheet} />}>
-      <ErrorState retry={() => {}}>{more}</ErrorState>
+      <ErrorState error={new Error()} reset={() => {}} retry={() => {}}>
+        {more}
+      </ErrorState>
     </ErrorPlace>
   )
 const text = (markup: string) =>

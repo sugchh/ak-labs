@@ -3,15 +3,16 @@
 import { Form } from "@/components/forms/Form"
 import { FormAnswer } from "@/components/forms/FormAnswer"
 import { FormItem } from "@/components/forms/FormItem"
+import { email as emailRule, needed } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { answerOf, useFailure } from "@/lib/answers"
+import { answerOf } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import React, { Fragment, useCallback, useState } from "react"
-import { useForm } from "react-hook-form"
 import { sendOrderAccessEmail } from "./sendOrderAccessEmail"
 
 type FormData = {
@@ -26,19 +27,16 @@ type Props = {
 export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
   const { user } = useAuth()
   // A press that got no answer may have sent an email of its own.
-  const { failure, say, fail, isUnanswered } = useFailure()
+  const { form, failure, say, fail, isUnanswered } = useFields<FormData>({
+    defaultValues: { email: initialEmail || user?.email },
+  })
   const [success, setSuccess] = useState(false)
 
   const {
     formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-  } = useForm<FormData>({
-    shouldFocusError: false,
-    defaultValues: {
-      email: initialEmail || user?.email,
-    },
-  })
+  } = form
 
   const onSubmit = useCallback(
     async ({ email, orderID }: FormData) => {
@@ -84,11 +82,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
           <Label htmlFor="email" className="mb-2">
             Email address
           </Label>
-          <Input
-            id="email"
-            {...register("email", { required: "Email is required." })}
-            type="email"
-          />
+          <Input id="email" {...register("email", emailRule)} type="email" />
         </FormItem>
         <FormItem error={errors.orderID?.message}>
           <Label htmlFor="orderID" className="mb-2">
@@ -96,9 +90,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
           </Label>
           <Input
             id="orderID"
-            {...register("orderID", {
-              required: "Order ID is required.",
-            })}
+            {...register("orderID", needed("Enter your order ID."))}
             type="text"
           />
         </FormItem>

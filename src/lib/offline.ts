@@ -4,10 +4,8 @@
 // as the line is gone, a form's too, and then sends it by itself, where a shopper should hear at once.
 
 import { linkPressed } from "@/lib/link-press"
-import { inTime } from "@/lib/patience"
+import { inTime, NO_ANSWER, OFFLINE } from "@/lib/patience"
 
-/** What a press says when nothing came back from the store. What didn't come may be named before it. */
-export const NO_ANSWER = "Check your connection and try again."
 /** What a page change says that didn't come. */
 export const NOT_OPENED = `That page didn’t open. ${NO_ANSWER}`
 
@@ -23,14 +21,14 @@ let say: Say = () => {}
  * it knows so. Each frame shows one such message at a time.
  */
 export const sayLost = (words: string, again: () => void) =>
-  say({ words: navigator.onLine ? words : "You’re offline.", again })
+  say({ words: navigator.onLine ? words : OFFLINE, again })
 /** Takes the message away, since the same thing is pressed anew or the page changes. */
 export const takeBack = () => say()
 
 let nextChange: { undo?: () => void; again?: () => void } = {}
 /**
  * What gives back what a press takes from the page, such as a search its word, if the page change that it
- * starts is lost, and what presses it again.
+ * starts is lost, and what presses it again. The same goes for the page that is shown, asked for again.
  */
 export const ifLost = (undo: () => void, again: () => void) => void (nextChange = { undo, again })
 
@@ -102,6 +100,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     const answer = await inTime(fetch(input, init)).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
       lose(turn, asked, change)
+      return never
+    }
+    if (answer.status >= 500 && asked === from) {
+      // The page that is shown was asked for again, and the store failed. The router would load it whole, and
+      // it would fail once more. What asked for it says so (try-again.ts).
+      if (turn === latest) change.undo?.()
       return never
     }
     // The line can drop halfway through the answer.

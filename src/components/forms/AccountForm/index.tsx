@@ -2,18 +2,18 @@
 
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
+import { email, needed, newPassword } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { useFailure } from "@/lib/answers"
 import { send } from "@/lib/send"
 import { User } from "@/payload-types"
 import { useAuth } from "@/providers/Auth"
 import { useRouter } from "next/navigation"
-import React, { Fragment, useCallback, useEffect, useRef, useState } from "react"
-import { useForm } from "react-hook-form"
+import React, { Fragment, useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 type FormData = {
@@ -26,18 +26,15 @@ type FormData = {
 export const AccountForm: React.FC = () => {
   const { setUser, user } = useAuth()
   const [changePassword, setChangePassword] = useState(false)
-  const { failure, say, fail } = useFailure()
-
+  const { form, failure, say, fail } = useFields<FormData>({
+    together: ["password", "passwordConfirm"],
+  })
   const {
     formState: { errors, isSubmitting, isDirty, submitCount },
     handleSubmit,
     register,
     reset,
-    watch,
-  } = useForm<FormData>({ shouldFocusError: false })
-
-  const password = useRef({})
-  password.current = watch("password", "")
+  } = form
 
   const router = useRouter()
 
@@ -113,11 +110,7 @@ export const AccountForm: React.FC = () => {
               <Label htmlFor="email" className="mb-2">
                 Email Address
               </Label>
-              <Input
-                id="email"
-                {...register("email", { required: "Please provide an email." })}
-                type="email"
-              />
+              <Input id="email" {...register("email", email)} type="email" />
             </FormItem>
 
             <FormItem error={errors.name?.message}>
@@ -126,7 +119,7 @@ export const AccountForm: React.FC = () => {
               </Label>
               <Input
                 id="name"
-                {...register("name", { required: "Please provide a name." })}
+                {...register("name", needed("Enter your first and last name."))}
                 type="text"
               />
             </FormItem>
@@ -154,11 +147,7 @@ export const AccountForm: React.FC = () => {
               <Label htmlFor="password" className="mb-2">
                 New password
               </Label>
-              <Input
-                id="password"
-                {...register("password", { required: "Please provide a new password." })}
-                type="password"
-              />
+              <Input id="password" {...register("password", newPassword)} type="password" />
             </FormItem>
 
             <FormItem error={errors.passwordConfirm?.message}>
@@ -168,8 +157,9 @@ export const AccountForm: React.FC = () => {
               <Input
                 id="passwordConfirm"
                 {...register("passwordConfirm", {
-                  required: "Please confirm your new password.",
-                  validate: (value) => value === password.current || "The passwords do not match",
+                  ...needed("Enter the same password again."),
+                  validate: (value, { password }) =>
+                    value === password || "The two passwords don’t match.",
                 })}
                 type="password"
               />

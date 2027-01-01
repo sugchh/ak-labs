@@ -125,6 +125,15 @@ export function OfflineLine({
     })
   }, [])
   useEffect(() => keepPage({ say, go: (address) => router.push(address) }), [say, router])
+  // The page keeps the message's room, and the gap of 24 px under it, at its end (theme.css).
+  useEffect(
+    () =>
+      document.documentElement.style.setProperty(
+        "--toast-height",
+        line ? `${box.current!.offsetHeight + 24}px` : ""
+      ),
+    [line]
+  )
 
   return (
     <div

@@ -16,7 +16,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { readFrame } from "@/lib/data/frame"
-import { CLOTH_ON_ERROR_PAGE, mainRoom } from "@/lib/layout"
+import { ERROR_PAGE, MAIN_OF_ERROR_PAGE, mainRoom } from "@/lib/layout"
 import { WHO_IS_SIGNED_IN } from "@/lib/who-is-signed-in"
 import { getServerSideURL } from "@/utilities/getURL"
 
@@ -44,7 +44,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
     <html lang="en-IN" className={`${ui.variable} ${chalk.variable}`}>
       {/* The bar, the header and the footer read from here which page is shown: the checkout, an
           error page, or one that covers a phone's screen (lib/layout.ts). */}
-      <body className="group/page">
+      <body className={`group/page ${ERROR_PAGE}`}>
         {/* The header's account waits for this answer, and for the scripts that draw it. Asked for now, the
             answer is there when they run, so it costs no round trip of its own (lib/header-account.ts). */}
         <link rel="preload" as="fetch" href={WHO_IS_SIGNED_IN} crossOrigin="anonymous" />
@@ -54,7 +54,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         <AnnouncementBar sentences={frame.announcement} />
         <SiteHeader frame={frame} />
         {/* It takes the focus from the skip link, and after a page change. A screen magnifier follows. */}
-        <main id="content" tabIndex={-1} className={`${mainRoom} ${CLOTH_ON_ERROR_PAGE}`}>
+        <main id="content" tabIndex={-1} className={`${mainRoom} ${MAIN_OF_ERROR_PAGE}`}>
           <NoScript>
             <NoScriptSheet whatsApp={whatsApp} hours={hours} />
           </NoScript>

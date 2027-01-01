@@ -6,7 +6,7 @@ import { Mark } from "@/components/layout/mark"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { WholeWords } from "@/components/ui/whole-words"
 import { answerHours } from "@/lib/copy"
-import { centredSheet, mainRoom, pageContainer } from "@/lib/layout"
+import { centredSheet, mainRoom, pageContainer, phoneInset4 } from "@/lib/layout"
 import { phoneText, whatsAppHref } from "@/lib/phone"
 
 // A loader waits for a script to bring the page, and the template hides its pages until one has run, so
@@ -36,7 +36,7 @@ export function NoScriptSheet({
 }) {
   return (
     <div className={`flex items-center bg-cloth ${mainRoom}`}>
-      <div className={`${pageContainer} grow py-[20px]`}>
+      <div className={`${pageContainer} min-w-0 grow py-[20px]`}>
         <section className={`${centredSheet} pt-9 pb-6 md:py-12`}>
           <Mark className="size-18" />
           <h1 className="@container mt-6 w-full text-h1">
@@ -46,7 +46,7 @@ export function NoScriptSheet({
           {whatsApp && (
             <a
               href={whatsAppHref(whatsApp)}
-              className={`${buttonVariants({ variant: "outline", size: "lg" })} mt-7 w-full md:w-auto`}
+              className={`${buttonVariants({ variant: "outline", size: "lg" })} ${phoneInset4} mt-7 w-full flex-wrap md:w-auto`}
             >
               <MessageCircleIcon size={20} aria-hidden="true" focusable="false" />
               {phoneText(whatsApp)}

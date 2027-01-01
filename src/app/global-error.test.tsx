@@ -22,12 +22,12 @@ describe("the page for one that couldn't load at all", () => {
     const imported = [...read("global-error.tsx").matchAll(/ from "(.+)"|import "(.+)"/g)]
     expect(imported.map(([, from, bare]) => from ?? bare)).toEqual([
       "next/navigation",
+      "react",
       "@/components/layout/mark",
-      "@/components/ui/waiting-button",
       "@/lib/error-page",
       "@/lib/error-words",
+      "@/lib/patience",
       "@/lib/paying",
-      "@/lib/try-again",
     ])
   })
 
@@ -54,6 +54,8 @@ describe("the page for one that couldn't load at all", () => {
     expect(rule("h1", laptop)).toContain(token("text-h1"))
     expect(rule("h1", laptop)).toContain(`line-height: ${token("text-h1--line-height")}`)
     expect(rule("main")).toContain(`box-shadow: ${token("shadow-rest")}`)
+    expect(rule("button")).toContain(`box-shadow: ${token("shadow-button")}`)
+    expect(rule("a, button")).toContain(`box-shadow: ${token("shadow-outline")}`)
     expect(rule("a:focus-visible, button:focus-visible")).toBe(
       "outline: 2px solid #221c16; outline-offset: 0; box-shadow: 0 0 0 5px #fce7b8"
     )

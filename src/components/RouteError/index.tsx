@@ -14,7 +14,7 @@ const WIDE = "mx-auto mt-4 flex w-full items-center justify-center rounded-full 
  */
 export function RouteError({ children, ...props }: ErrorPageProps & { children?: ReactNode }) {
   useErrorPage(props, ERROR_WORDS.tab)
-  const { box, isTrying, isStillFailing, tryAgain } = useTryAgain<HTMLDivElement>(props.retry)
+  const { box, isTrying, isStillFailing, tryAgain } = useTryAgain(props.retry)
   return (
     <div
       ref={box}
@@ -28,7 +28,7 @@ export function RouteError({ children, ...props }: ErrorPageProps & { children?:
       </p>
       {children}
       <WaitingButton
-        className={`${WIDE} bg-blue-600 text-white hover:opacity-90`}
+        className={`${WIDE} bg-blue-600 text-white hover:bg-blue-700`}
         waiting={ERROR_WORDS.trying}
         isWaiting={isTrying}
         onClick={tryAgain}

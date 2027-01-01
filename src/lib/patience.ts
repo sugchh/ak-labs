@@ -1,3 +1,8 @@
+/** What a press says when the browser knows that it is offline. */
+export const OFFLINE = "You’re offline."
+/** What a press says when nothing came back from the store. What didn't come may be named before it. */
+export const NO_ANSWER = "Check your connection and try again."
+
 /** How long a press waits for the store, so that a line that has gone quiet ends in words. */
 export const PATIENCE_MS = 10_000
 

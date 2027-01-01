@@ -8,7 +8,7 @@ import { heard, listen } from "./checks"
 // it is working, and what it keeps and says when no answer comes. The template's forms stand here for the
 // ones that later steps build from the same parts.
 
-const NO_ANSWER = "Check your connection, then try again."
+const NO_ANSWER = "Check your connection and try again."
 type Shopper = { email: string; password: string }
 
 type Form = {
@@ -307,6 +307,9 @@ for (const form of [...FORMS, CREATE_ACCOUNT]) {
   })
 }
 
+// FRM-71. The same words for an empty email and for a mistyped one.
+const EMAIL = "Enter your email, like name@example.com."
+
 // FRM-68. What a form refuses by itself, before it asks the store. Each opens with one field that it won't take.
 const REFUSED_FIELDS: {
   form: string
@@ -322,7 +325,7 @@ const REFUSED_FIELDS: {
     },
     button: "Continue",
     field: "Email",
-    words: "Email is required.",
+    words: EMAIL,
   },
   {
     form: "Create account",
@@ -333,7 +336,7 @@ const REFUSED_FIELDS: {
     },
     button: "Create Account",
     field: "Confirm Password",
-    words: "The passwords do not match",
+    words: "The two passwords don’t match.",
   },
   {
     form: "Forgot password",
@@ -342,7 +345,7 @@ const REFUSED_FIELDS: {
     },
     button: "Forgot Password",
     field: "Email address",
-    words: "Please provide your email.",
+    words: EMAIL,
   },
   {
     form: "Your details",
@@ -354,7 +357,7 @@ const REFUSED_FIELDS: {
     },
     button: "Update Account",
     field: "Email Address",
-    words: "Please provide an email.",
+    words: EMAIL,
   },
   {
     form: "a new address",
@@ -366,7 +369,7 @@ const REFUSED_FIELDS: {
     },
     button: "Submit",
     field: "City*",
-    words: "City is required.",
+    words: "Enter your city.",
   },
   {
     form: "a new address's country",
@@ -378,7 +381,7 @@ const REFUSED_FIELDS: {
     },
     button: "Submit",
     field: "Country*",
-    words: "Country is required.",
+    words: "Choose your country.",
   },
   {
     form: "Find my order",
@@ -388,7 +391,7 @@ const REFUSED_FIELDS: {
     },
     button: "Find order",
     field: "Order ID",
-    words: "Order ID is required.",
+    words: "Enter your order ID.",
   },
 ]
 for (const { form, open, button, field, words } of REFUSED_FIELDS) {
@@ -419,6 +422,222 @@ for (const { form, open, button, field, words } of REFUSED_FIELDS) {
     })
     await expect(refused).toHaveAttribute("data-read-again")
     await expectRead()
+  })
+}
+
+// FRM-71. Each form with its fields as they open, and the words under each one that it refuses. The browser's
+// own bubble would hold back the press, and show itself over the first of them alone.
+const EMPTY_FORMS: {
+  form: string
+  open: (page: Page, shopper: Shopper, admin: Shopper) => Promise<void>
+  button: string
+  /** What is typed wrong, by the field's label. */
+  typed?: Record<string, string>
+  words: Record<string, string>
+}[] = [
+  {
+    form: "Sign in",
+    open: async (page) => void (await page.goto("/login")),
+    button: "Continue",
+    words: { Email: EMAIL, Password: "Enter your password." },
+  },
+  {
+    form: "Create account",
+    open: async (page) => void (await page.goto("/create-account")),
+    button: "Create Account",
+    typed: { "Email Address": "asha@example", "New password": "short" },
+    words: {
+      "Email Address": EMAIL,
+      "New password": "Use at least 8 characters.",
+      "Confirm Password": "Enter the same password again.",
+    },
+  },
+  {
+    form: "Forgot password",
+    open: async (page) => void (await page.goto("/forgot-password")),
+    button: "Forgot Password",
+    typed: { "Email address": "asha" },
+    words: { "Email address": EMAIL },
+  },
+  {
+    form: "Your details",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account")
+      await expect(page.getByLabel("Email Address")).toHaveValue(shopper.email)
+    },
+    button: "Update Account",
+    typed: { "Email Address": "asha@" },
+    words: { "Email Address": EMAIL, Name: "Enter your first and last name." },
+  },
+  {
+    form: "a new password",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account")
+      await expect(page.getByLabel("Email Address")).toHaveValue(shopper.email)
+      await page.getByRole("button", { name: "click here" }).click()
+    },
+    button: "Change Password",
+    typed: { "New password": "seven77" },
+    words: {
+      "New password": "Use at least 8 characters.",
+      "Confirm password": "Enter the same password again.",
+    },
+  },
+  {
+    form: "a new address",
+    open: async (page, shopper) => {
+      await signIn(page, shopper)
+      await page.goto("/account/addresses")
+      await page.getByRole("button", { name: "Add a new address" }).click()
+    },
+    button: "Submit",
+    words: {
+      "First name*": "Enter your first name.",
+      "Last name*": "Enter your last name.",
+      "Address line 1*": "Enter your house number and street.",
+      "City*": "Enter your city.",
+      "Zip Code*": "Enter your zip code.",
+      "Country*": "Choose your country.",
+    },
+  },
+  {
+    form: "Find my order",
+    open: async (page) => void (await page.goto("/find-order")),
+    button: "Find order",
+    typed: { "Email address": "asha@example" },
+    words: { "Email address": EMAIL, "Order ID": "Enter your order ID." },
+  },
+  {
+    form: "a form on a written page",
+    open: async (page, _, admin) => {
+      await signIn(page, admin)
+      const preview = { path: "/contact", previewSecret: KEYS.PREVIEW_SECRET }
+      await page.goto(`/next/preview?${new URLSearchParams(preview)}`)
+    },
+    button: "Send",
+    typed: { "Your email": "asha@" },
+    words: { "Your email": EMAIL },
+  },
+  {
+    form: "the checkout's email",
+    open: async (page) => {
+      await page.goto("/products/apron")
+      await page.getByRole("button", { name: "Add to cart" }).click()
+      await expect(page.getByRole("button", { name: /^Cart/ })).toHaveText("Cart•1")
+      await page.goto("/checkout")
+    },
+    button: "Continue as guest",
+    words: { "Email Address": EMAIL },
+  },
+]
+for (const { form, open, button, typed = {}, words } of EMPTY_FORMS) {
+  test(`${form}: a field that is empty or mistyped has the store's own words under it, and its first change takes them away`, async ({
+    page,
+    newShopper,
+    admin,
+  }) => {
+    await open(page, newShopper, admin)
+    await fill(page, typed)
+    const field = (label: string) => page.getByLabel(label, { exact: true })
+    await page.getByRole("button", { name: button, exact: true }).click()
+    for (const [label, said] of Object.entries(words)) {
+      await expect(field(label)).toHaveAccessibleDescription(said)
+    }
+
+    // FRM-70. A letter more is still a wrong email and a short password, and nobody is told so meanwhile.
+    for (const [label, said] of Object.entries(words)) {
+      if (label === "Country*") continue
+      await field(label).press("End")
+      await field(label).pressSequentially("x")
+      await expect(field(label)).not.toHaveAttribute("aria-invalid", "true")
+      await expect(field(label)).not.toHaveAccessibleDescription(said)
+      await field(label).pressSequentially("y")
+      await expect(field(label)).not.toHaveAttribute("aria-invalid", "true")
+    }
+    // The words come back at the next press.
+    const [[first, said]] = Object.entries(words) as [[string, string]]
+    await field(first).fill("")
+    await page.getByRole("button", { name: button, exact: true }).click()
+    await expect(field(first)).toHaveAccessibleDescription(said)
+  })
+}
+
+// FRM-70. What a form says of a press, a refusal or a lost line, is over once anything in it is typed anew.
+test("the words of a form's last press go at the first change to any of its fields", async ({
+  page,
+  newShopper,
+}) => {
+  await page.goto("/login")
+  await fill(page, { Email: newShopper.email, Password: "wrong-one" })
+  const button = page.getByRole("button", { name: "Continue" })
+  for (const [words, cut] of [
+    [/credentials provided\. Try again\./, async () => {}],
+    [NO_ANSWER, () => page.context().setOffline(true)],
+  ] as const) {
+    await cut()
+    await button.click()
+    await expect(page.getByText(words)).toBeVisible()
+    await page.getByLabel("Password", { exact: true }).press("End")
+    await page.keyboard.type("x")
+    await expect(page.getByText(words)).toHaveCount(0)
+  }
+})
+
+// Two fields that one check is about.
+test("the words that two passwords differ go at a change to either", async ({ page }) => {
+  await page.goto("/create-account")
+  const typed = { "Email Address": "asha@example.com", "New password": "not-for-production" }
+  await fill(page, { ...typed, "Confirm Password": "another" })
+  for (const label of ["New password", "Confirm Password"]) {
+    await page.getByRole("button", { name: "Create Account" }).click()
+    await expect(page.getByText("The two passwords don’t match.")).toBeVisible()
+    await page.getByLabel(label, { exact: true }).press("End")
+    await page.keyboard.type("x")
+    await expect(page.getByText("The two passwords don’t match.")).toHaveCount(0)
+  }
+})
+
+// FRM-65. Every form waits by the same two parts of lib/answers.ts and lib/send.ts: Sign in sends to Payload's
+// own API, and Find my order calls a server action.
+for (const name of ["Sign in", "Find my order"]) {
+  test(`${name}: a press that gets no answer in ten seconds ends, and a late answer changes nothing`, async ({
+    page,
+    newShopper,
+    admin,
+  }) => {
+    const form = FORMS.find((each) => each.name === name)!
+    await form.open(page, newShopper, admin)
+    const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+    const { times, stop } = await answerForm(page, form, async (route) => {
+      const answer = await route.fetch()
+      await isTime
+      // The browser may have given the request up by now.
+      await route.fulfill({ response: answer }).catch(() => {})
+    })
+    const button = page.locator("button[type=submit]")
+    const pressed = Date.now()
+    await button.click()
+    await expect(button).toHaveAccessibleName(form.button[1])
+    await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+    expect(Date.now() - pressed).toBeGreaterThan(9_900)
+    expect(Date.now() - pressed).toBeLessThan(13_000)
+    await expect(button).toHaveAccessibleName(form.button[0])
+    await expect(button).toBeFocused()
+
+    const { pathname } = new URL(page.url())
+    goOn()
+    await page.waitForTimeout(1_000)
+    await expect(page).toHaveURL(pathname)
+    await expect(page.getByRole("alert").getByText(NO_ANSWER)).toBeVisible()
+    for (const [field, words] of Object.entries(form.typed)) {
+      await expect(page.getByLabel(field, { exact: true })).toHaveValue(words)
+    }
+    expect(times()).toBe(1)
+    await stop()
+    await button.click()
+    await form.done(page)
   })
 }
 

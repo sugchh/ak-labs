@@ -2,18 +2,18 @@
 
 import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
+import { email, needed } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SubmitButton } from "@/components/ui/submit-button"
-import { useFailure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef, useTransition } from "react"
-import { useForm } from "react-hook-form"
+import React, { useCallback, useState, useTransition } from "react"
 
 type FormData = {
   email: string
@@ -23,7 +23,7 @@ type FormData = {
 export const LoginForm: React.FC = () => {
   const searchParams = useSearchParams()
   const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ""
-  const redirect = useRef(
+  const [redirect] = useState(() =>
     getSafeRedirect({
       fallbackTo: "/account",
       redirectTo: searchParams.get("redirect") ?? "",
@@ -31,27 +31,26 @@ export const LoginForm: React.FC = () => {
   )
   const { login } = useAuth()
   const router = useRouter()
-  const { failure, say, fail } = useFailure()
-
   const [isLeaving, leave] = useTransition()
 
+  const { form, failure, say, fail } = useFields<FormData>()
   const {
     formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-  } = useForm<FormData>({ shouldFocusError: false })
+  } = form
 
   const onSubmit = useCallback(
     async (data: FormData) => {
       say(null)
       try {
         await login(data)
-        leave(() => router.push(redirect.current))
+        leave(() => router.push(redirect))
       } catch (error) {
         fail(error, "There was an error with the credentials provided. Try again.")
       }
     },
-    [login, router, say, fail]
+    [login, router, redirect, say, fail]
   )
 
   return (
@@ -60,11 +59,7 @@ export const LoginForm: React.FC = () => {
       <div className="flex flex-col gap-8">
         <FormItem error={errors.email?.message}>
           <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            {...register("email", { required: "Email is required." })}
-          />
+          <Input id="email" type="email" {...register("email", email)} />
         </FormItem>
 
         <FormItem error={errors.password?.message}>
@@ -72,7 +67,7 @@ export const LoginForm: React.FC = () => {
           <Input
             id="password"
             type="password"
-            {...register("password", { required: "Please provide a password." })}
+            {...register("password", needed("Enter your password."))}
           />
         </FormItem>
 

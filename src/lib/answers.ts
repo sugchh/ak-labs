@@ -1,8 +1,7 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation"
 import { useCallback, useState } from "react"
 
-import { NO_ANSWER } from "@/lib/offline"
-import { inTime } from "@/lib/patience"
+import { inTime, NO_ANSWER } from "@/lib/patience"
 import { NoAnswer, StoreFault } from "@/lib/send"
 
 // What a form makes of the answer to its press, or of none. A form that would do its work twice asks first
