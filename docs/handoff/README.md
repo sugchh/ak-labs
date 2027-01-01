@@ -9,6 +9,7 @@ Where the work on tickets #4, #5 and #6 stands, for a session that knows nothing
 The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuytr`, `claude/cart-at-sign-in`, `ticket-4-about`, `ticket-4-frame`, `ticket-5`, `ticket-6` and `review-fixes`.
 
 - [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
+- [review-fixes.md](review-fixes.md) says what the fixes of the last review left open, and what may surprise you in them.
 - "Left for later steps", at the end of [step 1](../spec/01-store-frame.md), lists what each later step still owes.
 
 ## What is open
