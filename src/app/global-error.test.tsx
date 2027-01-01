@@ -53,6 +53,13 @@ describe("the page for one that couldn't load at all", () => {
     expect(rule("h1")).toContain("font-size: min(1.75rem, 14vw); line-height: 1.1786")
     expect(rule("h1", laptop)).toContain(token("text-h1"))
     expect(rule("h1", laptop)).toContain(`line-height: ${token("text-h1--line-height")}`)
+    for (const [property, name] of [
+      ["font-size", "text-lead"],
+      ["line-height", "text-lead--line-height"],
+      ["font-weight", "text-lead--font-weight"],
+    ]) {
+      expect(rule("h1 \\+ p")).toContain(`${property}: ${token(name!)}`)
+    }
     expect(rule("main")).toContain(`box-shadow: ${token("shadow-rest")}`)
     expect(rule("button")).toContain(`box-shadow: ${token("shadow-button")}`)
     expect(rule("a, button")).toContain(`box-shadow: ${token("shadow-outline")}`)
@@ -61,6 +68,13 @@ describe("the page for one that couldn't load at all", () => {
     )
     // A size in px would stay as it is when a browser's own setting enlarges the text.
     expect(drawnAt("/")).not.toMatch(/font(?:-size)?: [^;}]*\dpx/)
+  })
+
+  // FRM-69: a screen reader hears words come only in a place that it knows of already.
+  it("has a place for the words of a lost press from the start, which takes no room", () => {
+    expect(drawnAt("/")).toContain('</h1><p role="status"></p>')
+    expect(drawnAt("/")).toContain("\nh1 + p { margin: 0;")
+    expect(drawnAt("/")).toContain("\nh1 + p:not(:empty) { margin:")
   })
 
   // FRM-14

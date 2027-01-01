@@ -373,9 +373,11 @@ test("a page that couldn't load at all has the logo, a way home and another try"
   await expectDrawnSheet(page, isMobile)
 
   // FRM-11 and FRM-65. Nothing else keeps this page while the line is cut, before the press or after it.
+  await expect(sentence(page)).toHaveText("")
   await page.route("/about", (route) => route.abort("connectionreset"))
   await page.getByRole("button", { name: "Try again" }).click()
   await expect(page.getByText("Check your connection and try again.")).toBeVisible()
+  await expect(sentence(page)).toHaveText("Check your connection and try again.")
   await expect(failed).toBeFocused()
   await page.unroute("/about")
   await page.context().setOffline(true)
