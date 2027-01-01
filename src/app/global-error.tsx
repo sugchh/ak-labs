@@ -80,7 +80,7 @@ export default function GlobalError({ retry }: ErrorPageProps) {
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the whole page comes again */}
           <a href="/" className="logo" aria-label="artisankatha, home">
             {/* The store's mark (mark.tsx). Its 20 stitches are one dashed line here, since their outlines
-                would weigh on every page. */}
+                would weigh on every page. The line starts between two of them, where no end of it shows. */}
             <svg viewBox="0 0 120 120" width="72" height="72" aria-hidden="true" focusable="false">
               <circle cx="60" cy="60" r="60" fill="#f2b035" />
               <circle
@@ -92,6 +92,8 @@ export default function GlobalError({ retry }: ErrorPageProps) {
                 stroke="#221c16"
                 strokeWidth="5"
                 strokeDasharray="10.11 7.89"
+                strokeDashoffset="-4"
+                transform="rotate(-4 60 60)"
               />
               <path d={KA} transform="translate(28.07,81.56) scale(0.7658)" fill="#221c16" />
             </svg>
