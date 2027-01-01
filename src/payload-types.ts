@@ -440,13 +440,13 @@ export interface CallToActionBlock {
 export interface Page {
   id: number;
   /**
-   * The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none.
+   * The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.
    */
   title: string;
   publishedOn?: string | null;
   hero: {
     /**
-     * How the page opens, over its other parts.
+     * How the page opens, over its other parts. "Words beside photographs" is there for About alone, whose Slug has to be "about".
      */
     type: 'photographs' | 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
     /**
@@ -503,7 +503,7 @@ export interface Page {
     media?: (number | null) | Media;
   };
   /**
-   * The parts of the page under its opening, in this order.
+   * The parts of the page under its opening, in this order. Each of "Band of words" and "Statements with icons" is there for About alone, whose Slug has to be "about".
    */
   layout: (
     | BandBlock
