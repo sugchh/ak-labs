@@ -12,7 +12,6 @@ import { useTheme } from "@/providers/Theme"
 import { Elements } from "@stripe/react-stripe-js"
 import { loadStripe } from "@stripe/stripe-js"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import React, { Suspense, useEffect, useState } from "react"
 
 import { cssVariables } from "@/cssVariables"
@@ -34,9 +33,10 @@ const stripe = loadStripe(apiKey)
 
 export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
-  const router = useRouter()
   const { cart } = useCart()
-  const [error, setError] = useState<Failure | null>(null)
+  /** Why the last press came to nothing, and the cart that it was about: the words go as that changes (FRM-70). */
+  const [failure, setFailure] = useState<(Failure & { about: typeof cart }) | null>(null)
+  const error = failure?.about === cart ? failure : null
   const { theme } = useTheme()
   /** The email that a guest gave. */
   const [email, setEmail] = useState("")
@@ -48,7 +48,7 @@ export const CheckoutPage: React.FC = () => {
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   /** Changes an address. What the last press said was about the one before, so it goes (FRM-70). */
   const change = (set: typeof setBillingAddress, address?: Partial<Address>) => {
-    setError(null)
+    setFailure(null)
     set(address)
   }
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
@@ -83,7 +83,7 @@ export const CheckoutPage: React.FC = () => {
   }, [])
 
   const initiatePaymentIntent = async (paymentID: string) => {
-    setError(null)
+    setFailure(null)
     setIsOpeningPayment(true)
     try {
       const paymentData = (await paymentAnswer(
@@ -101,14 +101,10 @@ export const CheckoutPage: React.FC = () => {
       }
     } catch (error) {
       const isSoldOut = error instanceof PaymentRefused && error.code === "OutOfStock"
-      setError(
-        failureOf(
-          error,
-          isSoldOut
-            ? "One or more items in your cart are out of stock."
-            : "An error occurred while initiating payment."
-        )
-      )
+      const refused = isSoldOut
+        ? "One or more items in your cart are out of stock."
+        : "An error occurred while initiating payment."
+      setFailure({ ...failureOf(error, refused), about: cart })
     } finally {
       setIsOpeningPayment(false)
     }
@@ -170,7 +166,7 @@ export const CheckoutPage: React.FC = () => {
             <GuestEmail
               isGiven={email !== ""}
               give={(typed) => {
-                setError(null)
+                setFailure(null)
                 setEmail(typed)
               }}
             />
@@ -218,7 +214,7 @@ export const CheckoutPage: React.FC = () => {
             checked={billingAddressSameAsShipping}
             disabled={Boolean(paymentData || (!user && !email))}
             onCheckedChange={(state) => {
-              setError(null)
+              setFailure(null)
               setBillingAddressSameAsShipping(state as boolean)
             }}
           />
@@ -279,18 +275,6 @@ export const CheckoutPage: React.FC = () => {
           // With nothing to say, it takes no room in the column.
           <div className={error ? "my-8" : "absolute"}>
             <Message error={error} />
-
-            {error && (
-              <Button
-                onClick={(e) => {
-                  e.preventDefault()
-                  router.refresh()
-                }}
-                variant="default"
-              >
-                Try again
-              </Button>
-            )}
           </div>
         )}
 
