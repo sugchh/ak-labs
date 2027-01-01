@@ -39,9 +39,10 @@ export function NoScriptSheet({
       <div className={`${pageContainer} min-w-0 grow py-[20px]`}>
         <section className={`${centredSheet} pt-9 pb-6 md:py-12`}>
           <Mark className="size-18" />
-          <h1 className="@container mt-6 w-full text-h1">
+          {/* The page's own words follow the sheet, and the page's h1 is theirs. */}
+          <h2 className="@container mt-6 w-full text-h1">
             <WholeWords>This store needs JavaScript.</WholeWords>
-          </h1>
+          </h2>
           <p className="mt-3 text-lead">Turn it on{whatsApp && ", or WhatsApp us"}.</p>
           {whatsApp && (
             <a

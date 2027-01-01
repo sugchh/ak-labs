@@ -46,6 +46,7 @@ test("the sheet fills what About's screen has left, in its middle, and the page'
   const { width, height } = isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
   await page.setViewportSize({ width, height })
   await page.goto("/about")
+  await expect(page.locator("main h1")).toHaveText(["About the stall"])
   const box = async (place: string) => (await page.locator(place).boundingBox())!
   const [main, ground, sheet, title] = await Promise.all(
     ["main", "main noscript > div", "main noscript section", "main > :not(noscript) h1"].map(box)
