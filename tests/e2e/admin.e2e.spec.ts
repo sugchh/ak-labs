@@ -74,19 +74,26 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText(`"Statements with icons" ${words}`)).toBeVisible()
   })
 
-  /** Opens the live preview of a page beside its form. */
-  async function openPreview(page: Page, name: string) {
-    await page.goto("/admin/collections/pages")
-    await page.getByRole("link", { name, exact: true }).click()
-    await page.getByRole("button", { name: "Live Preview" }).click()
-    const preview = page.frameLocator("iframe#live-preview-iframe")
-    await expect(preview.getByRole("heading", { level: 1, name })).toBeVisible()
-    return preview
+  /** Opens the live preview of a page beside its form. The list of pages may hold it on a later page of its own. */
+  async function openPreview(page: Page, slug: string) {
+    const { doc, address } = await addressOf(page, "pages", slug)
+    await page.goto(`/admin/collections/pages/${doc.id}`)
+    const frame = page.locator("iframe#live-preview-iframe")
+    // The form stands in the page before its scripts run, and a press so early does nothing.
+    await expect(async () => {
+      if (!(await frame.isVisible()))
+        await page.getByRole("button", { name: "Live Preview" }).click()
+      await expect(frame).toBeVisible({ timeout: 2_000 })
+    }).toPass()
+    const preview = frame.contentFrame()
+    // A draft over the page may have another title.
+    await expect(preview.getByRole("heading", { level: 1 })).toBeVisible()
+    return { doc, address, preview }
   }
 
   // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
-    const preview = await openPreview(page, "About the stall")
+    const { preview } = await openPreview(page, "about")
 
     await page.locator('input[name="title"]').fill("A draft about the stall")
     await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
@@ -97,21 +104,19 @@ test.describe("Admin Panel", () => {
   test("the live preview of a page in the template's frame shows what is typed in its rich text", async ({
     page,
   }) => {
-    const preview = await openPreview(page, "Care notes")
-    const words = page.locator('.rich-text-lexical [contenteditable="true"]').first()
-    await expect(words).toHaveText("Care notes")
-    await words.click()
-    await page.keyboard.press("End")
-    await page.keyboard.type(" for silk")
-    await expect(preview.getByRole("heading", { name: "Care notes for silk" })).toBeVisible()
+    const { preview } = await openPreview(page, "care-notes")
+    await page.locator(".rich-text-lexical h1").first().click()
+    await page.keyboard.press("ControlOrMeta+A")
+    const words = `Care notes for silk, ${randomUUID().slice(0, 8)}`
+    await page.keyboard.type(words)
+    await expect(preview.getByText(words)).toBeVisible()
   })
 
   // The form saves a draft at each pause, with whatever nobody has filled in yet.
   test("the live preview shows a page whose title, button and heading have no words yet", async ({
     page,
   }) => {
-    const { doc, address } = await addressOf(page, "pages", "about")
-    const preview = await openPreview(page, doc.title)
+    const { doc, address, preview } = await openPreview(page, "about")
     const empty = { link: { type: "custom", url: "/shop", label: null, appearance: "default" } }
     const save = async (data: object) =>
       expect(await page.request.patch(`${address}?draft=true&autosave=true`, { data })).toBeOK()
