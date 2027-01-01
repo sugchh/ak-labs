@@ -217,3 +217,13 @@ test("keeps an edge round the band and round the statements in forced colours", 
     expect(edges).toEqual(sides.map(() => true))
   }
 })
+
+test("a photograph that doesn't load shows its words in its place", async ({ page }) => {
+  await page.route("**/_next/image?*", (route) => route.abort("connectionreset"))
+  await openAbout(page)
+  const print = page.getByRole("main").getByRole("img", { name: "A necklace of red beads" })
+  await expect
+    .poll(() => print.evaluate((each: HTMLImageElement) => each.complete && !each.naturalWidth))
+    .toBe(true)
+  await expect(print).toHaveCSS("color", "rgb(34, 28, 22)")
+})

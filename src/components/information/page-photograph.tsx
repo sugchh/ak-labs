@@ -44,8 +44,10 @@ export function PagePhotograph({
     loading: fetch === "lazy" ? "lazy" : "eager",
     fetchPriority: fetch === "first" ? "high" : undefined,
   })
+  // Next.js makes the words of an image see-through, and they are all that shows of one that doesn't load.
+  const style = { ...props.style, color: undefined }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- getImageProps wrote this img's attributes
-    <img {...props} alt={alt} className={className} />
+    <img {...props} style={style} alt={alt} className={className} />
   )
 }

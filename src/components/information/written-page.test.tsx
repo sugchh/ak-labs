@@ -364,6 +364,16 @@ describe("a written page", () => {
     )
   })
 
+  // Next.js makes an image's own words see-through, which are all that a shopper has of one that is lost.
+  it("lets a photograph that didn't load show its words", () => {
+    const markup = draw({
+      hero: { type: "photographs", photographs: [PHOTOGRAPH] },
+      layout: [{ id: "1", blockType: "mediaBlock", media: PHOTOGRAPH }],
+    })
+    expect(markup.match(/<img/g)).toHaveLength(2)
+    expect(markup).not.toMatch(/<img[^>]*style="[^"]*color:/)
+  })
+
   // The digits at its end and the word after them look like a count.
   it.each([
     ["bold", say("+91 98765 43210", 1)],
