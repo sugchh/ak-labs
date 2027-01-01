@@ -142,7 +142,6 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
 
 // FRM-65. What a shopper has left has nothing to say on the page that they read.
 test.describe("a page that doesn't come, left for another", () => {
-  const LAPTOP = "a phone holds the header's links in a menu"
   const inHeader = (page: Page, name: string) =>
     page.getByRole("navigation").first().getByRole("link", { name, exact: true })
   const mainText = (page: Page) => page.getByRole("main").innerText()
@@ -182,7 +181,7 @@ test.describe("a page that doesn't come, left for another", () => {
       page,
       isMobile,
     }) => {
-      test.skip(isMobile, LAPTOP)
+      test.skip(isMobile, "a phone holds the header's links in a menu")
       const { before, asked, goOn, hold } = await holdAnswers(page)
       await inHeader(page, "Shop").click()
       const apron = page.getByRole("main").getByRole("link", { name: /Apron/ }).first()
@@ -205,7 +204,7 @@ test.describe("a page that doesn't come, left for another", () => {
       page,
       isMobile,
     }) => {
-      test.skip(isMobile, LAPTOP)
+      test.skip(isMobile, "a phone holds the header's links in a menu")
       const { before, asked, goOn, hold } = await holdAnswers(page)
       await hold()
       await inHeader(page, "Shop").click()
@@ -224,7 +223,7 @@ test.describe("a page that doesn't come, left for another", () => {
   }
 
   test("by a link whose page was fetched ahead, says nothing", async ({ page, isMobile }) => {
-    test.skip(isMobile, LAPTOP)
+    test.skip(isMobile, "a phone holds the header's links in a menu")
     const { asked, hold } = await holdAnswers(page)
     await inHeader(page, "Shop").click()
     const apron = page.getByRole("main").getByRole("link", { name: /Apron/ }).first()
@@ -247,7 +246,7 @@ test.describe("a page that doesn't come, left for another", () => {
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, LAPTOP)
+    test.skip(isMobile, "a phone holds the header's links in a menu")
     const { before, asked, goOn, hold } = await holdAnswers(page)
     await hold()
     await inHeader(page, "Shop").click()

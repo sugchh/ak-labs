@@ -19,6 +19,7 @@
 const STORE = [
   "src/app/(store)/**/*.{ts,tsx}",
   "src/components/{editorial,feedback,information,layout,ui}/**/*.{ts,tsx}",
+  "src/components/icons/drawn.tsx",
   "src/lib/**/*.{ts,tsx}",
 ]
 // The template's parts that stand in the same folders. The step that replaces one takes it off.
