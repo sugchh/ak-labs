@@ -131,10 +131,12 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    business: Business;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    business: BusinessSelect<false> | BusinessSelect<true>;
   };
   locale: null;
   widgets: {
@@ -437,10 +439,23 @@ export interface CallToActionBlock {
  */
 export interface Page {
   id: number;
+  /**
+   * The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.
+   */
   title: string;
   publishedOn?: string | null;
   hero: {
-    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    /**
+     * How the page opens, over its other parts. "Words beside photographs" is there for About alone, whose Slug has to be "about".
+     */
+    type: 'photographs' | 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    /**
+     * A warm word in Hinglish over the page's heading, in green handwriting, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.
+     */
+    greeting?: string | null;
+    /**
+     * Shown at the top of the page, under its heading: one or two sentences. The page's title is the heading, unless you write one here with the style Heading 1.
+     */
     richText?: {
       root: {
         type: string;
@@ -456,6 +471,9 @@ export interface Page {
       };
       [k: string]: unknown;
     } | null;
+    /**
+     * The buttons under those words, two at most. The first one is yellow.
+     */
     links?:
       | {
           link: {
@@ -475,9 +493,21 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Shown beside the words on a laptop, and under them on a phone: up to six, each cropped to an upright 4 by 5. They go down one column and then the next, in this order. What each one shows is said to a screen reader in the words that you give the photograph itself.
+     */
+    photographs?: (number | Media)[] | null;
+    /**
+     * Shown beside the words on a laptop, and under them on a phone.
+     */
     media?: (number | null) | Media;
   };
+  /**
+   * The parts of the page under its opening, in this order. Each of "Band of words" and "Statements with icons" is there for About alone, whose Slug has to be "about".
+   */
   layout: (
+    | BandBlock
+    | StatementsBlock
     | CallToActionBlock
     | ContentBlock
     | MediaBlock
@@ -503,6 +533,70 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BandBlock".
+ */
+export interface BandBlock {
+  /**
+   * The heading on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall". Up to 60 letters.
+   */
+  heading: string;
+  /**
+   * Shown beside the heading on a laptop, and under it on a phone. Two to four short paragraphs read best.
+   */
+  richText: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'band';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementsBlock".
+ */
+export interface StatementsBlock {
+  /**
+   * The heading on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works". Up to 60 letters.
+   */
+  heading: string;
+  /**
+   * The statements on the band, each under its icon: three side by side on a tablet and a laptop, and one under another on a phone. A fourth starts a new row.
+   */
+  statements?:
+    | {
+        /**
+         * The drawing in the yellow disc over the statement.
+         */
+        icon: 'hand' | 'camera' | 'box' | 'truck' | 'heart' | 'place';
+        /**
+         * The statement's name, in bold under the icon, such as "Wrapped and boxed". Up to 40 letters.
+         */
+        title: string;
+        /**
+         * A sentence or two under the name. Up to 200 letters.
+         */
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'statements';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1190,6 +1284,7 @@ export interface PagesSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        greeting?: T;
         richText?: T;
         links?:
           | T
@@ -1206,11 +1301,14 @@ export interface PagesSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        photographs?: T;
         media?: T;
       };
   layout?:
     | T
     | {
+        band?: T | BandBlockSelect<T>;
+        statements?: T | StatementsBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
@@ -1232,6 +1330,33 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BandBlock_select".
+ */
+export interface BandBlockSelect<T extends boolean = true> {
+  heading?: T;
+  richText?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementsBlock_select".
+ */
+export interface StatementsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  statements?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1785,6 +1910,88 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Header {
   id: number;
+  /**
+   * The sentences of the bar over the header, two at most. With none, there is no bar.
+   */
+  announcement?:
+    | {
+        sentence: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The row under the header, on a tablet and wider. A link shows only while its page exists.
+   */
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'categories';
+                value: number | Category;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The rows of the menu, on a phone and a tablet.
+   */
+  menuLinks?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'categories';
+                value: number | Category;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The rows under Help, at the menu's foot.
+   */
+  helpLinks?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'categories';
+                value: number | Category;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        icon: 'help' | 'delivery' | 'cash' | 'order';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The header of the pages that still have the shop template's design.
+   */
   navItems?:
     | {
         link: {
@@ -1809,6 +2016,61 @@ export interface Header {
  */
 export interface Footer {
   id: number;
+  /**
+   * The footer's columns of links. A link shows only while its page exists, and a column only while one of its links does.
+   */
+  columns?:
+    | {
+        heading: string;
+        links?:
+          | {
+              link: {
+                type?: ('reference' | 'custom') | null;
+                newTab?: boolean | null;
+                reference?:
+                  | ({
+                      relationTo: 'pages';
+                      value: number | Page;
+                    } | null)
+                  | ({
+                      relationTo: 'categories';
+                      value: number | Category;
+                    } | null);
+                url?: string | null;
+                label: string;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The links of the footer's last line, beside the seller's names.
+   */
+  legalLinks?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'categories';
+                value: number | Category;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The footer of the pages that still have the shop template's design.
+   */
   navItems?:
     | {
         link: {
@@ -1829,9 +2091,85 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "business".
+ */
+export interface Business {
+  id: number;
+  projectOf?: string | null;
+  /**
+   * The body that sells the products, and the holder of the GSTIN.
+   */
+  legalName?: string | null;
+  gstin?: string | null;
+  /**
+   * A sentence or two for the footer of every page.
+   */
+  blurb?: string | null;
+  /**
+   * It goes on from "We answer from".
+   */
+  supportHours?: string | null;
+  /**
+   * With the country's code, such as +91 98765 43210.
+   */
+  whatsApp?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
+  announcement?:
+    | T
+    | {
+        sentence?: T;
+        id?: T;
+      };
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  menuLinks?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  helpLinks?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        icon?: T;
+        id?: T;
+      };
   navItems?:
     | T
     | {
@@ -1855,6 +2193,40 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
+  columns?:
+    | T
+    | {
+        heading?: T;
+        links?:
+          | T
+          | {
+              link?:
+                | T
+                | {
+                    type?: T;
+                    newTab?: T;
+                    reference?: T;
+                    url?: T;
+                    label?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
+  legalLinks?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
   navItems?:
     | T
     | {
@@ -1869,6 +2241,21 @@ export interface FooterSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "business_select".
+ */
+export interface BusinessSelect<T extends boolean = true> {
+  projectOf?: T;
+  legalName?: T;
+  gstin?: T;
+  blurb?: T;
+  supportHours?: T;
+  whatsApp?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

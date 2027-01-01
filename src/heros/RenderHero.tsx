@@ -14,12 +14,10 @@ const heroes = {
 
 export const RenderHero: React.FC<Page["hero"]> = (props) => {
   const { type } = props || {}
-
-  if (!type || type === "none") return null
+  // The store's own design draws the opening with photographs (components/information/written-page.tsx).
+  if (!type || type === "none" || type === "photographs") return null
 
   const HeroToRender = heroes[type]
-
-  if (!HeroToRender) return null
 
   return <HeroToRender {...props} />
 }

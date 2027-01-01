@@ -3,29 +3,29 @@
 import { Media } from "@/components/Media"
 import { Message } from "@/components/Message"
 import { Price } from "@/components/Price"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { failureOf, type Failure } from "@/lib/answers"
 import { useAuth } from "@/providers/Auth"
 import { useTheme } from "@/providers/Theme"
 import { Elements } from "@stripe/react-stripe-js"
 import { loadStripe } from "@stripe/stripe-js"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import React, { Suspense, useCallback, useEffect, useState } from "react"
+import React, { Suspense, useEffect, useState } from "react"
 
 import { cssVariables } from "@/cssVariables"
 import { CheckoutForm } from "@/components/forms/CheckoutForm"
 import { useAddresses, useCart, usePayments } from "@payloadcms/plugin-ecommerce/client/react"
 import { CheckoutAddresses } from "@/components/checkout/CheckoutAddresses"
 import { clientSecretOf } from "@/components/checkout/clientSecretOf"
+import { paymentAnswer, PaymentRefused } from "@/components/checkout/paymentAnswer"
 import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 import type { CartItem } from "@/components/Cart"
 import type { Address } from "@/payload-types"
 import { Checkbox } from "@/components/ui/checkbox"
 import { AddressItem } from "@/components/addresses/AddressItem"
-import { FormItem } from "@/components/forms/FormItem"
-import { toast } from "sonner"
+import { GuestEmail } from "@/components/checkout/GuestEmail"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 
 const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
@@ -33,23 +33,27 @@ const stripe = loadStripe(apiKey)
 
 export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
-  const router = useRouter()
   const { cart } = useCart()
-  const [error, setError] = useState<null | string>(null)
+  /** Why the last press came to nothing, and the cart that it was about: the words go as that changes (FRM-70). */
+  const [failure, setFailure] = useState<(Failure & { about: typeof cart }) | null>(null)
+  const error = failure?.about === cart ? failure : null
   const { theme } = useTheme()
-  /**
-   * State to manage the email input for guest checkout.
-   */
+  /** The email that a guest gave. */
   const [email, setEmail] = useState("")
-  const [emailEditable, setEmailEditable] = useState(true)
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
   const clientSecret = clientSecretOf(paymentData)
   const { initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
+  /** Changes an address. What the last press said was about the one before, so it goes (FRM-70). */
+  const change = (set: typeof setBillingAddress, address?: Partial<Address>) => {
+    setFailure(null)
+    set(address)
+  }
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
   const [isProcessingPayment, setProcessingPayment] = useState(false)
+  const [isOpeningPayment, setIsOpeningPayment] = useState(false)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
 
@@ -75,38 +79,36 @@ export const CheckoutPage: React.FC = () => {
       setBillingAddress(undefined)
       setBillingAddressSameAsShipping(true)
       setEmail("")
-      setEmailEditable(true)
     }
   }, [])
 
-  const initiatePaymentIntent = useCallback(
-    async (paymentID: string) => {
-      try {
-        const paymentData = (await initiatePayment(paymentID, {
+  const initiatePaymentIntent = async (paymentID: string) => {
+    setFailure(null)
+    setIsOpeningPayment(true)
+    try {
+      const paymentData = (await paymentAnswer(
+        initiatePayment(paymentID, {
           additionalData: {
             ...(email ? { customerEmail: email } : {}),
             billingAddress,
             shippingAddress: billingAddressSameAsShipping ? billingAddress : shippingAddress,
           },
-        })) as Record<string, unknown>
+        })
+      )) as Record<string, unknown>
 
-        if (paymentData) {
-          setPaymentData(paymentData)
-        }
-      } catch (error) {
-        const errorData = error instanceof Error ? JSON.parse(error.message) : {}
-        let errorMessage = "An error occurred while initiating payment."
-
-        if (errorData?.cause?.code === "OutOfStock") {
-          errorMessage = "One or more items in your cart are out of stock."
-        }
-
-        setError(errorMessage)
-        toast.error(errorMessage)
+      if (paymentData) {
+        setPaymentData(paymentData)
       }
-    },
-    [billingAddress, billingAddressSameAsShipping, shippingAddress]
-  )
+    } catch (error) {
+      const isSoldOut = error instanceof PaymentRefused && error.code === "OutOfStock"
+      const refused = isSoldOut
+        ? "One or more items in your cart are out of stock."
+        : "An error occurred while initiating payment."
+      setFailure({ ...failureOf(error, refused), about: cart })
+    } finally {
+      setIsOpeningPayment(false)
+    }
+  }
 
   if (!stripe) return null
 
@@ -125,7 +127,7 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="prose dark:prose-invert py-12 w-full items-center">
         <p>Your cart is empty.</p>
-        <Link href="/search">Continue shopping?</Link>
+        <Link href="/shop">Continue shopping?</Link>
       </div>
     )
   }
@@ -161,32 +163,13 @@ export const CheckoutPage: React.FC = () => {
           </div>
         ) : (
           <div className="bg-accent dark:bg-black rounded-lg p-4 ">
-            <div>
-              <p className="mb-4">Enter your email to checkout as a guest.</p>
-
-              <FormItem className="mb-6">
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  disabled={!emailEditable}
-                  id="email"
-                  name="email"
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  type="email"
-                />
-              </FormItem>
-
-              <Button
-                disabled={!email || !emailEditable}
-                onClick={(e) => {
-                  e.preventDefault()
-                  setEmailEditable(false)
-                }}
-                variant="default"
-              >
-                Continue as guest
-              </Button>
-            </div>
+            <GuestEmail
+              isGiven={email !== ""}
+              give={(typed) => {
+                setFailure(null)
+                setEmail(typed)
+              }}
+            />
           </div>
         )}
 
@@ -201,7 +184,7 @@ export const CheckoutPage: React.FC = () => {
                   disabled={Boolean(paymentData)}
                   onClick={(e) => {
                     e.preventDefault()
-                    setBillingAddress(undefined)
+                    change(setBillingAddress)
                   }}
                 >
                   Remove
@@ -211,12 +194,15 @@ export const CheckoutPage: React.FC = () => {
             />
           </div>
         ) : user ? (
-          <CheckoutAddresses heading="Billing address" setAddress={setBillingAddress} />
+          <CheckoutAddresses
+            heading="Billing address"
+            setAddress={(address) => change(setBillingAddress, address)}
+          />
         ) : (
           <CreateAddressModal
-            disabled={!email || Boolean(emailEditable)}
+            disabled={!email}
             callback={(address) => {
-              setBillingAddress(address)
+              change(setBillingAddress, address)
             }}
             skipSubmission={true}
           />
@@ -226,8 +212,9 @@ export const CheckoutPage: React.FC = () => {
           <Checkbox
             id="shippingTheSameAsBilling"
             checked={billingAddressSameAsShipping}
-            disabled={Boolean(paymentData || (!user && (!email || Boolean(emailEditable))))}
+            disabled={Boolean(paymentData || (!user && !email))}
             onCheckedChange={(state) => {
+              setFailure(null)
               setBillingAddressSameAsShipping(state as boolean)
             }}
           />
@@ -245,7 +232,7 @@ export const CheckoutPage: React.FC = () => {
                       disabled={Boolean(paymentData)}
                       onClick={(e) => {
                         e.preventDefault()
-                        setShippingAddress(undefined)
+                        change(setShippingAddress)
                       }}
                     >
                       Remove
@@ -258,14 +245,14 @@ export const CheckoutPage: React.FC = () => {
               <CheckoutAddresses
                 heading="Shipping address"
                 description="Please select a shipping address."
-                setAddress={setShippingAddress}
+                setAddress={(address) => change(setShippingAddress, address)}
               />
             ) : (
               <CreateAddressModal
                 callback={(address) => {
-                  setShippingAddress(address)
+                  change(setShippingAddress, address)
                 }}
-                disabled={!email || Boolean(emailEditable)}
+                disabled={!email}
                 skipSubmission={true}
               />
             )}
@@ -273,31 +260,21 @@ export const CheckoutPage: React.FC = () => {
         )}
 
         {!paymentData && (
-          <Button
-            className="self-start"
-            disabled={!canGoToPayment}
-            onClick={(e) => {
-              e.preventDefault()
-              void initiatePaymentIntent("stripe")
-            }}
+          <SubmitButton
+            busy={isOpeningPayment}
+            className={buttonVariants({ className: "self-start" })}
+            off={!canGoToPayment}
+            onClick={() => void initiatePaymentIntent("stripe")}
+            waiting="Going to payment"
           >
             Go to payment
-          </Button>
+          </SubmitButton>
         )}
 
-        {!clientSecret && error && (
-          <div className="my-8">
+        {!clientSecret && (
+          // With nothing to say, it takes no room in the column.
+          <div className={error ? "my-8" : "absolute"}>
             <Message error={error} />
-
-            <Button
-              onClick={(e) => {
-                e.preventDefault()
-                router.refresh()
-              }}
-              variant="default"
-            >
-              Try again
-            </Button>
           </div>
         )}
 
@@ -305,7 +282,7 @@ export const CheckoutPage: React.FC = () => {
           {clientSecret && (
             <div className="pb-16">
               <h2 className="font-medium text-3xl">Payment</h2>
-              {error && <p>{`Error: ${error}`}</p>}
+              {error && <p>{`Error: ${error.words}`}</p>}
               <Elements
                 options={{
                   appearance: {

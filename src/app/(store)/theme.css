@@ -1,0 +1,752 @@
+@import "tailwindcss" source("../../");
+
+/* Tailwind makes a class for each name it finds in src, but not in the tests: their strings name
+   classes no page uses, and the lint's test names every class the lint rejects. Nor in a test's
+   sample data: no page draws it. */
+@source not "../../**/*.test.{ts,tsx}";
+@source not "../../**/*.fixtures.{ts,tsx}";
+
+/* The Haat theme: the stall's colours, type and shapes, each under one name, with the values
+   DESIGN.md gives them (theme.test.ts holds the two equal). Light only, by the owner's decision,
+   so no dark variant is declared. */
+
+/* The colours are static: each is written on :root whether a class uses it or not, because
+   Razorpay's window reads --color-primary from the page. */
+@theme static {
+  /* The grounds, the two hairlines and the edge of a control. Tailwind's own colours go. */
+  --color-*: initial;
+  --color-cotton: #fffbf4;
+  --color-cloth: #f9f2e5;
+  --color-khadi: #f4e9d6;
+  --color-jute: #e4d5bc;
+  --color-rule: #ede0ca;
+  --color-sutli: #8c7f70;
+  /* Words: dust for secondary ones, kajal for every other. */
+  --color-dust: #6b6157;
+  --color-kajal: #221c16;
+  /* Haldi fills the one action and never writes. */
+  --color-haldi: #f2b035;
+  --color-haldi-press: #e39b1b;
+  --color-haldi-soft: #fce7b8;
+  /* What a shopper chose. */
+  --color-wash: #fef5e0;
+  /* Neem for links and what is fine, rani for errors. */
+  --color-neem: #2f5d3a;
+  --color-neem-soft: #e3ecdf;
+  --color-rani: #c7336a;
+  --color-rani-soft: #fbe3ea;
+  /* The one action's colour, named for its job. */
+  --color-primary: var(--color-haldi);
+}
+
+@theme {
+  /* Type: Bricolage for every word but the chalk aside's Kalam, four weights, and ten sizes named
+     for their job. A role brings its own line height and tracking; the one other tracking is for
+     digits, such as a PIN code. Tailwind's own faces, weights, tracking and leading go. */
+  --font-*: initial;
+  --font-sans: var(--font-ui), "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-hand: var(--font-chalk, cursive), cursive;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --tracking-*: initial;
+  --tracking-digits: 0.06em;
+  --leading-*: initial;
+  --text-*: initial;
+  --text-display: clamp(2.25rem, max(1.942rem + 1.262vw, 0.904rem + 2.885vw), 3.5rem);
+  --text-display--line-height: 1.0625;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+  --text-h1: clamp(1.875rem, max(1.721rem + 0.631vw, 1.202rem + 1.442vw), 2.5rem);
+  --text-h1--line-height: 1.0909;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 700;
+  --text-h2: clamp(1.5rem, max(1.423rem + 0.315vw, 1.01rem + 0.962vw), 1.875rem);
+  --text-h2--line-height: 1.1875;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 700;
+  --text-h3: clamp(1.1875rem, max(1.149rem + 0.158vw, 0.942rem + 0.481vw), 1.375rem);
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 600;
+  --text-lead: clamp(1.0625rem, 1.024rem + 0.158vw, 1.125rem);
+  --text-lead--line-height: 1.5556;
+  --text-lead--font-weight: 500;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5625;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.4286;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.3333;
+  --text-label--letter-spacing: 0.08em;
+  --text-label--font-weight: 700;
+  --text-price: clamp(1.25rem, max(1.173rem + 0.315vw, 1.067rem + 0.481vw), 1.5rem);
+  --text-price--line-height: 1.1429;
+  --text-price--font-weight: 700;
+  --text-chalk: clamp(1.25rem, 1.173rem + 0.315vw, 1.375rem);
+  --text-chalk--line-height: 1.1818;
+  --text-chalk--font-weight: 700;
+
+  /* Shape and layout: six corners, an edge of 1.5 px, four widths where the layout changes, six
+     containers and three shapes of photograph. A rule that separates rows is 1 px: border-t-1,
+     border-b-1 or divide-y-1. */
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-thumb: 12px;
+  --radius-md: 16px;
+  --radius-tile: 20px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --default-border-width: 1.5px;
+  /* Paper on cloth: four soft heights in kajal, the small shadows of a haldi button, an outline one and a
+     field, About's prints and its neem panel, the skip link, and the sticker's hard offset. No ground is
+     blurred and nothing tilts in depth: the one blur is label-out's, 2px on the words of a button. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --perspective-*: initial;
+  --shadow-edge: 0 0 0 1px rgb(34 28 22 / 0.07);
+  --shadow-rest:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 1px 2px -1px rgb(34 28 22 / 0.1),
+    0 2px 6px rgb(34 28 22 / 0.05);
+  --shadow-lift:
+    0 0 0 1px rgb(34 28 22 / 0.07), 0 6px 12px -6px rgb(34 28 22 / 0.16),
+    0 18px 32px -12px rgb(34 28 22 / 0.2);
+  --shadow-float:
+    0 0 0 1px rgb(34 28 22 / 0.06), 0 12px 24px -8px rgb(34 28 22 / 0.18),
+    0 32px 64px -16px rgb(34 28 22 / 0.3);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 251 244 / 0.55), inset 0 -1px 0 rgb(34 28 22 / 0.12),
+    0 1px 2px rgb(34 28 22 / 0.2), 0 4px 10px -4px rgb(227 155 27 / 0.55);
+  --shadow-button-over:
+    inset 0 1px 0 rgb(255 251 244 / 0.4), inset 0 -1px 0 rgb(34 28 22 / 0.14),
+    0 2px 4px rgb(34 28 22 / 0.18), 0 8px 18px -6px rgb(227 155 27 / 0.7);
+  --shadow-button-off: inset 0 0 0 1.5px var(--color-sutli);
+  --shadow-outline: 0 1px 2px rgb(34 28 22 / 0.08);
+  --shadow-field: inset 0 1px 2px rgb(34 28 22 / 0.06);
+  --shadow-print:
+    0 0 0 6px var(--color-cotton), 0 0 0 7px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-print-small:
+    0 0 0 4px var(--color-cotton), 0 0 0 5px rgb(34 28 22 / 0.1),
+    0 10px 20px -8px rgb(34 28 22 / 0.22), 0 28px 48px -20px rgb(34 28 22 / 0.34);
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 251 244 / 0.14), 0 1px 2px rgb(34 28 22 / 0.16),
+    0 12px 24px -16px rgb(34 28 22 / 0.4);
+  --shadow-skip: 0 8px 20px rgb(34 28 22 / 0.35);
+  --shadow-sticker: 3px 4px 0 var(--color-kajal);
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 90rem;
+  --container-*: initial;
+  --container-page: 82rem;
+  --container-measure: 40rem;
+  --container-reading: 31rem;
+  --container-drawer: 27.5rem;
+  --container-menu: 25rem;
+  --container-dialog: 32.5rem;
+  /* Between two sections of a page, 48 px on a phone and 64 px at 1,440 px. */
+  --spacing-section: clamp(3rem, 2.629rem + 1.524vw, 4rem);
+  --aspect-*: initial;
+  --aspect-piece: 4 / 5;
+  --aspect-hero: 3 / 4;
+  --aspect-landscape: 4 / 3;
+
+  /* Motion: presses, menus, cards and messages answer, what is on the screen and moves to another place
+     travels, and drawers and sheets slide. A change of colour fades, which is what a transition does by
+     default. */
+  --ease-*: initial;
+  --ease-answer: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: ease;
+  --default-transition-duration: 150ms;
+  --transition-duration-press: 160ms;
+  --transition-duration-answer: 200ms;
+  --transition-duration-travel: 250ms;
+  --transition-duration-slide-in: 360ms;
+  --transition-duration-slide-out: 240ms;
+  --transition-duration-less-motion: 120ms;
+  /* A toast, and the message that a press came to nothing, rises 8 px and fades in, and fades out where it
+     stands (DESIGN.md, Toast). */
+  --animate-toast-in: toast-in 240ms var(--ease-answer);
+  --animate-toast-out: toast-out 200ms ease forwards;
+  /* Each of the payment-confirming page's three dots fades to a quarter and back over 1.2 s, at an
+     even pace as the spinner turns (DESIGN.md, Confirming now). Opacity only, and a loop, so
+     reduced motion keeps it. */
+  --animate-confirming-dot: confirming-dot 600ms linear infinite alternate;
+  /* The page loader's ring: each stitch shows for a second and fades for one, a tenth of a second
+     after the stitch before it, so the ring sews itself round (mark.tsx). */
+  --animate-sew: sew 2s linear infinite;
+  /* The loader comes 0.2 s after the press, over 0.2 s, so an answer that comes sooner shows none. */
+  --animate-loader-in: loader-in 200ms var(--ease-answer) 200ms both;
+  /* The small spinner turns once in 0.8 s. With less motion it stands and fades. */
+  --animate-spin: spin 800ms linear infinite;
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+}
+
+/* A keyframe animation, not a transition: the toast's frame is in the page before it shows, so
+   there is no first style for @starting-style. Under reduced motion it fades in where it stands. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Unseen until it comes, the word "Loading" is said to a screen reader as it comes too, and not before. */
+@keyframes loader-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes confirming-dot {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes sew {
+  0%,
+  55%,
+  100% {
+    opacity: 0.2;
+  }
+  5%,
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The names shadcn's parts are written with, each pointing at the Haat colour for its job. Only a
+   file in components/ui may use them: the lint stops them anywhere else. */
+@theme inline {
+  --color-background: var(--color-cotton);
+  --color-foreground: var(--color-kajal);
+  --color-card: var(--color-khadi);
+  --color-card-foreground: var(--color-kajal);
+  --color-popover: var(--color-cotton);
+  --color-popover-foreground: var(--color-kajal);
+  --color-primary-foreground: var(--color-kajal);
+  --color-secondary: var(--color-neem);
+  --color-secondary-foreground: var(--color-cotton);
+  --color-muted: var(--color-khadi);
+  --color-muted-foreground: var(--color-dust);
+  --color-accent: var(--color-khadi);
+  --color-accent-foreground: var(--color-kajal);
+  --color-destructive: var(--color-rani);
+  --color-border: var(--color-jute);
+  --color-input: var(--color-sutli);
+  --color-ring: var(--color-kajal);
+}
+
+/* While a sheet or a dialog is open: the phone's buy bar fades out under it. */
+@custom-variant overlay-open (html:has([data-slot=sheet-content][data-open], [data-slot=dialog-content][data-open]) &);
+
+/* The lightbox on a screen wider than tall, a phone held sideways included: its controls stand in the
+   sides that a photograph as tall as the screen leaves empty. On any other, or where the browser's
+   text is too large for the sides, they stand over and under the photograph. */
+@custom-variant beside (@media (min-width: 35rem) and (min-height: 20rem) and (min-aspect-ratio: 6/5));
+
+/* How a thing looks while it is off: disabled or aria-disabled. A button that waits takes no press either,
+   and keeps its looks. */
+@custom-variant off (&:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]));
+
+/* How it looks under a mouse pointer (over), under a press (pressed), and under either (answer). A tap
+   leaves no pointer behind, and what is off answers neither. A button that waits for what it opens keeps the
+   look of a press until that is there: it is busy, and not off as one that sends something is. */
+@custom-variant over {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      @slot;
+    }
+  }
+}
+@custom-variant pressed (&:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]));
+@custom-variant answer {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      @slot;
+    }
+  }
+  &:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]) {
+    @slot;
+  }
+}
+
+/* What stands on a khadi ground, which a wash of khadi wouldn't show on. */
+@custom-variant on-khadi (.bg-khadi &);
+
+/* A screen less than 400 px tall, such as a phone held sideways: the announcement bar gives its room
+   to the page. */
+@custom-variant short (@media (height < 400px));
+
+/* The header's top row out of view: its island marks the pin while the page goes down past the header's end
+   (shell-islands.tsx), and no control in the row has the keyboard's focus. The checkout's row stays. The
+   row stays over a search's loader too, so a shopper can go elsewhere. */
+@custom-variant header-away {
+  [data-row="away"] > &:not(:has(:focus-visible), body:has([data-checkout], [data-searching]) *) {
+    @slot;
+  }
+}
+
+/* The header's row has room for the words under its icons, all of them at once. Each need is what every
+   icon of the finished store takes with the row's other parts, with about an em to spare: on a phone, from
+   768 px, from 1,024 px with the search field, and from 1,440 px. It is in the row's own em, which
+   enlarged text raises, where a media query's stays the browser's. */
+@custom-variant worded {
+  @container header-row ((width < 768px) and (width >= 20.5em)) or ((width < 1024px) and (width >= 37em)) or ((width < 1440px) and (width >= 51.5em)) or (width >= 54.5em) {
+    @slot;
+  }
+}
+
+/* The phone's buy bar's height, which the root's scroll padding counts, 0 where no bar shows. A
+   length the root computes from em, since WebKit reads rem in the root's own properties at 16 px
+   whatever the root's font size. */
+@property --buy-bar-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The room that a toast takes while it shows, or the message that a press came to nothing: its slip's
+   height and the gap under it, which it measures and writes on the root, and 0 without one. */
+@property --toast-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The checkout's hold bar's height while it is pinned at the top of the screen, which the bar
+   measures and writes on the root, and 0 without a pinned bar. */
+@property --hold-bar-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The header's top row's height while it is pinned under the hold bar, and 0 while it scrolls away
+   with the page. The root computes it below. */
+@property --header-row-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root {
+  color-scheme: light;
+  /* The focus ring's two parts: a 2 px kajal line, and a haldi-soft halo outside it. */
+  --focus-line: 2px solid var(--color-kajal);
+  --focus-halo: 0 0 0 5px var(--color-haldi-soft);
+}
+
+/* For a shopper who asked for less motion, whatever still changes does so in 120 ms. What moves says at its
+   own place that it doesn't. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --default-transition-duration: var(--transition-duration-less-motion);
+    --transition-duration-press: var(--transition-duration-less-motion);
+    --transition-duration-answer: var(--transition-duration-less-motion);
+    --transition-duration-travel: var(--transition-duration-less-motion);
+    --transition-duration-slide-in: var(--transition-duration-less-motion);
+    --transition-duration-slide-out: var(--transition-duration-less-motion);
+    --animate-toast-in: toast-in var(--transition-duration-less-motion) ease;
+    --animate-toast-out: toast-out var(--transition-duration-less-motion) ease forwards;
+    --animate-loader-in: loader-in var(--transition-duration-less-motion) ease 200ms both;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-cotton);
+    color: var(--color-kajal);
+    accent-color: var(--color-haldi);
+    caret-color: var(--color-kajal);
+    scrollbar-color: var(--color-sutli) var(--color-cotton);
+    /* Everything that is pressed answers by itself. */
+    -webkit-tap-highlight-color: transparent;
+    /* A Mac draws light words on a dark ground heavier than they are drawn. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* The room the browser keeps free when it scrolls a focused control into view: at the top the
+       pinned hold bar, the header's pinned row and 16 px more, and at the foot the phone's buy bar,
+       the toast's room and 16 px more. The row's room is kept while it is out of view too: it comes
+       back on the way up. */
+    scroll-padding-block: calc(var(--hold-bar-height) + var(--header-row-height) + 1em)
+      calc(var(--buy-bar-height) + var(--toast-height) + 1em);
+    /* The header's row is pinned while it keeps the lines it is drawn with and the screen is at least
+       30em tall. Its height is then the one it is drawn at, and otherwise 0: the screen's width or
+       height less what the row needs, times 99999, takes a shortfall to 0. The needs are those of the
+       finished store's icons without their words, measured with about an em to spare, and in em, so
+       enlarged text raises them. The checkout's from 768 px is measured on Linux, where each letter
+       takes whole pixels and its row needs 37.6em. The hold bar and the row under it need 20.75em
+       together below 768 px. */
+    --header-row-needs: 18.5em;
+    --header-row-drawn: calc(3.5em + 1px);
+    --header-row-height: clamp(
+      0px,
+      min(100svh - 30em, 100vw - var(--header-row-needs)) * 99999,
+      var(--header-row-drawn)
+    );
+  }
+  @media (width < 48rem) {
+    html:has([data-hold-bar]) {
+      --header-row-needs: 20.75em;
+    }
+  }
+  @media (width >= 48rem) {
+    html {
+      --header-row-needs: 32.5em;
+      --header-row-drawn: calc(4.75em + 1px);
+    }
+    /* The checkout's row has no words under icons. */
+    html:has([data-checkout]) {
+      --header-row-needs: 39em;
+      --header-row-drawn: calc(4.25em + 1px);
+    }
+  }
+  @media (width >= 64rem) {
+    html {
+      --header-row-needs: 47.5em;
+    }
+    html:has([data-checkout]) {
+      --header-row-needs: 41em;
+    }
+  }
+  @media (width >= 90rem) {
+    html {
+      --header-row-needs: 50.5em;
+    }
+    html:has([data-checkout]) {
+      --header-row-needs: 44em;
+    }
+  }
+  /* The header's search field stands in the room kept for the row, so while a shopper types there the
+     browser would take the caret for hidden and scroll the page up at each letter. The 1em
+     stays: with enlarged text the row isn't pinned, and a letter brings the field back under it. */
+  html:has(body > header input:focus) {
+    scroll-padding-top: 1em;
+  }
+  /* A toast never covers the end of the page: the body keeps its room while it shows. */
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    padding-bottom: var(--toast-height);
+    /* The page reaches under a phone's camera and its rounded corners (viewport-fit=cover), so the body
+       keeps its own content clear of both when the phone is held sideways. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  /* Below 768 px the body holds the buy bar's track. While a page shows the bar, the scroll padding
+     counts its height, 76 px, or 108 px for the bag's and a piece's with a line, at the default
+     size, which grows with the root's text; the track takes the bar's real room itself. */
+  @media (width < 48rem) {
+    body {
+      position: relative;
+    }
+    html:has([data-buy-bar="piece"]) {
+      --buy-bar-height: calc(4.75em + env(safe-area-inset-bottom));
+    }
+    /* The bag's bar holds its total over Checkout, and a piece's its line over Add to bag. */
+    html:has([data-buy-bar="total"], [data-buy-bar="piece-line"]) {
+      --buy-bar-height: calc(6.75em + env(safe-area-inset-bottom));
+    }
+  }
+  /* A word breaks in the middle only when it is wider than its whole line, so that no page ever
+     scrolls sideways. A heading's words are set to fit before that (whole-words.tsx). */
+  body {
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dt,
+  dd,
+  summary {
+    text-wrap: pretty;
+  }
+  /* The mark that clears a search field, which Chromium and Safari draw in a blue of their own: a
+     20 px dust cross, since nothing the browser draws keeps its default (DESIGN.md). With forced
+     colours the browser's own stays. */
+  @media (forced-colors: none) {
+    ::-webkit-search-cancel-button {
+      width: 1.25rem;
+      height: 1.25rem;
+      appearance: none;
+      cursor: pointer;
+      background-color: var(--color-dust);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+  }
+  ::selection {
+    background-color: var(--color-haldi-soft);
+    color: var(--color-kajal);
+  }
+  a {
+    color: var(--color-neem);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  /* The focus ring's line, for keyboard focus only. Its halo is further down. */
+  :focus-visible {
+    outline: var(--focus-line);
+    outline-offset: 0;
+  }
+  /* The main landmark takes focus from the skip link and after a page change, and the heading of a page that
+     stopped takes it as it shows, but neither is a control, so neither draws a ring. */
+  main:focus-visible,
+  h1:focus-visible {
+    --halo: none;
+    outline: none;
+  }
+  /* Next.js's own announcement of a page change, which page-change.tsx replaces. */
+  next-route-announcer {
+    display: none;
+  }
+  /* DESIGN.md's icons: a Lucide icon draws its line at 1.75 at 24 px, at Lucide's own 2 at 20 px, and at
+     2.25 at 16 px, so it is as heavy beside small words as beside large ones. */
+  svg.lucide[width="24"] {
+    stroke-width: 1.75;
+  }
+  svg.lucide[width="16"] {
+    stroke-width: 2.25;
+  }
+}
+
+@layer components {
+  /* A card's one link, on its name. Its ::after covers the card, so the whole card is the target. */
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: var(--radius-tile);
+  }
+  /* The focus ring goes round the card, 4 px out, in place of the ring round the name. */
+  .card-link:focus-visible {
+    --halo: none;
+    outline: none;
+  }
+  .card-link:focus-visible::after {
+    outline: var(--focus-line);
+    box-shadow: var(--focus-halo);
+  }
+}
+
+/* The halo of the focus ring. Outside the layers, so it takes the place of a part's own shadow, and a part
+   that draws none sets --halo. */
+:focus-visible {
+  box-shadow: var(--halo, var(--focus-halo));
+}
+
+/* A button that is off looks off in forced colours too, which drop the colours of its look. A browser
+   greys one that is disabled by itself, and not one that is aria-disabled. One that waits keeps its looks.
+   Outside the layers, so it wins over a button's classes. */
+@media (forced-colors: active) {
+  :is(a, button)[aria-disabled="true"]:not([aria-busy="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+/* A heading's words, set smaller when the longest of them has no room on its line (whole-words.tsx). */
+@utility whole-words {
+  font-size: min(1em, 100cqi / var(--longest));
+}
+
+/* A row inside a scroll container, such as a menu row: the focus line is drawn 4 px inside the
+   row's edge, so the container never clips it, and without the halo. */
+@utility focus-inset {
+  &:focus-visible {
+    --halo: none;
+    outline-offset: -4px;
+    border-radius: var(--radius-thumb);
+  }
+}
+
+/* A button whose list or sheet is open wears the focus ring until it closes, however it was
+   pressed (DESIGN.md, Sort). */
+@utility focus-open {
+  &[aria-expanded="true"] {
+    outline: var(--focus-line);
+    box-shadow: var(--focus-halo);
+  }
+}
+
+/* A field: the focus line is drawn over its 1.5 px edge and 1 px past it, so the box keeps its size, with
+   the haldi-soft halo outside it. */
+@utility focus-field {
+  &:focus-visible {
+    outline-width: 2.5px;
+    outline-offset: -1.5px;
+  }
+}
+
+/* What a shopper presses gives a little at once: a button to 97 %, an icon to 92 %. Its colours fade, and
+   its shadow and its size answer. While it is pressed it keeps its whole place, by a clear box 8 px round
+   it, so a press on its very edge still counts. The halo of the focus ring is a shadow, and never fades. */
+@utility press {
+  touch-action: manipulation;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, scale, box-shadow;
+  transition-duration:
+    var(--default-transition-duration), var(--default-transition-duration),
+    var(--default-transition-duration), var(--default-transition-duration),
+    var(--transition-duration-press), var(--transition-duration-answer);
+  transition-timing-function: ease, ease, ease, ease, var(--ease-answer), var(--ease-answer);
+  &:focus-visible {
+    transition-property: color, background-color, border-color, text-decoration-color, scale;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:is(:active, [aria-busy="true"]):not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press, 0.97);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+        border-radius: inherit;
+      }
+    }
+  }
+}
+@utility press-icon {
+  --press: 0.92;
+}
+
+/* The line under a word of the header's navigation: it is drawn from the left, 1.5 px high and 10 px over
+   the link's foot, and goes back the same way. An edge, since forced colours take a fill away. The page
+   shown has a thicker one of its own. */
+@utility nav-line {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0.5rem;
+    bottom: 0.625rem;
+    border-top: 1.5px solid currentcolor;
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 220ms var(--ease-answer);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  &[aria-current="page"]::before {
+    content: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before {
+      scale: 1;
+    }
+  }
+  &:active::before {
+    scale: 1;
+  }
+}
+
+/* Words that change in place, as a button's do while it waits: the old ones lift away as the new ones come
+   up from below them, with a little blur that hides the seam. */
+@utility label-in {
+  transition:
+    opacity 160ms var(--ease-answer) 40ms,
+    translate 160ms var(--ease-answer) 40ms,
+    filter 160ms ease 40ms;
+}
+@utility label-out {
+  opacity: 0;
+  translate: 0 var(--label-goes, -6px);
+  filter: blur(2px);
+  transition:
+    opacity 110ms var(--ease-answer),
+    translate 110ms var(--ease-answer),
+    filter 110ms ease,
+    visibility 0s linear 110ms;
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+    filter: none;
+  }
+}
+@utility label-below {
+  --label-goes: 6px;
+}
+
+/* An arrow leans 4 px the way it goes under a mouse pointer. The words beside it stay still. */
+@utility leans {
+  & > svg {
+    transition: translate var(--transition-duration-answer) var(--ease-answer);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:hover:not(:disabled, [aria-disabled="true"]) > svg {
+      translate: var(--lean, 4px) 0;
+    }
+  }
+}
+@utility leans-back {
+  --lean: -4px;
+}
+
+/* A photograph's hairline, 1 px inside its edge, so a pale one ends where it ends. An outline, since a
+   photograph covers a shadow of its own. */
+@utility hairline {
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+/* Words of 14 px and smaller stand a little further apart, since the typeface is drawn tight. */
+@utility text-small {
+  word-spacing: 0.06em;
+}
+@utility text-label {
+  word-spacing: 0.06em;
+}
+
+/* The facet panel (DESIGN.md, Filters): beside the cards from 1,440 px. Below that width it
+   hides, and shows under the toolbar while the Filters pill's disclosure is open, with no script.
+   `:where()` keeps the rule's weight at one class. */
+@utility facet-panel {
+  @media (width < 90rem) {
+    display: none;
+    :where(form:has([data-filters-toggle][open])) & {
+      display: block;
+    }
+  }
+}

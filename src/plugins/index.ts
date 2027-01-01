@@ -9,12 +9,15 @@ import { stripeAdapter } from "@payloadcms/plugin-ecommerce/payments/stripe"
 
 import { Page, Product } from "@/payload-types"
 import { getServerSideURL } from "@/utilities/getURL"
-import { ProductsCollection } from "@/collections/Products"
+import { CartsCollection } from "@/collections/Carts"
+import { ProductsCollection, VariantsCollection } from "@/collections/Products"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
 import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
+import { keepReasonsPlugin } from "./keepReasons"
+import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | Payload Ecommerce Template` : "Payload Ecommerce Template"
@@ -84,6 +87,7 @@ export const plugins: Plugin[] = [
       isCustomer: customerOnlyFieldAccess,
       isDocumentOwner,
     },
+    carts: { cartsCollectionOverride: CartsCollection },
     customers: {
       slug: "users",
     },
@@ -126,6 +130,9 @@ export const plugins: Plugin[] = [
     },
     products: {
       productsCollectionOverride: ProductsCollection,
+      variants: { variantsCollectionOverride: VariantsCollection },
     },
   }),
+  keepReasonsPlugin,
+  withoutNulPlugin,
 ]

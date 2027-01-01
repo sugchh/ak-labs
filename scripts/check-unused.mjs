@@ -12,9 +12,9 @@ import ts from "typescript"
 
 const CODE = /\.[cm]?[jt]sx?$/
 const STYLE = /\.s?css$/
-/** The names that Next.js looks for in src/app/. */
+/** The names that Next.js looks for in src/app/, and the proxy beside it. */
 const NEXT =
-  /^src\/app\/(.+\/)?((page|layout|template|loading|error|global-error|not-found|default|route)\.[jt]sx?|(robots|sitemap|manifest|favicon|icon|apple-icon|opengraph-image|twitter-image)\.\w+)$/
+  /^src\/(proxy\.[jt]s|app\/(.+\/)?((page|layout|template|loading|error|global-error|not-found|default|route)\.[jt]sx?|(robots|sitemap|manifest|favicon|icon|apple-icon|opengraph-image|twitter-image)\.\w+|(opengraph|twitter)-image\.alt\.txt))$/
 const TEST = /\.test\.[cm]?[jt]sx?$/
 
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })

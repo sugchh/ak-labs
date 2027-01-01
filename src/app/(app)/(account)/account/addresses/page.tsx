@@ -4,7 +4,7 @@ import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { headers as getHeaders } from "next/headers.js"
 import configPromise from "@payload-config"
 import { getPayload } from "payload"
-import { redirect } from "next/navigation"
+import { signInFirst } from "@/lib/sign-in-first"
 import { AddressListing } from "@/components/addresses/AddressListing"
 import { CreateAddressModal } from "@/components/addresses/CreateAddressModal"
 
@@ -14,9 +14,7 @@ export default async function AddressesPage() {
   const { user } = await payload.auth({ headers })
 
   if (!user) {
-    redirect(
-      `/login?warning=${encodeURIComponent("Please login to access your account settings.")}`
-    )
+    signInFirst("/account/addresses", "Please login to access your account settings.")
   }
 
   return (

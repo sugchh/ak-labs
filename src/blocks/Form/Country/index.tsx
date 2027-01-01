@@ -12,8 +12,10 @@ import {
 import React from "react"
 import { Controller } from "react-hook-form"
 
-import { Error } from "../Error"
+import { FormItem } from "@/components/forms/FormItem"
+
 import { Width } from "../Width"
+import { neededWords, wordsAbout } from "../wordsAbout"
 import { countryOptions } from "./options"
 
 export const Country: React.FC<
@@ -28,36 +30,37 @@ export const Country: React.FC<
 > = ({ name, control, errors, label, required, width }) => {
   return (
     <Width width={width}>
-      <Label className="" htmlFor={name}>
-        {label}
-      </Label>
-      <Controller
-        control={control}
-        defaultValue=""
-        name={name}
-        render={({ field: { onChange, value } }) => {
-          const controlledValue = countryOptions.find((t) => t.value === value)
+      <FormItem className="gap-0" error={wordsAbout(errors[name])}>
+        <Label className="" htmlFor={name}>
+          {label}
+        </Label>
+        <Controller
+          control={control}
+          defaultValue=""
+          name={name}
+          render={({ field: { onChange, value } }) => {
+            const controlledValue = countryOptions.find((t) => t.value === value)
 
-          return (
-            <Select onValueChange={(val) => onChange(val)} value={controlledValue?.value}>
-              <SelectTrigger className="w-full" id={name}>
-                <SelectValue placeholder={label} />
-              </SelectTrigger>
-              <SelectContent>
-                {countryOptions.map(({ label, value }) => {
-                  return (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
-          )
-        }}
-        rules={{ required }}
-      />
-      {required && errors[name] && <Error />}
+            return (
+              <Select onValueChange={(val) => onChange(val)} value={controlledValue?.value}>
+                <SelectTrigger className="w-full" id={name}>
+                  <SelectValue placeholder={label} />
+                </SelectTrigger>
+                <SelectContent>
+                  {countryOptions.map(({ label, value }) => {
+                    return (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+            )
+          }}
+          rules={{ required: neededWords(label || name, required) }}
+        />
+      </FormItem>
     </Width>
   )
 }

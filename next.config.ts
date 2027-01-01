@@ -9,6 +9,8 @@ const dirname = path.dirname(__filename)
 const NEXT_PUBLIC_SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:3000"
 
 const nextConfig: NextConfig = {
+  // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.
+  experimental: { agentUpgrade: false },
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
@@ -20,7 +22,9 @@ const nextConfig: NextConfig = {
         pathname: "/api/media/file/**",
       },
     ],
-    qualities: [90, 100],
+    // The store's own photographs take Next.js's usual 75, which a phone gets in time for its first
+    // paint. The template's ask for 90.
+    qualities: [75, 90, 100],
     remotePatterns: [
       ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {
         const url = new URL(item)
@@ -53,10 +57,13 @@ export default {
   ...withPanel,
   // Payload asks each page's browser for its colour scheme, with a header that makes a new browser ask
   // for its first page again. The admin panel alone draws itself by it.
-  headers: async () =>
-    (await withPanel.headers!()).map((rule) =>
+  headers: async () => [
+    ...(await withPanel.headers!()).map((rule) =>
       rule.headers.some(({ key }) => key === "Critical-CH")
         ? { ...rule, source: "/admin/:path*" }
         : rule
     ),
+    // Who is signed in. At Back a browser takes what it kept, and would name a shopper who has signed out since.
+    { source: "/api/users/me", headers: [{ key: "Cache-Control", value: "no-store" }] },
+  ],
 } satisfies NextConfig

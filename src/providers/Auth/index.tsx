@@ -2,30 +2,22 @@
 
 import type { User } from "@/payload-types"
 
+import { Refused } from "@/lib/answers"
+import { send } from "@/lib/send"
+import { untilAnswered } from "@/lib/until-answered"
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
 
-type ResetPassword = (args: {
-  password: string
-  passwordConfirm: string
-  token: string
-}) => Promise<void>
-
-type ForgotPassword = (args: { email: string }) => Promise<void>
-
-type Create = (args: { email: string; password: string; passwordConfirm: string }) => Promise<void>
-
-type Login = (args: { email: string; password: string }) => Promise<User>
-
-type Logout = () => Promise<void>
+import { useShopOf } from "./useShopOf"
 
 type AuthContext = {
-  create: Create
-  forgotPassword: ForgotPassword
-  login: Login
-  logout: Logout
-  resetPassword: ResetPassword
+  /** Signs in. It throws Refused when the store refuses, and what `send` throws when it does neither. */
+  login: (args: { email: string; password: string }) => Promise<void>
+  /** Signs out, as login signs in. The store refuses it to somebody who is signed out already. */
+  logout: () => Promise<void>
+  /** Reads the shop plugin's cart and addresses again, for whoever is signed in. */
+  readShopAgain: () => Promise<void>
   setUser: (user: User | null) => void
-  status: "loggedIn" | "loggedOut" | undefined
+  /** Undefined until the store has said who is signed in, and null once it says that nobody is. */
   user?: User | null
 }
 
@@ -33,185 +25,43 @@ const Context = createContext({} as AuthContext)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>()
+  // Signing in or out loads no page, so the shop plugin hears of each from here.
+  const { readAgain, settle, settleLast, forget } = useShopOf(user, setUser)
 
-  // used to track the single event of logging in or logging out
-  // useful for `useEffect` hooks that should only run once
-  const [status, setStatus] = useState<"loggedIn" | "loggedOut" | undefined>()
-  const create = useCallback<Create>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/create`, {
-        body: JSON.stringify({
-          email: args.email,
-          password: args.password,
-          passwordConfirm: args.passwordConfirm,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
+  const login = useCallback<AuthContext["login"]>(
+    async ({ email, password }) => {
+      const { ok, body } = await send<{ user: User }>("users/login", { data: { email, password } })
+      if (!ok || !body) throw new Refused("The store refused to sign in")
+      setUser(body.user)
+      readAgain()
+    },
+    [readAgain]
+  )
 
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-        setStatus("loggedIn")
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
+  const logout = useCallback<AuthContext["logout"]>(async () => {
+    await settleLast()
+    const { ok } = await send("users/logout")
+    // The cart of a shopper who wasn't signed in is left alone.
+    if (ok) forget()
+    setUser(null)
+    if (!ok) throw new Refused("Nobody was signed in")
+  }, [settleLast, forget])
 
-  const login = useCallback<Login>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/login`, {
-        body: JSON.stringify({
-          email: args.email,
-          password: args.password,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { errors, user } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(user)
-        setStatus("loggedIn")
-        return user
-      }
-
-      throw new Error("Invalid login")
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
-
-  const logout = useCallback<Logout>(async () => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/logout`, {
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        setUser(null)
-        setStatus("loggedOut")
-      } else {
-        throw new Error("An error occurred while attempting to logout.")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to logout.")
-    }
-  }, [])
-
-  useEffect(() => {
-    const fetchMe = async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/me`, {
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          method: "GET",
-        })
-
-        if (res.ok) {
-          const { user: meUser } = await res.json()
-          setUser(meUser || null)
-          setStatus(meUser ? "loggedIn" : undefined)
-        } else {
-          throw new Error("An error occurred while fetching your account.")
-        }
-      } catch {
-        setUser(null)
-        throw new Error("An error occurred while fetching your account.")
-      }
-    }
-
-    void fetchMe()
-  }, [])
-
-  const forgotPassword = useCallback<ForgotPassword>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/forgot-password`, {
-        body: JSON.stringify({
-          email: args.email,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
-
-  const resetPassword = useCallback<ResetPassword>(async (args) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/reset-password`, {
-        body: JSON.stringify({
-          password: args.password,
-          passwordConfirm: args.passwordConfirm,
-          token: args.token,
-        }),
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-        setStatus(data?.loginUser?.user ? "loggedIn" : undefined)
-      } else {
-        throw new Error("Invalid login")
-      }
-    } catch {
-      throw new Error("An error occurred while attempting to login.")
-    }
-  }, [])
+  useEffect(
+    () =>
+      untilAnswered(
+        async () => (await send<{ user: User | null }>("users/me", { method: "GET" })).body,
+        // A sign-in or a sign-out meanwhile knows better.
+        (body) => setUser((known) => (known === undefined ? (body?.user ?? null) : known))
+      ),
+    []
+  )
 
   return (
-    <Context.Provider
-      value={{
-        create,
-        forgotPassword,
-        login,
-        logout,
-        resetPassword,
-        setUser,
-        status,
-        user,
-      }}
-    >
+    <Context.Provider value={{ login, logout, readShopAgain: settle, setUser, user }}>
       {children}
     </Context.Provider>
   )
 }
 
-type UseAuth = () => AuthContext
-
-export const useAuth: UseAuth = () => useContext(Context)
+export const useAuth = () => useContext(Context)

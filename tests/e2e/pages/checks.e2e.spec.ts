@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures"
-import { faultsOf } from "./checks"
+import { faultsOf, storeFaultsOf } from "./checks"
 
 // The checks themselves, on a page made with one of each fault, and on a page made with none. A check
 // that stops finding its fault would leave every page green, and so would one that never waits.
@@ -123,6 +123,19 @@ test("the checks wait until nothing fades in any more", async ({ page }) => {
   expect(await faultsOf(page)).toEqual([])
 })
 
+test("the checks wait for what stands in the page and is about to fade in", async ({ page }) => {
+  await page.setContent(
+    pageOf(
+      `<p data-starting-style>Words that fade in</p>
+      <script>
+        setTimeout(() => document.querySelector("p").removeAttribute("data-starting-style"), 1000)
+      </script>`,
+      styled("p { transition: opacity 1s } p[data-starting-style] { opacity: 0.1 }")
+    )
+  )
+  expect(await faultsOf(page)).toEqual([])
+})
+
 // React sends a late section in a hidden element, behind a marker, and shows it a moment after the page
 // has loaded. Until then the page is its loader, where a fault of the section can't be found.
 test("the checks wait for a section that streams in late", async ({ page }) => {
@@ -138,6 +151,59 @@ test("the checks wait for a section that streams in late", async ({ page }) => {
       </script>`)
   )
   expect((await faultsOf(page)).map(({ rule }) => rule)).toEqual(["image-alt"])
+})
+
+test("a word, a count, a date and an order number on two lines are found, and one that no line has room for isn't", async ({
+  page,
+}) => {
+  const lines = (width: number, words: string) =>
+    `<p style="width: ${width}ch; font: 1rem monospace; overflow-wrap: break-word">${words}</p>`
+  await page.setContent(
+    pageOf(
+      [
+        lines(12, "We hold 24 pieces."),
+        lines(16, "Open from 1 to 5 January."),
+        lines(9, "From 1 to 5 January."),
+        lines(6, "Embroidered"),
+        lines(10, "Order AK-1042 came."),
+        lines(12, "Sent in 5–7 days."),
+        lines(20, "Open on 15 September 2026."),
+        lines(12, "We hold <strong>36</strong> pieces."),
+        lines(14, "A box of <b><i>48</i> pieces</b>."),
+      ].join("")
+    )
+  )
+  expect(await storeFaultsOf(page)).toEqual(
+    [100, 200].map((percent) => ({
+      rule: `broken-word at ${percent}%`,
+      where: [
+        "Embroidered",
+        "24 pieces",
+        "1 to 5 January",
+        "AK-1042",
+        "5–7 days",
+        "15 September 2026",
+        "36 pieces",
+        "48 pieces",
+      ],
+    }))
+  )
+})
+
+test("a line that runs out of what is open over the page is found, though it would scroll there", async ({
+  page,
+}) => {
+  const menu = (words: string) =>
+    `<div role="dialog" aria-label="Menu" style="width: 320px; overflow-y: auto; background: white">
+      <div style="overflow-y: auto; font: 1rem monospace">
+        <a href="#here" style="display: flex; align-items: center; min-height: 48px">${words}</a>
+      </div>
+    </div>`
+  await page.setContent(pageOf(menu("All pieces")))
+  expect(await storeFaultsOf(page)).toEqual([])
+  // 25 letters of a fixed width are 240 px, and twice that with the text at 200%.
+  await page.setContent(pageOf(menu("Handembroideredtablecloth")))
+  expect((await storeFaultsOf(page)).map(({ rule }) => rule)).toEqual(["escaped-line at 200%"])
 })
 
 // Each browser of the tests starts with the same switch, the speed budget's too (DEV-13).

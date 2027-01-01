@@ -2,6 +2,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
 
 import { noRawHtml } from "./scripts/no-raw-html.mjs"
+import { storeStyles } from "./scripts/store-styles.mjs"
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -55,6 +56,7 @@ const eslintConfig = [
       "@typescript-eslint/no-deprecated": "error",
     },
   },
+  ...storeStyles,
   {
     // Node scripts hold no component, and a helper's callback may be called `use`.
     files: ["scripts/**"],
@@ -74,6 +76,8 @@ const eslintConfig = [
       ".claude/worktrees/",
       "src/payload-types.ts",
       "src/payload-generated-schema.ts",
+      // Written by `pnpm cn:tables`, and held to theme.css by cn-tables.test.ts.
+      "src/lib/cn-tables.ts",
     ],
   },
 ]

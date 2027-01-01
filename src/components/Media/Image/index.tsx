@@ -2,6 +2,7 @@
 
 import type { StaticImageData } from "next/image"
 
+import { photographAddress } from "@/lib/photograph-address"
 import { cn } from "@/utilities/cn"
 import NextImage from "next/image"
 import React from "react"
@@ -33,13 +34,13 @@ export const Image: React.FC<MediaProps> = (props) => {
   let src: StaticImageData | string = srcFromProps || ""
 
   if (!src && resource && typeof resource === "object") {
-    const { alt: altFromResource, height: fullHeight, url, width: fullWidth } = resource
+    const { alt: altFromResource, height: fullHeight, width: fullWidth } = resource
 
     width = widthFromProps ?? fullWidth
     height = heightFromProps ?? fullHeight
     alt = altFromResource
 
-    src = url || ""
+    src = photographAddress(resource)
   }
 
   // NOTE: this is used by the browser to determine which image to download at different screen sizes

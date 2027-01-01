@@ -1,17 +1,8 @@
-import clsx from "clsx"
-
-type Props = {
-  message?: string
-  as?: "p" | "span"
-  className?: string
-}
-
-export const FormError: React.FC<Props> = ({ message, as, className }) => {
-  const Element = as || "p"
-
-  if (!message) {
-    return null
-  }
-
-  return <Element className={clsx("text-error text-sm", className)}>{message}</Element>
+/** The words under a field that a form refused. */
+export function FormError({ id, children }: { id: string; children: string }) {
+  return (
+    <p id={id} className="text-destructive-foreground text-sm">
+      {children}
+    </p>
+  )
 }

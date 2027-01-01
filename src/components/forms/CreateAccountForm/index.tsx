@@ -1,17 +1,21 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
+import { email, needed, samePassword } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
 import { Message } from "@/components/Message"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { reasonOf, Refused, type Refusal } from "@/lib/answers"
+import { send } from "@/lib/send"
 import { useAuth } from "@/providers/Auth"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getSafeRedirect } from "payload/shared"
-import React, { useCallback, useRef, useState } from "react"
-import { useForm } from "react-hook-form"
+import React, { useCallback, useTransition } from "react"
 
 type FormData = {
   email: string
@@ -24,58 +28,42 @@ export const CreateAccountForm: React.FC = () => {
   const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ""
   const { login } = useAuth()
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<null | string>(null)
-
+  const [isLeaving, leave] = useTransition()
+  // A press that got no answer may have made the account.
+  const { form, failure, say, fail, isUnanswered } = useFields<FormData>({
+    together: ["password", "passwordConfirm"],
+  })
   const {
-    formState: { errors },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     register,
-    watch,
-  } = useForm<FormData>()
-
-  const password = useRef({})
-  password.current = watch("password", "")
+  } = form
 
   const onSubmit = useCallback(
     async (data: FormData) => {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users`, {
-        body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "POST",
-      })
-
-      if (!response.ok) {
-        const message = response.statusText || "There was an error creating the account."
-        setError(message)
-        return
-      }
-
-      const redirect = getSafeRedirect({
-        fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
-        redirectTo: searchParams.get("redirect") ?? "",
-      })
-
-      const timer = setTimeout(() => {
-        setLoading(true)
-      }, 1000)
-
+      say(null)
       try {
-        await login(data)
-        clearTimeout(timer)
-        router.push(redirect)
-      } catch (_) {
-        clearTimeout(timer)
-        setError("There was an error with the credentials provided. Please try again.")
+        const made = await send<Refusal>("users", { data })
+        const reason = reasonOf(made.body) ?? "There was an error creating the account."
+        if (!made.ok && !isUnanswered) return say(reason)
+        // An account that the lost press made has this password, so it signs in to it. Any other refuses it.
+        await login(data).catch((error) => {
+          throw !made.ok && error instanceof Refused ? new Refused(reason) : error
+        })
+        const redirect = getSafeRedirect({
+          fallbackTo: `/account?success=${encodeURIComponent("Account created successfully")}`,
+          redirectTo: searchParams.get("redirect") ?? "",
+        })
+        leave(() => router.push(redirect))
+      } catch (error) {
+        fail(error, (error as Error).message)
       }
     },
-    [login, router, searchParams]
+    [login, router, searchParams, isUnanswered, say, fail]
   )
 
   return (
-    <form className="max-w-lg py-4" onSubmit={handleSubmit(onSubmit)}>
+    <Form className="max-w-lg py-4" presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
       <div className="prose dark:prose-invert mb-6">
         <p>
           {`This is where new customers can signup and create a new account. To manage all users, `}
@@ -83,51 +71,45 @@ export const CreateAccountForm: React.FC = () => {
         </p>
       </div>
 
-      <Message error={error} />
+      <Message error={failure} />
 
       <div className="flex flex-col gap-8 mb-8">
-        <FormItem>
+        <FormItem error={errors.email?.message}>
           <Label htmlFor="email" className="mb-2">
             Email Address
           </Label>
-          <Input
-            id="email"
-            {...register("email", { required: "Email is required." })}
-            type="email"
-          />
-          {errors.email && <FormError message={errors.email.message} />}
+          <Input id="email" {...register("email", email)} type="email" />
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.password?.message}>
           <Label htmlFor="password" className="mb-2">
             New password
           </Label>
           <Input
             id="password"
-            {...register("password", { required: "Password is required." })}
+            {...register("password", needed("Choose a password."))}
             type="password"
           />
-          {errors.password && <FormError message={errors.password.message} />}
         </FormItem>
 
-        <FormItem>
+        <FormItem error={errors.passwordConfirm?.message}>
           <Label htmlFor="passwordConfirm" className="mb-2">
             Confirm Password
           </Label>
           <Input
             id="passwordConfirm"
-            {...register("passwordConfirm", {
-              required: "Please confirm your password.",
-              validate: (value) => value === password.current || "The passwords do not match",
-            })}
+            {...register("passwordConfirm", samePassword)}
             type="password"
           />
-          {errors.passwordConfirm && <FormError message={errors.passwordConfirm.message} />}
         </FormItem>
       </div>
-      <Button disabled={loading} type="submit" variant="default">
-        {loading ? "Processing" : "Create Account"}
-      </Button>
+      <SubmitButton
+        className={buttonVariants()}
+        busy={isSubmitting || isLeaving}
+        waiting="Creating account"
+      >
+        Create Account
+      </SubmitButton>
 
       <div className="prose dark:prose-invert mt-8">
         <p>
@@ -135,6 +117,6 @@ export const CreateAccountForm: React.FC = () => {
           <Link href={`/login${allParams}`}>Login</Link>
         </p>
       </div>
-    </form>
+    </Form>
   )
 }

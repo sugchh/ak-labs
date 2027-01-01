@@ -1,7 +1,10 @@
 import type { CollectionConfig } from "payload"
 
+import { Band } from "@/blocks/Band/config"
 import { Banner } from "@/blocks/Banner/config"
 import { Carousel } from "@/blocks/Carousel/config"
+import { Statements } from "@/blocks/Statements/config"
+import { STORE_BLOCKS, STORE_ONLY_BLOCKS } from "@/blocks/storeBlocks"
 import { ThreeItemGrid } from "@/blocks/ThreeItemGrid/config"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { adminOnly } from "@/access/adminOnly"
@@ -11,7 +14,7 @@ import { Content } from "@/blocks/Content/config"
 import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { hero } from "@/fields/hero"
-import { slugField } from "payload"
+import { nameInAddress } from "@/fields/slug"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import {
   MetaDescriptionField,
@@ -20,7 +23,22 @@ import {
   OverviewField,
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { ABOUT_ALONE, isInStoreFrame } from "@/lib/store-pages"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
+
+const BLOCKS = [
+  Band,
+  Statements,
+  CallToAction,
+  Content,
+  MediaBlock,
+  Archive,
+  Carousel,
+  ThreeItemGrid,
+  Banner,
+  FormBlock,
+]
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -53,6 +71,10 @@ export const Pages: CollectionConfig = {
     {
       name: "title",
       type: "text",
+      admin: {
+        description:
+          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
+      },
       required: true,
     },
     {
@@ -87,16 +109,18 @@ export const Pages: CollectionConfig = {
             {
               name: "layout",
               type: "blocks",
-              blocks: [
-                CallToAction,
-                Content,
-                MediaBlock,
-                Archive,
-                Carousel,
-                ThreeItemGrid,
-                Banner,
-                FormBlock,
-              ],
+              admin: {
+                description: `The parts of the page under its opening, in this order. Each of "Band of words" and "Statements with icons" ${ABOUT_ALONE}`,
+              },
+              blocks: BLOCKS,
+              // The store's design draws some of them so far, and a page in it takes no other. A page in
+              // the template's takes none of the store's own.
+              filterOptions: ({ data }) =>
+                isInStoreFrame(`/${data?.slug}`)
+                  ? [...STORE_BLOCKS]
+                  : BLOCKS.map(({ slug }) => slug).filter(
+                      (slug) => !STORE_ONLY_BLOCKS.includes(slug)
+                    ),
               required: true,
             },
           ],
@@ -131,11 +155,11 @@ export const Pages: CollectionConfig = {
         },
       ],
     },
-    slugField(),
+    nameInAddress(),
   ],
   hooks: {
-    afterChange: [revalidatePage],
-    afterDelete: [revalidateDelete],
+    afterChange: [revalidatePage, redrawLinks],
+    afterDelete: [revalidateDelete, redrawLinksWithout],
   },
   versions: {
     drafts: {

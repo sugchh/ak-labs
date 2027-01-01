@@ -4,6 +4,8 @@ pnpm-lock.yaml
 # Written by `payload generate:types` and `payload generate:importmap`, and kept as Payload writes them.
 **/payload-types.ts
 src/app/(payload)/admin/importMap.js
+# Written by `pnpm cn:tables`, and held to the stylesheet by a test that compares each byte.
+src/lib/cn-tables.ts
 # Agent skills from their authors, added with `npx skills add` and kept as they write them.
 .claude/skills/
 # Other branches, checked out beside this one.

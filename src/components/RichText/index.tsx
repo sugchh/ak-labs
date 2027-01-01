@@ -1,12 +1,16 @@
 import { MediaBlock } from "@/blocks/MediaBlock/Component"
-import { DefaultNodeTypes, SerializedBlockNode } from "@payloadcms/richtext-lexical"
+import {
+  DefaultNodeTypes,
+  SerializedAutoLinkNode,
+  SerializedBlockNode,
+  SerializedLinkNode,
+} from "@payloadcms/richtext-lexical"
 import { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import {
+  JSXConverterArgs,
   JSXConvertersFunction,
   RichText as RichTextWithoutBlocks,
 } from "@payloadcms/richtext-lexical/react"
-
-import { CodeBlock, CodeBlockProps } from "@/blocks/Code/Component"
 
 import type {
   BannerBlock as BannerBlockProps,
@@ -15,14 +19,32 @@ import type {
 } from "@/payload-types"
 import { BannerBlock } from "@/blocks/Banner/Component"
 import { CallToActionBlock } from "@/blocks/CallToAction/Component"
+import { NEW_TAB } from "@/lib/address"
+import { addressOfTextLink } from "@/lib/link-address"
 import { cn } from "@/utilities/cn"
 
 type NodeTypes =
-  | DefaultNodeTypes
-  | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps | CodeBlockProps>
+  DefaultNodeTypes | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps>
+
+/** A link, or its words alone when it leads nowhere that a page may lead to. */
+function TextLink({
+  node: { fields, children },
+  nodesToJSX,
+}: JSXConverterArgs<SerializedLinkNode | SerializedAutoLinkNode>) {
+  const words = nodesToJSX({ nodes: children })
+  const address = addressOfTextLink(fields)
+  if (!address) return words
+  return (
+    <a href={address} {...(fields.newTab && NEW_TAB)}>
+      {words}
+    </a>
+  )
+}
 
 const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) => ({
   ...defaultConverters,
+  link: TextLink,
+  autolink: TextLink,
   blocks: {
     banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,
     mediaBlock: ({ node }) => (
@@ -35,7 +57,6 @@ const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) 
         disableInnerContainer={true}
       />
     ),
-    code: ({ node }) => <CodeBlock className="col-start-2" {...node.fields} />,
     cta: ({ node }) => <CallToActionBlock {...node.fields} />,
   },
 })

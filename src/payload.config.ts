@@ -19,6 +19,8 @@ import { Categories } from "@/collections/Categories"
 import { Media } from "@/collections/Media"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
+import { validateAddress } from "@/fields/link"
+import { Business } from "@/globals/Business"
 import { Footer } from "@/globals/Footer"
 import { Header } from "@/globals/Header"
 import { plugins } from "./plugins"
@@ -42,6 +44,9 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || "",
+      // How long a question waits for one of the ten connections. Without a limit, questions that keep one
+      // and wait for another wait for ever, and every page of the store with them.
+      connectionTimeoutMillis: 5_000,
     },
   }),
   editor: lexicalEditor({
@@ -70,6 +75,7 @@ export default buildConfig({
                 },
                 label: ({ t }) => t("fields:enterURL"),
                 required: true,
+                validate: validateAddress,
               },
             ]
           },
@@ -80,7 +86,7 @@ export default buildConfig({
     },
   }),
   endpoints: [],
-  globals: [Header, Footer],
+  globals: [Header, Footer, Business],
   plugins,
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {

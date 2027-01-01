@@ -1,15 +1,19 @@
 "use client"
 
-import { FormError } from "@/components/forms/FormError"
+import { Form } from "@/components/forms/Form"
 import { FormItem } from "@/components/forms/FormItem"
-import { Button } from "@/components/ui/button"
+import { email, needed, samePassword } from "@/components/forms/rules"
+import { useFields } from "@/components/forms/useFields"
+import { Message } from "@/components/Message"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SubmitButton } from "@/components/ui/submit-button"
+import { send } from "@/lib/send"
 import { User } from "@/payload-types"
 import { useAuth } from "@/providers/Auth"
 import { useRouter } from "next/navigation"
-import React, { Fragment, useCallback, useEffect, useRef, useState } from "react"
-import { useForm } from "react-hook-form"
+import React, { Fragment, useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 type FormData = {
@@ -22,50 +26,39 @@ type FormData = {
 export const AccountForm: React.FC = () => {
   const { setUser, user } = useAuth()
   const [changePassword, setChangePassword] = useState(false)
-
+  const { form, failure, say, fail } = useFields<FormData>({
+    together: ["password", "passwordConfirm"],
+  })
   const {
-    formState: { errors, isLoading, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, submitCount },
     handleSubmit,
     register,
     reset,
-    watch,
-  } = useForm<FormData>()
-
-  const password = useRef({})
-  password.current = watch("password", "")
+  } = form
 
   const router = useRouter()
 
   const onSubmit = useCallback(
     async (data: FormData) => {
-      if (user) {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/users/${user.id}`, {
-          // Make sure to include cookies with fetch
-          body: JSON.stringify(data),
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
+      if (!user) return
+      say(null)
+      const refused = "There was a problem updating your account."
+      try {
+        const { ok, body } = await send<{ doc: User }>(`users/${user.id}`, {
           method: "PATCH",
+          data,
         })
-
-        if (response.ok) {
-          const json = await response.json()
-          setUser(json.doc)
-          toast.success("Successfully updated account.")
-          setChangePassword(false)
-          reset({
-            name: json.doc.name,
-            email: json.doc.email,
-            password: "",
-            passwordConfirm: "",
-          })
-        } else {
-          toast.error("There was a problem updating your account.")
-        }
+        if (!ok || !body) return say(refused)
+        const { doc } = body
+        setUser(doc)
+        toast.success("Successfully updated account.")
+        setChangePassword(false)
+        reset({ name: doc.name, email: doc.email, password: "", passwordConfirm: "" })
+      } catch (error) {
+        fail(error, refused)
       }
     },
-    [user, setUser, reset]
+    [user, setUser, reset, say, fail]
   )
 
   useEffect(() => {
@@ -77,19 +70,24 @@ export const AccountForm: React.FC = () => {
       )
     }
 
-    // Once user is loaded, reset form to have default values
+    // The account can come late, on a slow line, so what was typed meanwhile stays.
     if (user) {
-      reset({
-        name: user.name,
-        email: user.email,
-        password: "",
-        passwordConfirm: "",
-      })
+      reset(
+        { name: user.name, email: user.email, password: "", passwordConfirm: "" },
+        { keepDirtyValues: true }
+      )
     }
-  }, [user, router, reset, changePassword])
+  }, [user, router, reset])
+
+  // Before the other fields come, since a reset once they stand there takes away what is typed meanwhile.
+  const showOtherFields = () => {
+    reset()
+    say(null)
+    setChangePassword(!changePassword)
+  }
 
   return (
-    <form className="max-w-xl" onSubmit={handleSubmit(onSubmit)}>
+    <Form className="max-w-xl" presses={submitCount} onSubmit={handleSubmit(onSubmit)}>
       {!changePassword ? (
         <Fragment>
           <div className="prose dark:prose-invert mb-8">
@@ -97,7 +95,7 @@ export const AccountForm: React.FC = () => {
               {"Change your account details below, or "}
               <Button
                 className="px-0 text-inherit underline hover:cursor-pointer"
-                onClick={() => setChangePassword(!changePassword)}
+                onClick={showOtherFields}
                 type="button"
                 variant="link"
               >
@@ -108,28 +106,22 @@ export const AccountForm: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-8 mb-8">
-            <FormItem>
+            <FormItem error={errors.email?.message}>
               <Label htmlFor="email" className="mb-2">
                 Email Address
               </Label>
-              <Input
-                id="email"
-                {...register("email", { required: "Please provide an email." })}
-                type="email"
-              />
-              {errors.email && <FormError message={errors.email.message} />}
+              <Input id="email" {...register("email", email)} type="email" />
             </FormItem>
 
-            <FormItem>
+            <FormItem error={errors.name?.message}>
               <Label htmlFor="name" className="mb-2">
                 Name
               </Label>
               <Input
                 id="name"
-                {...register("name", { required: "Please provide a name." })}
+                {...register("name", needed("Enter your first and last name."))}
                 type="text"
               />
-              {errors.name && <FormError message={errors.name.message} />}
             </FormItem>
           </div>
         </Fragment>
@@ -140,7 +132,7 @@ export const AccountForm: React.FC = () => {
               {"Change your password below, or "}
               <Button
                 className="px-0 text-inherit underline hover:cursor-pointer"
-                onClick={() => setChangePassword(!changePassword)}
+                onClick={showOtherFields}
                 type="button"
                 variant="link"
               >
@@ -151,42 +143,40 @@ export const AccountForm: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-8 mb-8">
-            <FormItem>
+            <FormItem error={errors.password?.message}>
               <Label htmlFor="password" className="mb-2">
                 New password
               </Label>
               <Input
                 id="password"
-                {...register("password", { required: "Please provide a new password." })}
+                {...register("password", needed("Choose a new password."))}
                 type="password"
               />
-              {errors.password && <FormError message={errors.password.message} />}
             </FormItem>
 
-            <FormItem>
+            <FormItem error={errors.passwordConfirm?.message}>
               <Label htmlFor="passwordConfirm" className="mb-2">
                 Confirm password
               </Label>
               <Input
                 id="passwordConfirm"
-                {...register("passwordConfirm", {
-                  required: "Please confirm your new password.",
-                  validate: (value) => value === password.current || "The passwords do not match",
-                })}
+                {...register("passwordConfirm", samePassword)}
                 type="password"
               />
-              {errors.passwordConfirm && <FormError message={errors.passwordConfirm.message} />}
             </FormItem>
           </div>
         </Fragment>
       )}
-      <Button disabled={isLoading || isSubmitting || !isDirty} type="submit" variant="default">
-        {isLoading || isSubmitting
-          ? "Processing"
-          : changePassword
-            ? "Change Password"
-            : "Update Account"}
-      </Button>
-    </form>
+      <Message error={failure} />
+      <SubmitButton
+        className={buttonVariants()}
+        busy={isSubmitting}
+        // Until the store has said whose details these are, there is nobody to save them for.
+        off={!isDirty || !user}
+        waiting={changePassword ? "Changing password" : "Updating account"}
+      >
+        {changePassword ? "Change Password" : "Update Account"}
+      </SubmitButton>
+    </Form>
   )
 }

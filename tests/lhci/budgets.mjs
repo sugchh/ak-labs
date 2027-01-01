@@ -60,7 +60,7 @@ export const ROWS = [
     today: { ...PHOTO_TODAY, lcp: 5300 },
   },
   { path: "/crafts/kantha", script: 155, transfer: 800, streams: true, step: 6, waits: true },
-  { path: "/about", script: 155, transfer: 500, photo: true, step: 7 },
+  { path: "/about", script: 155, transfer: 500, photo: true },
   {
     path: "/policies/delivery-and-returns",
     script: 155,
@@ -93,6 +93,7 @@ export const ROWS = [
   { path: "/order/confirmed/1", ...FORM, as: "shopper", step: 12, waits: true },
   { path: "/order/view", ...FORM, step: 12, waits: true },
   // The template's own addresses, which the old store doesn't have. Each goes with its page.
+  { path: "/care-notes", script: 155, transfer: 500, step: 7 },
   { path: "/create-account", ...FORM, step: 8 },
   { path: "/logout", ...FORM, step: 8, today: { lcp: 4400, cls: 0.37 } },
   { path: "/checkout/confirm-order", ...FORM, step: 11 },
