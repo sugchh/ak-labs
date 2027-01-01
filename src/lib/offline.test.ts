@@ -333,6 +333,32 @@ describe("a page change that waits", () => {
     expect(went.mock.calls).toEqual([[-1]])
   })
 
+  it("gives back the last page that came, though a shopper pressed a loader after the next link", async () => {
+    press("/about")
+    ask()
+    showLoader("/about")
+    press("/care-notes")
+    ask(NEXT)
+    document.body.click()
+    asked[1]!()
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went.mock.calls).toEqual([[-1]])
+  })
+
+  it("stays on a page that has come, whose loader was pressed, when the next one is lost", async () => {
+    press("/about")
+    answer = async () => rowsThen((rest) => rest.close())
+    const whole = fetch(ASKED, change)
+    showLoader("/about")
+    document.body.click()
+    await (await whole).text()
+    press("/care-notes")
+    answer = () => Promise.reject(new TypeError())
+    ask(NEXT)
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went).not.toHaveBeenCalled()
+  })
+
   it.each([
     ["with a loader of its own", true, -2],
     ["with none", false, -1],

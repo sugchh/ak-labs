@@ -74,10 +74,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   let steps = 0
   const rememberPlace = () => {
     const here = plain(location.href)
-    if (here !== awaited) {
+    if (here === at) return
+    if (here === awaited) steps += 1
+    else {
       from = here
       steps = 0
-    } else if (here !== at) steps += 1
+    }
     at = here
   }
 
@@ -94,9 +96,10 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     undo?.()
     const link = pressed && plain(pressed.href) === asked ? pressed : undefined
     sayLost(NOT_OPENED, again ?? openAgain(link?.href ?? asked, link))
-    if (asked !== at && asked === plain(location.href)) steps += 1
+    const back = steps + Number(asked !== at && asked === plain(location.href))
     at = from
-    if (steps > 0) history.go(-steps)
+    steps = 0
+    if (back > 0) history.go(-back)
     else if (asked !== from) {
       // The router still waits for the answer. Its own page, given again, lets it go.
       history.replaceState({ ...history.state, __NA: undefined }, "", location.href)
@@ -137,7 +140,11 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
         const part = await inTime(reader.read()).catch(() => null)
         if (!part) lose(turn, asked, change)
         else if (part.done) {
-          if (turn === latest) awaited = undefined
+          if (turn === latest) {
+            awaited = undefined
+            from = at = asked
+            steps = 0
+          }
           rest.close()
         } else rest.enqueue(part.value)
       },
