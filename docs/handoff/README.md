@@ -1,37 +1,51 @@
-# Handoff, 31 December 2026
+# Handoff, 1 January 2027
 
-Where the work on tickets #4, #5 and #6 stands, for a new session that knows nothing of the last one. Delete this folder before the branch goes into `main`, once nothing in it is open.
+Where the work on tickets #4, #5 and #6 stands, for a session that knows nothing of the earlier ones. **Delete this folder before `payload-port` goes into `main`**, once nothing in it is open.
 
-## Where things are
+## Where the work stands
 
-| Branch                        | What it holds                                                                                                                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `claude/sharp-wozniak-cuuytr` | Tickets #4, #5 and #6, the fixes from their code review, and the fixes for five failures on the store owner's Mac. Finished and tested. It stands in for the `payload-port` that `AGENTS.md` names. |
-| `claude/cart-at-sign-in`      | One more fix, cut from the branch above: a guest who signs in quickly keeps their cart. **Not merged.** Its state is under "What is open".                                                          |
+`payload-port` holds tickets #4, #5 and #6, built to the store owner's canvas, with the fix for the cart at a quick sign-in and the fixes from two reviews. Every check passed on the store owner's Mac. It is **not pushed yet**, and there is no pull request. No other ticket is started.
 
-`main` has none of this yet, and there is no pull request. The request was "Build tickets #4, #5 and #6 only, then stop", so no other ticket is started.
+The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuytr`, `claude/cart-at-sign-in`, `ticket-4-about`, `ticket-4-frame`, `ticket-5`, `ticket-6` and `review-fixes`.
 
-[notes.md](notes.md) says what was built where, and what trips people up. Read it before the next ticket. "Left for later steps", at the end of [step 1](../spec/01-store-frame.md), lists what each later step still owes.
+- [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
+- "Left for later steps", at the end of [step 1](../spec/01-store-frame.md), lists what each later step still owes.
 
 ## What is open
 
-1. **The cart at a quick sign-in.** The case is `tests/e2e/pages/forms.e2e.spec.ts`, "Sign in: an address is saved, and the cart stays". On the Mac at `4e3f237` it failed in the full run, and then in 5 of 10 repeats: the sign-in was sent before the page had read the guest's stored cart, so the shop plugin had no cart to hand over, and dropped its secret all the same. The mend is `src/providers/Auth/useShopOf.ts`, with `tests/e2e/pages/whose-cart.e2e.spec.ts`. Read that branch's last commits, run the checks, and merge it into `claude/sharp-wozniak-cuuytr`.
-2. **The browser tests on the Mac, once more**, after that merge. The Mac finds races that a quiet container doesn't.
-3. **Two choices for the store owner:** how the branch goes into `main`, and whether #4, #5 and #6 are closed before it does. Closing #4 unblocks #7 and others, which need this code to build on.
+1. **The push.** `AGENTS.md` says what comes next: `payload-port` goes to GitHub with a draft pull request to `main`, so that the whole check runs there. The store owner says when.
+2. **Closing #4, #5 and #6.** They are open on GitHub. Closing #4 unblocks #7 and others, which build on this code.
+3. **The choices below**, which the store owner hasn't answered yet.
+4. **Two pages of the template paint a little late.** On the slow phone `/logout` takes 4,540 ms against its row of 4,400, and `/orders/1` 5,020 ms against 5,000. On `main` they take 4,340 and 4,910. The speed test warns of it, and fails only past the row and a quarter. Both show their words once their scripts have run, and each page of the template's frame loads 9 KB more script than on `main`, in one or two more files. It was so before the design came: most of it is the code for dropped lines, forms and Back. No cheap mend was found, and steps 8 and 12 replace both pages.
 
 Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
 
+### For the store owner to look at
+
+Each is built as said here, and easy to change.
+
+- Help stands in a tablet's header, as the canvas draws it. FRM-74 has it from 1,024 px.
+- The menu slides in over 0.36 s and out over 0.24 s, as FRM-54 says. Its live part has 0.32 and 0.2 s.
+- Three shadows that the four heights leave out have names of their own in `DESIGN.md`: a print on About, the neem panel, and the yellow button under a pointer.
+- The message "You're offline." stays until a press or a page change. It went after 6 s.
+- A page that got no answer says "That page didn't open. Check your connection and try again." No drawing has these words.
+- With JavaScript off, the drawn sheet comes first and the page's own words stay after it.
+- On a laptop, the offline message, the page that couldn't load at all and the sheet for JavaScript off follow their nearest drawings, since they have none of their own.
+- "Try again" on an error page is wider than drawn on a laptop, so that it keeps its width while it says "Trying again".
+- From 768 to 1,023 px, About's photographs are as wide as the page's column. They have no drawing there.
+- The space over the footer is each page's own, as drawn: 72 px on About, and 48 px below 1,024 px.
+
 ## What the store owner decided
 
+- The store follows the canvas ([design.md](../spec/design.md)), and not the old store's look.
 - `/about` alone opens in the store's own frame. Every other page keeps the template's look until its own step.
-- Every change to the design and the words that the spec makes stays, the small ones of step 1 included.
-- About gets the old store's layout and its statement "Photographed as it is". A comment on #19 says so, and replaces WRT-3 for About.
+- About is called "About the stall". It gets its drawing now, and its statement is "Photographed as it is".
 - The business details that the live site shows may stand in this public repo. Anything else about the business, its customers or its suppliers may not. Ask before step 7 whether the grievance officer's own phone and email go in.
+- The repo is public, so no drawing and no picture of the canvas goes into Git.
 
 ## Running the checks in a cloud container
 
 - `pnpm check` stops at one case that fails only as root: `docker-mirror.test.mjs`, "settings that can't be read stop the script". Run the rest by hand: `pnpm test:hooks && pnpm build:check && node tests/lhci/first-load.mjs`.
-- `test:int`, `test:e2e` and `test:speed` need Docker, which isn't running at first: start `dockerd` for the run, and stop it afterwards. One store at a time, since the ports are fixed.
+- `test:int`, `test:e2e` and `test:speed` need Docker, which isn't running at first: start `dockerd` for the run, and stop it afterwards.
 - Playwright may want a newer Chromium than the container has. A folder with a link from the wanted revision's name to the installed one, named in `PLAYWRIGHT_BROWSERS_PATH`, was enough.
-- Lint stands at its limit of 35 warnings, and `/about` loads 153.4 KB of script of its 155 KB.
 - The old store, the baseline of the spec, is the old store's own private repo at `a6b73be7`. A new session needs access to it from the next ticket on.
