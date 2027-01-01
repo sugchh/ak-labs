@@ -44,6 +44,14 @@ describe("the menu's help links", () => {
     for (const hour of ["8 am", "8 pm"]) expect(hours).toContain(`>${hour}</span>`)
   })
 
+  // FRM-17: a word wider than its line is set smaller, by the width that the row has for it.
+  it("keep a long word whole with the text enlarged", () => {
+    const markup = drawn(null, [{ ...HELP_LINKS[0]!, label: "Handembroidered sarees" }])
+    expect(markup).toMatch(
+      /<span class="[^"]*@container[^"]*"><span class="[^"]*whole-words[^"]*" style="--longest:8\.\d+">Handembroidered sarees</
+    )
+  })
+
   it("say no hours when the setting has none, and are not there without a link", () => {
     expect(drawn(null)).not.toContain("We answer")
     expect(drawn("8 am to 8 pm IST, every day", [])).toBe("")

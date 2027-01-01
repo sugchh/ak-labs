@@ -235,21 +235,29 @@ const brokenWords = (page: Page) =>
     return broken
   })
 
-/** Every line of text that runs out of the filled or edged box around it. */
+/**
+ * Every line of text that runs out of the filled or edged box around it, and each that runs out of what is open
+ * over the page, such as the menu. That scrolls up and down alone, so nobody looks for a word beside it.
+ */
 const escapedLines = (page: Page) =>
   page.evaluate(() => {
     const escaped: string[] = []
-    for (const box of document.querySelectorAll<HTMLElement>("main *, footer *, header *")) {
+    const boxes = "main *, footer *, header *, [role=dialog], [role=dialog] *"
+    for (const box of document.querySelectorAll<HTMLElement>(boxes)) {
       const style = getComputedStyle(box)
       const isDrawn =
         style.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(style.borderLeftWidth) > 0
+      // A browser gives a box that scrolls one way the same word for the other.
+      const isSheet = box.closest("[role=dialog]") !== null && style.overflowX === "auto"
       const { left, right, width } = box.getBoundingClientRect()
-      if (!isDrawn || style.overflowX !== "visible" || style.display === "inline" || !width)
-        continue
+      const holdsLines = isSheet || (isDrawn && style.overflowX === "visible")
+      if (!holdsLines || style.display === "inline" || !width) continue
       const range = document.createRange()
       range.selectNodeContents(box)
+      // The name of a sheet that only a screen reader reads stands 1 px out of it.
+      const slack = isSheet ? 1.5 : 0.5
       const isOut = [...range.getClientRects()].some(
-        (line) => line.right > right + 0.5 || line.left < left - 0.5
+        (line) => line.right > right + slack || line.left < left - slack
       )
       if (isOut) escaped.push(box.outerHTML)
     }
