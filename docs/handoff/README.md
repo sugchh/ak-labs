@@ -4,7 +4,7 @@ Where the work on tickets #4, #5 and #6 stands, for a session that knows nothing
 
 ## Where the work stands
 
-`payload-port` holds tickets #4, #5 and #6, built to the store owner's canvas, with the fix for the cart at a quick sign-in and the fixes from two reviews. Every check passed on the store owner's Mac. It is **not pushed yet**, and there is no pull request. No other ticket is started.
+`payload-port` holds tickets #4, #5 and #6, built to the store owner's canvas, with the fix for the cart at a quick sign-in and every finding of its reviews fixed. Every check passed on the store owner's Mac. It is **not pushed yet**, and there is no pull request. No other ticket is started.
 
 The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuytr`, `claude/cart-at-sign-in`, `ticket-4-about`, `ticket-4-frame`, `ticket-5`, `ticket-6` and `review-fixes`.
 
@@ -18,15 +18,15 @@ The older branches are all in it, and are done with: `claude/sharp-wozniak-cuuyt
 3. **The choices below**, which the store owner hasn't answered yet.
 4. **Two pages of the template paint a little late.** On the slow phone `/logout` takes 4,540 ms against its row of 4,400, and `/orders/1` 5,020 ms against 5,000. On `main` they take 4,340 and 4,910. The speed test warns of it, and fails only past the row and a quarter. Both show their words once their scripts have run, and each page of the template's frame loads 9 KB more script than on `main`, in one or two more files. It was so before the design came: most of it is the code for dropped lines, forms and Back. No cheap mend was found, and steps 8 and 12 replace both pages.
 
-Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
+Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), saving the footer's settings gives a server error when a category it links to was deleted meanwhile, and the live preview breaks while a Media Block of a page in the store's design has no photograph yet.
+
+**Nobody has opened the store in Safari or on a real iPhone.** The tests stand in for a browser without `CloseWatcher` by taking it out of Chrome, and for the order in which Safari calls its listeners by jsdom. FRM-24 asks for ten minutes on a real one before launch.
 
 ### For the store owner to look at
 
 Each is built as said here, and easy to change.
 
-- Help stands in a tablet's header, as the canvas draws it. FRM-74 has it from 1,024 px.
 - The menu slides in over 0.36 s and out over 0.24 s, as FRM-54 says. Its live part has 0.32 and 0.2 s.
-- Three shadows that the four heights leave out have names of their own in `DESIGN.md`: a print on About, the neem panel, and the yellow button under a pointer.
 - The message "You're offline." stays until a press or a page change. It went after 6 s.
 - A page that got no answer says "That page didn't open. Check your connection and try again." No drawing has these words.
 - With JavaScript off, the drawn sheet comes first and the page's own words stay after it.

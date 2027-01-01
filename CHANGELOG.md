@@ -17,7 +17,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - Each pull request is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
 - A page that couldn't load says so in the store's own words, and in the browser's tab, with another try and a way home. One that couldn't load at all has the logo too, where the screen stayed white. Only the checkout and the pages that follow it ask about a payment.
 - About shows as it was drawn: a greeting, the title, a sentence and a button beside six photographs, then "Who runs the stall" on a band of cloth, and "How the stall works" on green with its icons.
-- You edit every word and photograph of About in the admin panel, and the form says under each field where it shows. It has a new opening, "Words beside photographs", and two new parts, "Band of words" and "Statements with icons". Each takes as many or as few things as you give it, with six photographs at most.
+- You edit every word and photograph of About in the admin panel, and the form says under each field where it shows, and that About's own parts need the address "about". It has a new opening, "Words beside photographs", and two new parts, "Band of words" and "Statements with icons". Each takes as many or as few things as you give it, with six photographs at most.
 - The store has its new finish, "paper on cloth": soft shadows in the store's own dark brown, a button that gives a little under a press, and nothing that moves for a shopper who asked for less motion. The pages that are still the template's keep the old look until each is replaced.
 - Each icon of the header has its word under it, such as "Sign in" or "Account". Where a screen or larger text has no room for every word, they all go together.
 - "Skip to content" is the first link of a page in the store's own design, for someone at a keyboard.
@@ -48,17 +48,21 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 
 ### Fixed
 
-- A double press on the phone menu's button opens the menu. The second press landed in it, and took the shopper to another page or closed it again. A press on the page works as soon as the menu starts to close.
+- A double press on the phone menu's button opens the menu, by Enter or Space too. The second press landed in it, and took the shopper to another page or closed it again. A press on the page works as soon as the menu starts to close.
 - When a form is refused, its reason takes the keyboard's place, so a screen reader reads it, after a second refusal in the same words too. A refused field and its whole message are on the screen together. So do the words that a link is on its way, after Forgot password and Find my order.
 - The form for a new page opens in the admin panel. It stayed empty.
 - A link leaves the store's pages when you unpublish its page while a newer draft of it stands. It stayed for up to a day.
+- A link in the header or the footer of the pages that are still the template's comes as soon as you publish its page. It stayed away until the settings were saved again.
 - After a link, the keyboard goes on from the top of the new page, and a screen reader hears its heading. The focus stayed on the pressed link or was lost, and the shop's page had no heading. It is called "All pieces" now, as the menu calls it.
 - An address with capital letters opens the page. It was a page not found.
 - An address is saved right after signing in. The form said to check the connection until the page was loaded again.
+- What a guest put in the cart goes to the account when they sign in, and into the account's own cart if it has one. It does so however slow the line is, once, and the browser keeps the cart until the account has it. A quick sign-in lost it.
+- A cart that holds a product or an option you deleted or put in the trash still opens, changes and goes to an account, without that line. The store refused the whole cart.
+- Nobody can put a cart on another shopper's account.
 - Add to cart no longer says that it worked when the connection is lost. After a payment that went through, another press of "Pay now" asks for the order and pays nothing.
 - An error of the store's own says so. It read as a wrong password on Sign in, and as being signed out on Sign out.
 - A shopper whose account can't be read stays on its page, and is never told to sign in.
-- A phone number, a count and a date stay on one line in the bar over the header, the footer, a button and a caption too.
+- A phone number, a count and a date stay on one line in the bar over the header, the footer, a button and a caption too, as do "5–7 days", a date with its year, and a bold number with its word.
 - A link, a filter, a sort or a search pressed without a connection leaves the page as it is and says "You're offline." Its button "Try again" presses the same thing again, and the message stays until you close it or the page changes. The browser's own error page took the store's place. The menu says so too when it can't be fetched, where the page loaded itself again. A page that was waited for says nothing once the shopper has gone back or on to another.
 - What the checkout says of a refused payment goes as soon as the cart changes. Its button "Try again" is gone, since it asked for no payment: "Go to payment" over the words does.
 - Sign in, Create account, Forgot password, the account's details, an address, Sign out and Find my order keep what was typed when no answer comes, and say to check the connection. Sign in took a lost connection for a wrong password, and Sign out for being signed out. Sent again, none makes a second account or a second address.
