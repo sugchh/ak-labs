@@ -46,8 +46,11 @@ let nextChange: Change = {}
 /** What to do if the page change that starts now comes to nothing. The same page asked for again is one too. */
 export const ifLost = (change: Change) => void (nextChange = change)
 
-/** A page that the shopper waits for. A silent one says nothing if it doesn't come. */
-type Wait = Change & { address: string; isSilent?: boolean }
+/**
+ * A page that the shopper waits for. A silent one says nothing if it doesn't come. One that is being left is on
+ * a page that the browser has begun to leave for another.
+ */
+type Wait = Change & { address: string; isSilent?: boolean; isBeingLeft?: boolean }
 
 /** An address without the word that Next.js adds to its own requests, or a part of the page. */
 function plain(address: string) {
@@ -80,9 +83,15 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   // A page is waited for until it comes, until the next one is asked for, or until the shopper leaves it by a
   // link or by Back, which may lead to a page that the browser holds and so ask nothing of the store.
   let awaited: Wait | undefined
+  const onLeaving = () => void (awaited && (awaited.isBeingLeft = true))
+  const waitFor = (wait?: Wait) => {
+    awaited = wait
+    // Firefox keeps no page for Back that listens for this, so nothing does but meanwhile.
+    ;(wait ? addEventListener : removeEventListener)("beforeunload", onLeaving)
+  }
   const leave = () => {
     awaited?.left?.()
-    awaited = undefined
+    waitFor()
   }
   // The last page that came, and where the shopper pressed last. A loader takes the page's place, and the
   // address, before the answer is there, so some steps of the history may lie between the two.
@@ -104,11 +113,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   const openWhole = async (address: string, change: Change = {}) => {
     leave()
     takeBack()
-    const wait: Wait = (awaited = { ...change, address: plain(address) })
+    const wait: Wait = { ...change, address: plain(address) }
+    waitFor(wait)
     const answer = await inTime(fetch(address, { method: "HEAD" })).catch(() => null)
     if (wait !== awaited) return
     // At Back, the answer that the router had asked for may have come meanwhile, and the page with it.
-    if (address === location.href && !isPageMissing(wait.address)) awaited = undefined
+    if (address === location.href && !isPageMissing(wait.address)) waitFor()
     else if (!answer || isStoreAway(answer.status)) lose(wait)
     else if (address === location.href) location.reload()
     else location.assign(address)
@@ -124,7 +134,15 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
 
   const lose = (wait: Wait) => {
     if (wait !== awaited) return
-    awaited = undefined
+    // Firefox ends what the page still asks for as it begins to load another whole. So nothing is said while
+    // that one may be on its way. A press on a phone number looks the same, and leaves the page where it is.
+    if (wait.isBeingLeft) {
+      wait.isBeingLeft = false
+      setTimeout(lose, PATIENCE_MS, wait)
+      // The browser may keep this page as it stands, and give it back at Back.
+      return addEventListener("pagehide", () => wait === awaited && waitFor(), { once: true })
+    }
+    waitFor()
     wait.undo?.()
     const link = pressed && plain(pressed.href) === wait.address ? pressed : undefined
     if (!wait.isSilent)
@@ -169,7 +187,8 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
       void openWhole(address, change)
       return never
     }
-    const wait: Wait = (awaited = { ...change, address })
+    const wait: Wait = { ...change, address }
+    waitFor(wait)
     // A line can go quiet too, and leave the page waiting for ever. A later answer finds nobody waiting.
     const answer = await inTime(fetch(input, init)).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
@@ -178,7 +197,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     }
     if (answer.status >= 500 && change.fail) {
       if (wait === awaited) {
-        awaited = undefined
+        waitFor()
         change.fail()
       }
       return never
@@ -192,7 +211,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
         else if (part.done) {
           endParts()
           if (wait === awaited) {
-            awaited = undefined
+            waitFor()
             from = at = address
             steps = 0
           }
@@ -251,5 +270,6 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     removeEventListener("click", onClick, true)
     removeEventListener("submit", rememberPlace, true)
     removeEventListener("popstate", onBack)
+    waitFor()
   }
 }

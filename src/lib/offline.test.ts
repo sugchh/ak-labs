@@ -148,6 +148,72 @@ describe("a page change that gets no answer", () => {
   })
 })
 
+// Another page is loaded whole, as in the other frame or behind a link out of the store. Firefox ends what the
+// page still asks for as that starts, some time before the page goes.
+describe("a page change that is on its way as the browser leaves the page", () => {
+  afterEach(() => void vi.restoreAllMocks())
+  const leave = () => dispatchEvent(new Event("beforeunload"))
+  let cut: () => void
+  beforeEach(() => {
+    vi.useFakeTimers()
+    answer = async () => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      cut = resolve
+      return new Response(
+        new ReadableStream({
+          async start(rest) {
+            rest.enqueue(new TextEncoder().encode("0:rows"))
+            await promise
+            rest.error(new TypeError("NetworkError"))
+          },
+        })
+      )
+    }
+  })
+  const ask = () => void fetch(ASKED, change).then((whole) => whole.text())
+
+  it("isn't said to be lost while the next page loads, or once it is there", async () => {
+    ask()
+    await vi.advanceTimersByTimeAsync(5)
+    leave()
+    cut()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(said).toEqual([null])
+    // A browser may keep the page as it stands, and give it back at Back.
+    dispatchEvent(new Event("pagehide"))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(said).toEqual([null])
+  })
+
+  // A press on a phone number looks like that too, and so does a file to keep.
+  it("is said to be lost after all, where the page is still there ten seconds later", async () => {
+    ask()
+    await vi.advanceTimersByTimeAsync(5)
+    leave()
+    cut()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(said).toEqual([null, NOT_OPENED])
+  })
+
+  // Firefox keeps no page for Back that listens for this, so nothing does but while a page is waited for.
+  it("is the only time that the browser is asked to say so", async () => {
+    const [add, remove] = [
+      vi.spyOn(window, "addEventListener"),
+      vi.spyOn(window, "removeEventListener"),
+    ]
+    const lastOf = ({ mock: { calls, invocationCallOrder } }: typeof add | typeof remove) =>
+      invocationCallOrder[calls.findLastIndex(([name]) => name === "beforeunload")] ?? 0
+    const listening = () => lastOf(add) > lastOf(remove)
+    answer = async () => rowsThen((rest) => rest.close())
+    const whole = fetch(ASKED, change)
+    expect(listening()).toBe(true)
+    const read = whole.then((each) => each.text())
+    await vi.advanceTimersByTimeAsync(10)
+    expect(await read).toBe("0:rows")
+    expect(listening()).toBe(false)
+  })
+})
+
 it("leaves an answer as it came: its words, its address and its headers", async () => {
   answer = async () =>
     Object.defineProperties(
