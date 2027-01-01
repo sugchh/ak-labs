@@ -6,7 +6,7 @@ import { expect, type Page, test } from "./fixtures"
 import { login } from "../helpers/login"
 import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
-import { line, richText, say } from "../stack/rich-text"
+import { heading, line, linkWith, richText, say } from "../stack/rich-text"
 import { KEYS } from "../stack/settings.mjs"
 
 test.describe("Admin Panel", () => {
@@ -168,6 +168,58 @@ test.describe("Admin Panel", () => {
     await expect(main.getByRole("heading", { name: "Bought from the makers" })).toBeVisible()
     await expect(main.getByRole("note").getByText("Closed on Friday")).toBeVisible()
     await expect(main.locator("svg.lucide-hand")).toBeVisible()
+  })
+
+  // The newest draft of a page says nothing of what a visitor can open.
+  test("the preview keeps a link to a published page that has a newer draft, and shows none to an unpublished one", async ({
+    page,
+  }) => {
+    const { doc } = await addressOf(page, "pages", "about")
+    const make = async (title: string, _status: "published" | "draft") => {
+      const data = {
+        title: `${title}, ${randomUUID().slice(0, 8)}`,
+        hero: { type: "none" },
+        layout: [{ blockType: "content" }],
+        _status,
+      }
+      const made = await page.request.post("/api/pages", { data })
+      expect(made).toBeOK()
+      return (await made.json()).doc as { id: number; title: string; slug: string }
+    }
+    const [open, shut] = [await make("Open", "published"), await make("Shut", "draft")]
+    // A visitor finds it at its old address until the draft is published.
+    const newer = { title: "A draft", slug: `${open.slug}-moved` }
+    expect(await page.request.patch(`/api/pages/${open.id}?draft=true`, { data: newer })).toBeOK()
+
+    const button = ({ id, title }: typeof open) => ({
+      link: {
+        type: "reference",
+        label: `To ${title}`,
+        reference: { relationTo: "pages", value: id },
+      },
+    })
+    const inWords = ({ id, title }: typeof open) =>
+      linkWith(`Read ${title}`, {
+        linkType: "internal",
+        newTab: false,
+        doc: { relationTo: "pages", value: id },
+      })
+    const main = await previewAbout(page, {
+      hero: { ...doc.hero, links: [button(open), button(shut)] },
+      layout: [
+        {
+          blockType: "content",
+          columns: [{ size: "full", richText: richText(line(inWords(open)), line(inWords(shut))) }],
+        },
+      ],
+    })
+    await expect(main.getByText(`Read ${shut.title}`)).toBeVisible()
+    for (const name of [`To ${open.title}`, `Read ${open.title}`]) {
+      await expect(main.getByRole("link", { name })).toHaveAttribute("href", `/${open.slug}`)
+    }
+    await expect(main.getByRole("link", { name: shut.title })).toHaveCount(0)
+    for (const { id } of [open, shut])
+      expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
   })
 
   // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
