@@ -65,6 +65,45 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
+// A browser can bring a page back from memory as it was left, its scripts and all, and somebody may have signed
+// out or in since.
+it.each([
+  ["signs out", ASHA, null, /^A$/, "Sign in"],
+  ["signs in", null, ASHA, "Sign in", /^A$/],
+])(
+  "the header and the menu ask again when a page comes back from memory after somebody %s",
+  async (_, before, after, was, is) => {
+    let user = before
+    const asked = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response(JSON.stringify({ user })))
+    const { AccountLink, MenuAccount } = await parts()
+    const box = document.body.appendChild(document.createElement("div"))
+    const root = createRoot(box)
+    await act(async () =>
+      root.render(
+        <>
+          <AccountLink ownLinks={OWN_LINKS} />
+          <MenuAccount ownLinks={OWN_LINKS} />
+        </>
+      )
+    )
+    const mark = () => box.querySelector("a span")?.textContent || box.querySelector("a")?.ariaLabel
+    const show = (persisted: boolean) =>
+      act(async () => void dispatchEvent(new PageTransitionEvent("pageshow", { persisted })))
+    expect(mark()).toMatch(was)
+    user = after
+    // As the page loads, the answer is on its way already.
+    await show(false)
+    expect([mark()!.match(was) !== null, asked.mock.calls.length]).toEqual([true, 1])
+    await show(true)
+    expect(mark()).toMatch(is)
+    expect(box.textContent).toContain(after ? "Your account" : "Sign in")
+    expect(asked).toHaveBeenCalledTimes(2)
+    await act(async () => root.unmount())
+  }
+)
+
 describe("the header's account link", () => {
   it("is the person outline, named Sign in, to Sign in, without a session", async () => {
     const { markup } = await shownTo(null, "AccountLink")

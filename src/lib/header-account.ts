@@ -37,9 +37,27 @@ const readAccount = () =>
       throw error
     }))
 
+// A browser can bring the page back from memory as it was left, its scripts and all, and somebody may have signed
+// out or in since. This forgets the answer before any part hears of it and asks again.
+if (typeof window !== "undefined")
+  addEventListener("pageshow", ({ persisted }) => void (persisted && (asked = undefined)))
+
 /** The signed-in shopper, null when nobody is, and undefined until the store has answered. */
 export function useHeaderAccount(): HeaderAccount | null | undefined {
   const [account, setAccount] = useState<HeaderAccount | null>()
-  useEffect(() => untilAnswered(readAccount, setAccount), [])
+  useEffect(() => {
+    let stop = untilAnswered(readAccount, setAccount)
+    const onShow = ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) return
+      stop()
+      setAccount(undefined)
+      stop = untilAnswered(readAccount, setAccount)
+    }
+    addEventListener("pageshow", onShow)
+    return () => {
+      stop()
+      removeEventListener("pageshow", onShow)
+    }
+  }, [])
   return account
 }
