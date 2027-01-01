@@ -178,9 +178,18 @@ function link({ node, nodesToJSX }: Args<SerializedLinkNode | SerializedAutoLink
 }
 
 function listItem(args: Args<SerializedListItemNode>) {
-  // A list inside a list stands in an item of its own, which has no mark.
+  // A list inside a list stands in an item of its own, which has no mark. A browser would count it all the
+  // same, so each item of a numbered list has the number that the editor shows.
   const holdsList = args.node.children.some(({ type }) => type === "list")
-  return <li className={`mt-2 first:mt-0 ${holdsList ? "list-none" : ""}`}>{inside(args)}</li>
+  const isNumbered = "tag" in args.parent && args.parent.tag === "ol"
+  return (
+    <li
+      value={isNumbered ? args.node.value : undefined}
+      className={`mt-2 first:mt-0 ${holdsList ? "list-none" : ""}`}
+    >
+      {inside(args)}
+    </li>
+  )
 }
 
 /** A table wider than its column scrolls inside it, by the keyboard too, and never the page. */

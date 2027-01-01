@@ -178,6 +178,30 @@ describe("a written page", () => {
     expect(markup).toMatch(/<ol class="[^"]*list-decimal[^"]*"><li[^>]*>Silk<\/li><\/ol>/)
   })
 
+  // The editor saves each item's number, and a list inside an item has an item of its own, which is no step.
+  it("counts a numbered list as the editor does, past a list inside it and from where it starts", () => {
+    const item = (value: number, ...children: Part[]) => part("listitem", children, { value })
+    const numbered = (start: number, ...items: Part[]) =>
+      part("list", items, { tag: "ol", listType: "number", start })
+    const numbers = (markup: string) =>
+      // The page's trail is a list too.
+      [...markup.split("</h1>")[1]!.matchAll(/<li(?: value="(\d+)")?[^>]*>(\w+)/g)].map(
+        ([, at, words]) => [words, at]
+      )
+    const inner = part("list", [item(1, say("Saree"))], { tag: "ul", listType: "bullet", start: 1 })
+    expect(
+      numbers(body(numbered(1, item(1, say("Pick")), item(2, inner), item(2, say("Pay")))))
+    ).toEqual([
+      ["Pick", "1"],
+      ["Saree", undefined],
+      ["Pay", "2"],
+    ])
+    expect(numbers(body(numbered(3, item(3, say("Wrap")), item(4, say("Send")))))).toEqual([
+      ["Wrap", "3"],
+      ["Send", "4"],
+    ])
+  })
+
   it("reads the words on two lines of a heading as two, so neither is set smaller", () => {
     const broken = part("heading", [say("Hand"), { type: "linebreak", version: 1 }, say("made")], {
       tag: "h2",
