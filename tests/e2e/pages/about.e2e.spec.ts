@@ -127,6 +127,26 @@ test("ends 72 px over the footer, and 48 px below 1,024 px", async ({ page, isMo
   expect((await box(partsOf(page).footer)).y - last.bottom).toBeCloseTo(isMobile ? 48 : 72, 0)
 })
 
+// FRM-62. A print's border stands outside its photograph: 5 px, and 7 px from 768 px.
+test("has one pair of edges from the photographs to the statements, below 1,024 px", async ({
+  page,
+  isMobile,
+}) => {
+  for (const width of isMobile ? [640, 740] : [768, 834, 1023]) {
+    await page.setViewportSize({ width, height: 900 })
+    await openAbout(page)
+    const { prints, panel } = partsOf(page)
+    const places = await Promise.all((await prints.all()).map(box))
+    const border = width < 768 ? 5 : 7
+    const { x, right } = await box(panel)
+    expect(Math.min(...places.map((each) => each.x)) - border, `${width} px`).toBeCloseTo(x, 0)
+    expect(Math.max(...places.map((each) => each.right)) + border, `${width} px`).toBeCloseTo(
+      right,
+      0
+    )
+  }
+})
+
 const SIZES = [
   [360, 740],
   [390, 844],

@@ -142,7 +142,7 @@ function OpeningWithPhotographs({ title, hero, action }: OpeningProps) {
         </div>
         <Buttons links={links} action={action} className="mt-5 lg:mt-8" />
       </div>
-      <div className="mx-1.25 mt-9 max-w-[672px] empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
+      <div className="mx-1.25 mt-9 empty:hidden md:mx-1.75 lg:mt-0 lg:w-[clamp(540px,51.25%,672px)]">
         <PhotographField photographs={photographs} />
       </div>
     </div>
