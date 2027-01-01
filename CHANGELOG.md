@@ -60,6 +60,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - A cart that holds a product or an option you deleted or put in the trash still opens, changes and goes to an account, without that line. The store refused the whole cart. A line goes too when you start to sell its product in options, since it names none.
 - Many changes to one cart at the same moment are saved one after the other, and a change that can't be saved in a few seconds says so. They could make every page of the store wait.
 - A photograph's new description or new file shows on every page at its next visit, and a deleted one leaves it. The pages kept the old one for up to a day, or showed a broken picture.
+- "Click here" to shop after a sign-out, and "Continue shopping?" in an empty checkout, open the shop. Both led to a page that isn't there.
 - Nobody can put a cart on another shopper's account.
 - Add to cart no longer says that it worked when the connection is lost. After a payment that went through, another press of "Pay now" asks for the order and pays nothing.
 - An error of the store's own says so. It read as a wrong password on Sign in, and as being signed out on Sign out.

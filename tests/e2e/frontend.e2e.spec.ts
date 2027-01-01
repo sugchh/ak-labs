@@ -31,6 +31,20 @@ test.describe("Frontend", () => {
     expect(panel!.headers()["critical-ch"]).toBe("Sec-CH-Prefers-Color-Scheme")
   })
 
+  test("the links to the shop after a sign-out and from an empty checkout open it", async ({
+    page,
+  }) => {
+    for (const [from, name] of [
+      ["/logout", "Click here"],
+      ["/checkout", "Continue shopping?"],
+    ] as const) {
+      await page.goto(from)
+      await page.getByRole("main").getByRole("link", { name, exact: true }).click()
+      await expect(page).toHaveURL("/shop")
+      await expect(page.getByRole("heading", { level: 1, name: "All pieces" })).toBeVisible()
+    }
+  })
+
   test("can sign up and subsequently login", async ({ page }) => {
     await logoutAndExpectSuccess(page)
 

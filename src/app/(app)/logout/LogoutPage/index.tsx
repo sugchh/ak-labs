@@ -57,7 +57,7 @@ export const LogoutPage: React.FC = () => {
     <div className="prose dark:prose-invert">
       <h1>{outcome.done}</h1>
       <p>
-        What would you like to do next? <Link href="/search">Click here</Link>
+        What would you like to do next? <Link href="/shop">Click here</Link>
         {` to shop. To log back in, `}
         <Link href="/login">click here</Link>.
       </p>
