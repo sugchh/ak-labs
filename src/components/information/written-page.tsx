@@ -116,8 +116,10 @@ function Opening({ title, hero, action }: OpeningProps) {
   return (
     <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-6">
       <div className={photograph ? "lg:col-span-6" : "lg:col-span-8"}>
-        <Title title={title} words={richText} />
-        <Prose words={richText} as="opening" />
+        <div className="space-y-3 lg:space-y-5">
+          <Title title={title} words={richText} />
+          <Prose words={richText} as="opening" />
+        </div>
         <Buttons links={links} action={action} />
       </div>
       {photograph && (

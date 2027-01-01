@@ -222,6 +222,36 @@ test.describe("Admin Panel", () => {
       expect(await page.request.delete(`/api/pages/${id}`)).toBeOK()
   })
 
+  // As far apart as they stand in About's own opening: 12 px on a phone, and 20 px on a laptop.
+  for (const type of ["none", "lowImpact", "highImpact"]) {
+    test(`the title stands apart from the first words in an opening of the kind ${type}`, async ({
+      page,
+    }) => {
+      const { doc } = await addressOf(page, "pages", "about")
+      const open = (...children: Parameters<typeof richText>) =>
+        previewAbout(page, {
+          title: "About the stall",
+          hero: { type, media: doc.hero.photographs[0].id, richText: richText(...children) },
+        })
+      const first = line(say("We sell pieces from the crafts of India."))
+      for (const [width, apart] of [
+        [360, 12],
+        [1280, 20],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 })
+        const main = await open(first)
+        const title = (await main.getByRole("heading", { level: 1 }).boundingBox())!
+        const words = (await main.getByText("We sell pieces").boundingBox())!
+        expect(words.y - title.y - title.height, `${width} px`).toBeCloseTo(apart, 0)
+      }
+      // Words that bring a title of their own keep the space that a heading has among them.
+      const main = await open(heading("h1", "Our stall"), first)
+      const title = (await main.getByRole("heading", { level: 1 }).boundingBox())!
+      const words = (await main.getByText("We sell pieces").boundingBox())!
+      expect(words.y - title.y - title.height).toBeCloseTo(16, 0)
+    })
+  }
+
   // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
   // for the photographs, of which there are six at most. Visitors never see the draft.
   for (const { many, photographs, paragraphs, statements } of [
