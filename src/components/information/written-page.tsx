@@ -13,7 +13,7 @@ import { Prose, textOf } from "@/components/editorial/prose"
 import { Statements } from "@/components/editorial/statements"
 import { WrittenLink } from "@/components/editorial/written-link"
 import { WrittenHeading, WrittenWords } from "@/components/editorial/written-words"
-import { PagePhotograph } from "@/components/information/page-photograph"
+import { isPhotograph, PagePhotograph } from "@/components/information/page-photograph"
 import { PhotographField } from "@/components/information/photograph-field"
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
@@ -215,9 +215,10 @@ function Banner({ style, content, className }: BannerBlock & InPage) {
   )
 }
 
-/** A photograph across the page, with its caption under it. */
+/** A photograph across the page, with its caption under it, or nothing while there is none. */
 function Photograph({ media, className }: MediaBlock & InPage) {
-  const caption = typeof media === "object" && textOf(media.caption?.root)
+  if (!isPhotograph(media)) return null
+  const caption = textOf(media.caption?.root)
   return (
     <figure className={`${pageContainer} ${className}`}>
       <PagePhotograph media={media} sizes="(min-width: 90rem) 1312px, 92vw" />

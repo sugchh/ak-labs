@@ -137,6 +137,18 @@ describe("a written page", () => {
     expect(titleAlone).not.toContain("<h2")
   })
 
+  // A new block in the admin panel, a photograph that was deleted, and a file that is no picture.
+  it.each([
+    ["none yet", null],
+    ["one that is gone", 7],
+    [
+      "a film",
+      { id: 2, alt: "A film", url: "/api/media/file/film.mp4", caption: PHOTOGRAPH.caption },
+    ],
+  ])("leaves out a photograph's block with %s, its caption and its room", (_, media) => {
+    expect(draw({ layout: [{ id: "1", blockType: "mediaBlock", media }] })).toBe(draw({}))
+  })
+
   it.each([1, 3, 9])("holds a row of %i statements", (count) => {
     const statements = Array.from({ length: count }, (_, at) => ({
       id: String(at),

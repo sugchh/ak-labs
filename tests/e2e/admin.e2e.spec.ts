@@ -113,7 +113,7 @@ test.describe("Admin Panel", () => {
   })
 
   // The form saves a draft at each pause, with whatever nobody has filled in yet.
-  test("the live preview shows a page whose title, button and heading have no words yet", async ({
+  test("the live preview shows a page whose title, button, heading and photograph aren't there yet", async ({
     page,
   }) => {
     const { doc, address, preview } = await openPreview(page, "about")
@@ -123,7 +123,11 @@ test.describe("Admin Panel", () => {
     await save({
       title: null,
       hero: { ...doc.hero, greeting: "Aaiye, sab log!", links: [empty] },
-      layout: [{ blockType: "band", heading: null }, ...doc.layout],
+      layout: [
+        { blockType: "band", heading: null },
+        { blockType: "mediaBlock", media: null },
+        ...doc.layout,
+      ],
     })
     // The preview reads the page again as its form saves itself, and here the store saved it.
     await page.locator("iframe#live-preview-iframe").evaluate((frame: HTMLIFrameElement) => {
