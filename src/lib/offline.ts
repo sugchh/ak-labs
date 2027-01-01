@@ -109,8 +109,10 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     takeBack()
     const wait: Wait = (awaited = { ...change, address: plain(address) })
     const answer = await inTime(fetch(address, { method: "HEAD" })).catch(() => null)
-    if (!answer || isStoreAway(answer.status)) lose(wait)
-    else if (wait !== awaited) return
+    if (wait !== awaited) return
+    // At Back, the answer that the router had asked for may have come meanwhile, and the page with it.
+    if (address === location.href && !isPageMissing(wait.address)) awaited = undefined
+    else if (!answer || isStoreAway(answer.status)) lose(wait)
     else if (address === location.href) location.reload()
     else location.assign(address)
   }

@@ -1,7 +1,7 @@
 // What Next.js's router still waits for. It draws a page from parts: one for each folder of its address, and
 // one for the page itself. It keeps each part, for Back and for the next page that stands in the same folder,
-// and a request names those that it brings. A part whose answer never came stays empty for ever, since the
-// router asks for none a second time, and a page that holds one never shows.
+// and a request names those that it brings. A part whose answer never came stays empty for ever: at Back the
+// router takes it as it is, and so it does when the next page stands in the same part. Such a page never shows.
 
 /** A part of a page, with the parts inside it. In a request, `mark` stands on the highest one that it brings. */
 type Part = readonly [

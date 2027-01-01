@@ -273,8 +273,8 @@ test.describe("a page that doesn't come, left for another", () => {
   })
 })
 
-// FRM-65. The router keeps what it asked for, answered or not, and shows it again at Back. It asks a second
-// time for none of it, so a page that never came has to be loaded whole.
+// FRM-65. The router keeps what it asked for, answered or not, and at Back it asks for none of it again. So a
+// page that never came has to be loaded whole.
 test.describe("Back to a page that never came", () => {
   test.beforeEach(({ isMobile }) => {
     test.skip(isMobile, "the store's router is the same at each width")
@@ -376,6 +376,37 @@ test.describe("Back to a page that never came", () => {
     await page.goBack()
     await expect(page).toHaveURL("/products/hoodie")
     await expect(title(page, "Hoodie")).toBeVisible()
+  })
+
+  test("shows it in its place when its answer comes after all", async ({ page }) => {
+    await page.goto("/products/apron")
+    await inMain(page, "All products").click()
+    await expect(title(page, "All pieces")).toBeVisible()
+    await page.waitForLoadState("networkidle")
+    await page.evaluate(() => Object.assign(window, { isSamePage: true }))
+    const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+    const { promise: isThere, resolve: sayItIs } = Promise.withResolvers<void>()
+    const asked: string[] = []
+    await page.route("**/products/apron*", async (route) => {
+      const request = route.request()
+      if (await request.headerValue("next-router-prefetch")) return route.fallback()
+      asked.push(request.method())
+      await (request.method() === "HEAD" ? isThere : isTime)
+      await route.continue()
+    })
+    // A product has no loader, so the list stays until it comes.
+    await inMain(page, /Apron/).click()
+    await expect.poll(() => asked).toEqual(["GET"])
+    await page.goBack()
+    // The browser asks whether the store is there, to load the page whole.
+    await expect.poll(() => asked).toEqual(["GET", "HEAD"])
+    goOn()
+    await expect(title(page, "Apron")).toBeVisible()
+    sayItIs()
+    await page.waitForTimeout(1_000)
+    await expect(title(page, "Apron")).toBeVisible()
+    await expect(page).toHaveURL("/products/apron")
+    expect(await page.evaluate(() => "isSamePage" in window)).toBe(true)
   })
 
   test("is at once on a page that came, and loads nothing", async ({ page }) => {
