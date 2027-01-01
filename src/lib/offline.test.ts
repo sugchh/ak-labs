@@ -122,15 +122,16 @@ describe("a page change that gets no answer", () => {
     expect(said).toEqual([null, NOT_OPENED])
   })
 
-  // The router would load the page whole, and it would fail the same way.
-  it("is none when the store fails on the page that is shown, and what asked for it hears alone", async () => {
+  // Another try on an error page. The router would load the page whole, and it would fail the same way.
+  it("is none when the store fails, and whoever asked for the page hears of it alone", async () => {
     answer = async () => new Response("Internal Server Error", { status: 500 })
-    const undone = vi.fn()
-    ifLost(undone, () => {})
+    const fail = vi.fn()
+    ifLost({ fail })
     expect(await outcome(fetch(`${HERE}?_rsc=abc`, change))).toBe("still waiting")
-    expect([said, undone.mock.calls.length]).toEqual([[null], 1])
-    // Another page that fails is loaded whole, so its own error page shows.
+    expect([said, fail.mock.calls.length]).toEqual([[null], 1])
+    // Nobody asks to hear of the next one, so the router has it, and the page's own error page shows.
     expect(await outcome(fetch(ASKED, change))).toBe("answered")
+    expect(fail).toHaveBeenCalledTimes(1)
   })
 
   it("says nothing once another press has overtaken it", async () => {

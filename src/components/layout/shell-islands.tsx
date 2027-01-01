@@ -202,12 +202,12 @@ export function SearchForm({
         if (searching && !term) return
         const query = String(new URLSearchParams({ q: term }))
         const field = form.elements.namedItem("q") as HTMLInputElement
-        ifLost(
-          () => {
+        ifLost({
+          undo: () => {
             if (field.value === field.defaultValue) field.value = term
           },
-          () => form.requestSubmit()
-        )
+          again: () => form.requestSubmit(),
+        })
         search(() => router.push(`${action}?${query}`))
         form.reset()
         // Where "Skip to content" leads: the results come in here, and a phone's keyboard closes.

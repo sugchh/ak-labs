@@ -18,7 +18,7 @@ export function useTryAgain(retry: () => void) {
   /** What holds the heading. */
   const box = useRef<HTMLDivElement>(null)
   const [isPending, startTrying] = useTransition()
-  // A try that got no answer leaves the router waiting for ever, until the next one is answered.
+  // A try that came to nothing leaves the router waiting, until the next one is answered.
   const [isLost, setIsLost] = useState(false)
   const [isStillFailing, setIsStillFailing] = useState(hasTried)
   const readHeading = () => takeFocus(box.current!.querySelector("h1")!)
@@ -34,11 +34,13 @@ export function useTryAgain(retry: () => void) {
   const tryAgain = () => {
     remember(true)
     setIsLost(false)
-    ifLost(() => {
+    const end = () => {
       setIsLost(true)
       setIsStillFailing(true)
       readHeading()
-    }, tryAgain)
+    }
+    // A store that fails again would have its page loaded whole, which forgets that this was another try.
+    ifLost({ undo: end, again: tryAgain, fail: end })
     startTrying(retry)
   }
   return { box, isTrying: isPending && !isLost, isStillFailing, tryAgain }

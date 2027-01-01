@@ -25,12 +25,18 @@ export const sayLost = (words: string, again: () => void) =>
 /** Takes the message away, since the same thing is pressed anew or the page changes. */
 export const takeBack = () => say()
 
-let nextChange: { undo?: () => void; again?: () => void } = {}
-/**
- * What gives back what a press takes from the page, such as a search its word, if the page change that it
- * starts is lost, and what presses it again. The same goes for the page that is shown, asked for again.
- */
-export const ifLost = (undo: () => void, again: () => void) => void (nextChange = { undo, again })
+/** What whoever starts a page change does when it comes to nothing. */
+type Change = {
+  /** Gives back what the press took from the page, such as a search its word. */
+  undo?: () => void
+  /** Presses it again. */
+  again?: () => void
+  /** Hears that the store failed. Without it the router loads the page whole, and its error page shows. */
+  fail?: () => void
+}
+let nextChange: Change = {}
+/** What to do if the page change that starts now comes to nothing. The same page asked for again is one too. */
+export const ifLost = (change: Change) => void (nextChange = change)
 
 /** An address without the word that Next.js adds to its own requests, or a part of the page. */
 function plain(address: string) {
@@ -66,7 +72,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     else sayLost(NOT_OPENED, openAgain(address, link))
   }
 
-  const lose = (turn: number, asked: string, { undo, again }: typeof nextChange) => {
+  const lose = (turn: number, asked: string, { undo, again }: Change) => {
     if (turn !== latest) return
     undo?.()
     const link = pressed && plain(pressed.href) === asked ? pressed : undefined
@@ -102,10 +108,8 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
       lose(turn, asked, change)
       return never
     }
-    if (answer.status >= 500 && asked === from) {
-      // The page that is shown was asked for again, and the store failed. The router would load it whole, and
-      // it would fail once more. What asked for it says so (try-again.ts).
-      if (turn === latest) change.undo?.()
+    if (answer.status >= 500 && change.fail) {
+      if (turn === latest) change.fail()
       return never
     }
     // The line can drop halfway through the answer.
