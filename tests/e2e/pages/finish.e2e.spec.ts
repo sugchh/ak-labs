@@ -4,7 +4,7 @@ import { Loader } from "@/components/feedback/loader"
 import { buttonVariants, type ButtonVariant } from "@/components/ui/button-variants"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { Spinner } from "@/components/ui/spinner"
-import { pageContainer, sheet, textLink } from "@/lib/layout"
+import { centredSheet, pageContainer, textLink } from "@/lib/layout"
 
 import { expect, test, type Page } from "../fixtures"
 import { enlargeText, openAbout } from "./checks"
@@ -216,7 +216,7 @@ test("a sheet has an edge in forced colours, which take its fill and its shadow 
   const paper = await put(page, {
     tag: "div",
     words: "A sheet",
-    classes: sheet,
+    classes: centredSheet,
     ground: "bg-cloth",
   })
   await expect(paper).toHaveCSS("border-top-style", "solid")

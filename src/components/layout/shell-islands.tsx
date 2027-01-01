@@ -1,6 +1,7 @@
 "use client"
 // Four small islands that every page loads: the header's pinned row, the loader's way to the top, the
-// message that a press came to nothing, and the search form. They share a file because each one's own would cost every page 0.5 to 0.9 KB more.
+// message that a press came to nothing, and the search form. They share a file because each one's own would
+// cost every page 0.5 to 0.9 KB more.
 
 import { useRouter } from "next/navigation"
 import {
@@ -89,14 +90,14 @@ const LEAVES_MS = 200
 
 /**
  * Keeps the page when a press comes to nothing (lib/offline.ts), and says so over whatever is open. The
- * server draws all of it but its words (offline-message.tsx). It stays until Close, until "Try again", which
+ * server draws all of it but its words (lost-message.tsx). It stays until Close, until "Try again", which
  * presses the same thing again, or until the page changes, and the next one waits until it has left.
  *
  * Its words have a place on the page from the start, so that a screen reader hears them arrive. The buttons
  * stand beside them and are no part of them. An open menu hides the page from a screen reader, but for what
  * has an `aria-live`: hence the one that is off, for the buttons.
  */
-export function OfflineLine({
+export function LostLine({
   icon,
   className,
   children,
