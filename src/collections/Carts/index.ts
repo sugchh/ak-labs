@@ -6,6 +6,7 @@ import {
   type CollectionBeforeChangeHook,
   type CollectionBeforeOperationHook,
   type Endpoint,
+  type Payload,
 } from "payload"
 
 import { checkRole } from "@/access/utilities"
@@ -32,6 +33,9 @@ const ofOwnAccount =
  * Has a change to a cart wait until the one before it is saved. Payload reads a cart, and then writes the whole
  * of it back. So a product that was added just as the cart went to an account was lost, or took the cart from
  * the account again. Payload opens the transaction before this, and its end frees the cart.
+ *
+ * A change that waits keeps one of the store's ten connections to the database. So it is refused after a while,
+ * which ends its transaction, or changes sent one upon the other could keep them all.
  */
 const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
   // A change to one cart names it, and what to save.
@@ -40,8 +44,24 @@ const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
   if (!/^\d{1,9}$/.test(String(args.id))) return
   const { sessions } = req.payload.db as unknown as PostgresAdapter
   const transaction = sessions[String(await req.transactionID)]?.db
+  await transaction?.execute(sql`set local lock_timeout = '3s'`)
   await transaction?.execute(sql`select id from carts where id = ${args.id} for update`)
 }
+
+/**
+ * Has one of the plugin's hooks look up a product in the change's own transaction. By itself it looks for the
+ * price by a second connection to the database, while the change keeps its first. Ten changes at one moment
+ * took all ten that way, and waited for an eleventh for ever, as did each page of the store.
+ */
+const byOneConnection =
+  (hook: CollectionBeforeChangeHook<Cart>): CollectionBeforeChangeHook<Cart> =>
+  (args) => {
+    const { payload } = args.req
+    const findByID = (asked: Parameters<Payload["findByID"]>[0]) =>
+      payload.findByID({ ...asked, req: args.req })
+    const inTransaction = Object.create(payload, { findByID: { value: findByID } })
+    return hook({ ...args, req: Object.create(args.req, { payload: { value: inTransaction } }) })
+  }
 
 /** Marks the request that puts a guest's cart into an account's, for the hook that saves the two as one. */
 const marked = (endpoint: Endpoint): Endpoint => ({
@@ -113,7 +133,7 @@ export const CartsCollection: CollectionOverride = ({ defaultCollection }) => ({
     beforeOperation: [...(defaultCollection.hooks?.beforeOperation ?? []), oneAtATime],
     beforeChange: [
       withoutGone,
-      ...(defaultCollection.hooks?.beforeChange ?? []),
+      ...(defaultCollection.hooks?.beforeChange ?? []).map(byOneConnection),
       withoutSecretOfAccounts,
     ],
   },

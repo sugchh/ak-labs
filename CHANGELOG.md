@@ -58,6 +58,7 @@ What changed in the store for its shoppers and its owner, in the form of [Keep a
 - An address is saved right after signing in. The form said to check the connection until the page was loaded again.
 - What a guest put in the cart goes to the account when they sign in, and into the account's own cart if it has one. It does so however slow the line is, once, and the browser keeps the cart until the account has it. A quick sign-in lost it, and so could a product added at the same moment.
 - A cart that holds a product or an option you deleted or put in the trash still opens, changes and goes to an account, without that line. The store refused the whole cart. A line goes too when you start to sell its product in options, since it names none.
+- Many changes to one cart at the same moment are saved one after the other, and a change that can't be saved in a few seconds says so. They could make every page of the store wait.
 - Nobody can put a cart on another shopper's account.
 - Add to cart no longer says that it worked when the connection is lost. After a payment that went through, another press of "Pay now" asks for the order and pays nothing.
 - An error of the store's own says so. It read as a wrong password on Sign in, and as being signed out on Sign out.
