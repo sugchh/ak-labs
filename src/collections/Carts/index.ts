@@ -15,9 +15,10 @@ const ofOwnAccount =
   (access: Access<Cart>): Access<Cart> =>
   (args) => {
     const { user } = args.req
-    const owner = idOf(args.data?.customer)
-    const isAnothers = owner != null && String(owner) !== String(user?.id)
-    return isAnothers && !checkRole(["admin"], user) ? false : access(args)
+    const customer = args.data?.customer
+    // Whatever isn't the account's own number names another's, or nobody's that the store knows.
+    const isOwn = user != null && String(idOf(customer)) === String(user.id)
+    return customer == null || isOwn || checkRole(["admin"], user) ? access(args) : false
   }
 
 /**
