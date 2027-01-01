@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { backListener } from "./history-steps"
 import { ifLost, keepPage, type Lost } from "./offline"
+import { isPageMissing } from "./router-parts"
 
 // What stands between Next.js's router and the browser's fetch. line.e2e.spec.ts presses links in a
 // browser; here are the cases that it can't bring about: an answer cut off halfway, a server in front of
@@ -98,6 +99,38 @@ describe("a page change that gets no answer", () => {
       expect([read, said]).toEqual([[], [null, NOT_OPENED]])
     }
   )
+
+  // The router would have taken the page for whole, and shown it with a hole in it at Forward.
+  it("reads none of the pieces that come after a pause of ten seconds, and keeps the page for lost", async () => {
+    vi.useFakeTimers()
+    const PAUSE = 12_000
+    answer = async () =>
+      new Response(
+        new ReadableStream({
+          start(rest) {
+            const piece = (at: number) => rest.enqueue(new TextEncoder().encode(`${at}:row `))
+            piece(1)
+            setTimeout(piece, PAUSE, 2)
+            setTimeout(piece, PAUSE + 10, 3)
+            setTimeout(() => rest.close(), PAUSE + 20)
+          },
+        })
+      )
+    const tree = ["", { children: ["about", { children: ["__PAGE__", {}] }, null, "refetch"] }]
+    const headers = { rsc: "1", "next-router-state-tree": encodeURIComponent(JSON.stringify(tree)) }
+    const read: string[] = []
+    void fetch(ASKED, { headers }).then(async ({ body }) => {
+      const reader = body!.pipeThrough(new TextDecoderStream()).getReader()
+      for (let part = await reader.read(); !part.done; part = await reader.read())
+        read.push(part.value)
+      read.push("the end")
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect([read, said]).toEqual([["1:row "], [null, NOT_OPENED]])
+    // As the router leaves it in the history.
+    history.replaceState({ __PRIVATE_NEXTJS_INTERNALS_TREE: { tree } }, "", "/about")
+    expect(isPageMissing(location.href)).toBe(true)
+  })
 
   it("opens the same page at Try again", async () => {
     answer = () => Promise.reject(new TypeError("Failed to fetch"))

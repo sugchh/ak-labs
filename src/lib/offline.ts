@@ -207,8 +207,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     const body = new ReadableStream<Uint8Array>({
       async pull(rest) {
         const part = await inTime(reader.read()).catch(() => null)
-        if (!part) lose(wait)
-        else if (part.done) {
+        // Nothing is read after it: a piece that came late would follow a hole.
+        if (!part) {
+          lose(wait)
+          return never
+        }
+        if (part.done) {
           endParts()
           if (wait === awaited) {
             waitFor()
