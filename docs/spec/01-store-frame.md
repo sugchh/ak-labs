@@ -197,7 +197,13 @@ What this step doesn't do yet, because a page or a part of a later step brings i
 - **FRM-31** The checkout sends a signed-out shopper to Sign in: step 10. The template lets a guest order until then.
 - **FRM-31** The loader between the pages of the store's frame comes with its second page, at step 3. A page that is drawn at each request would answer 200 behind it for an address that names nothing.
 - **FRM-35** A finger can't drag the template's menu and cart shut. Each goes with its page, the cart at step 10.
+- **FRM-46** The sheet that holds one job, with 28 to 32 px inside it and 20 px to the next one: step 4, with the filters. The sheet of one centred thing, such as an error page's, is there.
+- **FRM-48** The corners of a product's card and of the photograph inside it: step 3, with the card.
+- **FRM-50** The look of what is chosen, for which the wash is among the colours: a filter and an order in Sort at step 4, the page shown in the policies' menu at step 7 and in the account's at step 8, and an address and a way to pay at step 10.
 - **FRM-52 and FRM-53** The press and the rise of a card: step 3. The tick that a button draws once it is done, and the heart: step 10. The words with an arrow that say "Opening": step 4.
+- **FRM-54** What a key opens is there at once in the phone menu. Filters, Sort and All types (step 4) and the bag drawer (step 10) tell their sheet of the key in the same way, and a dialog (step 4) and a menu under a button (steps 4, 5 and 8) do so themselves.
+- **FRM-61** One look for each thing, built once where it first stands: the card at step 3, a group of fields at step 8, a product's line and a sum at step 10, and both on an order at step 12.
+- **FRM-63** What stays in view beside a longer column: the filters at step 4, a product's buying column at step 5, the policies' menu at step 7, and the sum beside the bag and the checkout at step 10.
 - **FRM-66** The template's menu, cart, dialog and lists don't hold back a second press, and take the presses for the page while they close. Each goes with its page, the cart at step 10.
 - **FRM-67** Filters and Sort at 844 × 390 px with the text at 200%: step 4. The end of the payment hold: step 10. A sheet that is taller than the screen scrolls whole by itself. One whose top and foot stay in place lets its middle go whole on a short screen, or its rows are left with no room.
 - **FRM-68** The words that a code has gone, and "Logged out successfully." after a press on Sign out: step 8. The checkout that stopped: step 10.
