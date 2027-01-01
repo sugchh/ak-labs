@@ -1,8 +1,8 @@
 import { CheckIcon, CircleHelpIcon, MenuIcon, UserRoundIcon } from "@/components/icons/drawn"
+import { CartLink } from "@/components/layout/cart-link"
 import { StoreLink as Link } from "@/components/layout/store-link"
 
 import { AccountLink } from "@/components/layout/account-link"
-import { BagLink } from "@/components/layout/bag-link"
 import { CheckoutBack, CheckoutLinks } from "@/components/layout/checkout-links"
 import { Lockup } from "@/components/layout/lockup"
 import { MenuHelp } from "@/components/layout/menu-help"
@@ -92,8 +92,8 @@ export function SiteHeader({ frame }: { frame: Frame }) {
                 tick: <CheckIcon size={10} className="size-2.5" focusable="false" />,
               }}
             />
-            {/* The count comes with the bag, at step 10. */}
-            {ownLinks.includes("/bag") && <BagLink count={0} />}
+            {/* The count comes with the cart's page, at step 10. */}
+            {ownLinks.includes("/bag") && <CartLink count={0} />}
           </div>
           <CheckoutLinks ownLinks={ownLinks} />
         </div>

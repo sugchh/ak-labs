@@ -5,12 +5,12 @@ import { pieces } from "@/lib/copy"
 import { headerGlyph, headerIcon, headerWord } from "@/lib/layout"
 
 /**
- * The header's bag (DESIGN.md, Header icons): the outline over its word, named "Bag". While it holds
- * pieces, a haldi badge counts them at the icon's top right and the link is named "Bag, 2 pieces". Never a live region: a
- * change to the bag is announced where it was made. The badge has a transparent edge that forced colours
- * paint.
+ * The header's link to the cart, which shoppers read as their bag (DESIGN.md, Header icons): the outline over
+ * its word, named "Bag". While it holds products, a haldi badge counts them at the icon's top right and the link
+ * is named "Bag, 2 pieces". Never a live region: a change to the cart is announced where it was made. The badge
+ * has a transparent edge that forced colours paint.
  */
-export function BagLink({ count }: { count: number }) {
+export function CartLink({ count }: { count: number }) {
   return (
     <Link
       href={{ pathname: "/bag" }}
