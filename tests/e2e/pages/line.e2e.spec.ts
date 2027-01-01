@@ -28,6 +28,9 @@ async function expectSaid(page: Page, words: string) {
 }
 /** The message's own button, which presses the lost thing again. */
 const again = (page: Page) => page.getByRole("button", { name: "Try again" })
+/** A link in the header of the template's frame. */
+const inHeader = (page: Page, name: string) =>
+  page.getByRole("navigation").first().getByRole("link", { name, exact: true })
 
 /** Cuts the line until it is told to mend it, which says that both presses found it cut. */
 const CUTS = {
@@ -142,8 +145,6 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
 
 // FRM-65. What a shopper has left has nothing to say on the page that they read.
 test.describe("a page that doesn't come, left for another", () => {
-  const inHeader = (page: Page, name: string) =>
-    page.getByRole("navigation").first().getByRole("link", { name, exact: true })
   const mainText = (page: Page) => page.getByRole("main").innerText()
 
   /** Opens Care notes, and holds back the answer to each page change until it is told to let them go. */
@@ -272,6 +273,186 @@ test.describe("a page that doesn't come, left for another", () => {
   })
 })
 
+// FRM-65. The router keeps what it asked for, answered or not, and shows it again at Back. It asks a second
+// time for none of it, so a page that never came has to be loaded whole.
+test.describe("Back to a page that never came", () => {
+  test.beforeEach(({ isMobile }) => {
+    test.skip(isMobile, "the store's router is the same at each width")
+  })
+  const inMain = (page: Page, name: string | RegExp) =>
+    page.getByRole("main").getByRole("link", { name }).first()
+  const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name })
+  /** Loses the answer to each page change, or to those of one address. */
+  async function lose(page: Page, address = "") {
+    await page.waitForLoadState("networkidle")
+    await page.route(`**${address || "/**"}?*_rsc=*`, async (route) =>
+      (await route.request().headerValue("next-router-prefetch"))
+        ? route.fallback()
+        : route.abort("connectionreset")
+    )
+  }
+  const mend = (page: Page) => page.unrouteAll({ behavior: "wait" })
+
+  /** Goes from the shop to a product, and asks for the shop again, which doesn't come. */
+  async function loseShop(page: Page) {
+    await page.goto("/shop")
+    await inMain(page, /Apron/).click()
+    await expect(title(page, "Apron")).toBeVisible()
+    await lose(page)
+    await inMain(page, "All products").click()
+    await expectSaid(page, NOT_OPENED)
+    await expect(page).toHaveURL("/products/apron")
+  }
+
+  test("opens it", async ({ page }) => {
+    await loseShop(page)
+    await mend(page)
+    await page.goBack()
+    await expect(page).toHaveURL("/shop")
+    await expect(title(page, "All pieces")).toBeVisible()
+    await expect(again(page)).toHaveCount(0)
+  })
+
+  test("says so while the line is still cut, and opens it at Try again", async ({ page }) => {
+    await loseShop(page)
+    await page.context().setOffline(true)
+    await page.goBack()
+    await expectSaid(page, OFFLINE)
+    await again(page).click()
+    await expectSaid(page, OFFLINE)
+    await page.context().setOffline(false)
+    // The browser thinks that it is online, and would show an error page of its own.
+    await page.route("**/shop", (route) => route.abort("connectionreset"))
+    await again(page).click()
+    await expectSaid(page, NOT_OPENED)
+    await mend(page)
+    await again(page).click()
+    await expect(title(page, "All pieces")).toBeVisible()
+    await expect(page).toHaveURL("/shop")
+  })
+
+  test("opens it though another link was pressed before it was lost", async ({ page }) => {
+    await page.goto("/shop")
+    await inMain(page, /Apron/).click()
+    await expect(title(page, "Apron")).toBeVisible()
+    await page.waitForLoadState("networkidle")
+    const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
+    let lost = 0
+    await page.route("**/shop?_rsc=*", async (route) => {
+      if (await route.request().headerValue("next-router-prefetch")) return route.fallback()
+      await isTime
+      await route.abort("connectionreset")
+      lost += 1
+    })
+    await inMain(page, "All products").click()
+    await page.getByRole("contentinfo").getByRole("link", { name: "Find my order" }).click()
+    await expect(title(page, "Find my order")).toBeVisible()
+    goOn()
+    await expect.poll(() => lost).toBe(1)
+    await mend(page)
+    // The loader of the page that was overtaken may be a step of its own.
+    await page.goBack()
+    if (new URL(page.url()).pathname === "/shop") {
+      await expect(title(page, "All pieces")).toBeVisible()
+      await page.goBack()
+    }
+    await expect(title(page, "Apron")).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL("/shop")
+    await expect(title(page, "All pieces")).toBeVisible()
+  })
+
+  // Each product stands in the folder of them all, which the router asked for anew with the lost one.
+  test("opens another page that shares a part with it", async ({ page }) => {
+    await page.goto("/shop")
+    await inMain(page, /Hoodie/).click()
+    await expect(title(page, "Hoodie")).toBeVisible()
+    await inMain(page, "All products").click()
+    await expect(title(page, "All pieces")).toBeVisible()
+    await lose(page)
+    await inMain(page, /Apron/).click()
+    await expectSaid(page, NOT_OPENED)
+    await mend(page)
+    await page.goBack()
+    await expect(page).toHaveURL("/products/hoodie")
+    await expect(title(page, "Hoodie")).toBeVisible()
+  })
+
+  test("is at once on a page that came, and loads nothing", async ({ page }) => {
+    await page.goto("/find-order")
+    await inHeader(page, "Shop").click()
+    await expect(title(page, "All pieces")).toBeVisible()
+    await page.evaluate(() => Object.assign(window, { isSamePage: true }))
+    await lose(page)
+    await inMain(page, /Apron/).click()
+    await expectSaid(page, NOT_OPENED)
+    await page.goBack()
+    await expect(title(page, "Find my order")).toBeVisible()
+    await expect(again(page)).toHaveCount(0)
+    expect(await page.evaluate(() => "isSamePage" in window)).toBe(true)
+  })
+})
+
+// FRM-11 and FRM-65
+test.describe("a link pressed offline while another page is on its way", () => {
+  /** Opens Care notes, presses a link whose page is held back, and then another once the line is cut. */
+  async function pressTwice(page: Page, first: (page: Page) => Promise<unknown>) {
+    await page.goto("/care-notes")
+    await waitForStillPage(page)
+    await page.waitForLoadState("networkidle")
+    const before = await page.getByRole("main").innerText()
+    const { promise: isTime, resolve: loseIt } = Promise.withResolvers<void>()
+    await page.route(/[?&]_rsc=/, async (route) => {
+      if (await route.request().headerValue("next-router-prefetch")) return route.fallback()
+      await isTime
+      await route.abort("connectionreset").catch(() => {})
+    })
+    await first(page)
+    // The first one goes on for ten seconds in a browser that only says that it is offline.
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })
+    )
+    const link = page.getByRole("contentinfo").getByRole("link", { name: "Find my order" })
+    await link.click()
+    await expectSaid(page, OFFLINE)
+    loseIt()
+    return { before }
+  }
+  /** Mends the line, and presses what the message is about. */
+  async function tryAgain(page: Page) {
+    await page.unrouteAll({ behavior: "wait" })
+    await page.evaluate(() => delete (navigator as { onLine?: boolean }).onLine)
+    await again(page).click()
+    await expect(page).toHaveURL("/find-order")
+    await expect(page.getByRole("heading", { level: 1, name: "Find my order" })).toBeVisible()
+  }
+
+  test("is the one that Try again opens", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone holds the header's links in a menu")
+    const { before } = await pressTwice(page, () => inHeader(page, "Account").click())
+    await page.waitForTimeout(1_000)
+    await expect(page.getByText(OFFLINE)).toBeVisible()
+    await expect(page).toHaveURL("/care-notes")
+    expect(await page.getByRole("main").innerText()).toBe(before)
+    await tryAgain(page)
+  })
+
+  test("is so too over the other's loader, and the page that was read comes back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone holds the header's links in a menu")
+    const { before } = await pressTwice(page, async () => {
+      await inHeader(page, "Shop").click()
+      await expect(page).toHaveURL("/shop")
+    })
+    await expect(page).toHaveURL("/care-notes")
+    await expect.poll(() => page.getByRole("main").innerText()).toBe(before)
+    await expect(page.getByText(OFFLINE)).toBeVisible()
+    await tryAgain(page)
+  })
+})
+
 // FRM-11 and DESIGN.md, Toast. The drawing is a phone's.
 test.describe("the message that a press came to nothing", () => {
   const status = (page: Page) => page.getByRole("status")
@@ -381,6 +562,35 @@ for (const [way, prepare] of Object.entries(WAYS_BACK)) {
     await page.context().setOffline(false)
     await again(page).click()
     await expect(page).toHaveURL("/shop")
+  })
+}
+
+// FRM-8 and FRM-65. In a browser without a CloseWatcher what is open is a step of the history too.
+for (const [way, prepare] of Object.entries(WAYS_BACK)) {
+  test(`a page that doesn't come is given up under what was opened over its loader, where Back is ${way}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone holds the header's links in a menu")
+    await prepare(page)
+    await page.goto("/care-notes")
+    await waitForStillPage(page)
+    await page.waitForLoadState("networkidle")
+    const before = await page.getByRole("main").innerText()
+    const { promise: isTime, resolve: loseIt } = Promise.withResolvers<void>()
+    await page.route("**/shop?_rsc=*", async (route) => {
+      if (await route.request().headerValue("next-router-prefetch")) return route.fallback()
+      await isTime
+      await route.abort("connectionreset")
+    })
+    await inHeader(page, "Shop").click()
+    await expect(page).toHaveURL("/shop")
+    await page.getByRole("button", { name: /^Cart/ }).click()
+    await expect(page.getByRole("dialog", { name: "My Cart" })).toBeVisible()
+    loseIt()
+    await expect(page.getByText(NOT_OPENED)).toBeVisible()
+    await expect(page).toHaveURL("/care-notes")
+    await expect.poll(() => page.locator("main").innerText()).toBe(before)
   })
 }
 

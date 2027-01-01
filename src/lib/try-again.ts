@@ -18,8 +18,9 @@ export function useTryAgain(retry: () => void) {
   /** What holds the heading. */
   const box = useRef<HTMLDivElement>(null)
   const [isPending, startTrying] = useTransition()
-  // A try that came to nothing leaves the router waiting, until the next one is answered.
-  const [isLost, setIsLost] = useState(false)
+  // A try that came to nothing, or that another press overtook, leaves the router waiting until the next one
+  // is answered.
+  const [isOver, setIsOver] = useState(false)
   const [isStillFailing, setIsStillFailing] = useState(hasTried)
   const readHeading = () => takeFocus(box.current!.querySelector("h1")!)
   useEffect(() => {
@@ -33,15 +34,15 @@ export function useTryAgain(retry: () => void) {
   }, [])
   const tryAgain = () => {
     remember(true)
-    setIsLost(false)
+    setIsOver(false)
     const end = () => {
-      setIsLost(true)
+      setIsOver(true)
       setIsStillFailing(true)
       readHeading()
     }
     // A store that fails again would have its page loaded whole, which forgets that this was another try.
-    ifLost({ undo: end, again: tryAgain, fail: end })
+    ifLost({ undo: end, again: tryAgain, fail: end, left: () => setIsOver(true) })
     startTrying(retry)
   }
-  return { box, isTrying: isPending && !isLost, isStillFailing, tryAgain }
+  return { box, isTrying: isPending && !isOver, isStillFailing, tryAgain }
 }

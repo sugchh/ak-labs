@@ -296,6 +296,87 @@ for (const [when, words, cut] of [
   })
 }
 
+// FRM-65. A try that gets no answer leaves the router without the frame of every page, so the browser loads the
+// next one whole.
+test.describe("after a second try that came to nothing", () => {
+  const NOT_OPENED = "That page didn’t open. Check your connection and try again."
+  const home = (page: Page) =>
+    page.getByRole("main").getByRole("link", { name: "Go to the home page" })
+  const isHome = async (page: Page) => {
+    await expect(page).toHaveURL("/")
+    await expect(heading(page, "Payload Ecommerce Template")).toBeVisible()
+  }
+  /**
+   * Opens a page that failed, from Find my order, and answers each page change from then on. The shop can't
+   * read the products of a category that is no number, and says so in its own place, with no page load.
+   */
+  async function openFailed(page: Page, answer: (route: Route) => Promise<unknown>) {
+    await page.goto("/find-order")
+    await waitForStillPage(page)
+    await page.evaluate(() =>
+      (window as unknown as { next: { router: { push: (to: string) => void } } }).next.router.push(
+        "/shop?category=none"
+      )
+    )
+    await expect(heading(page, "Something went wrong on our side")).toBeVisible()
+    await page.waitForLoadState("networkidle")
+    await page.route("**/*?*_rsc=*", async (route) =>
+      (await route.request().headerValue("next-router-prefetch")) ? route.fallback() : answer(route)
+    )
+  }
+  const lost = (route: Route) => route.abort("connectionreset")
+
+  test("a link opens its page", async ({ page }) => {
+    await openFailed(page, lost)
+    await tryAgain(page).click()
+    await expect(page.getByText(NOT_OPENED)).toBeVisible()
+    await page.unrouteAll({ behavior: "wait" })
+    await home(page).click()
+    await isHome(page)
+  })
+
+  test("a link opens its page, where the store itself failed again", async ({ page }) => {
+    await openFailed(page, (route) => route.fulfill({ status: 500, body: "Internal Server Error" }))
+    await tryAgain(page).click()
+    await expect(sentence(page)).toHaveText(STILL)
+    await page.unrouteAll({ behavior: "wait" })
+    await home(page).click()
+    await isHome(page)
+  })
+
+  test("Back opens the page before it", async ({ page }) => {
+    await openFailed(page, lost)
+    await tryAgain(page).click()
+    await expect(page.getByText(NOT_OPENED)).toBeVisible()
+    await page.unrouteAll({ behavior: "wait" })
+    await page.goBack()
+    await expect(page).toHaveURL("/find-order")
+    await expect(heading(page, "Find my order")).toBeVisible()
+  })
+
+  test("a link pressed while it still waits opens its page", async ({ page }) => {
+    await openFailed(page, () => Promise.resolve())
+    await tryAgain(page).click()
+    await expect(tryAgain(page)).toHaveAccessibleName("Trying again")
+    await home(page).click()
+    await isHome(page)
+  })
+
+  test("a link pressed while it still waits, whose page doesn't come either, leaves the button to be pressed", async ({
+    page,
+  }) => {
+    await openFailed(page, () => Promise.resolve())
+    await tryAgain(page).click()
+    await expect(tryAgain(page)).toHaveAccessibleName("Trying again")
+    await page.route("**/", lost)
+    await home(page).click()
+    await expect(page.getByText(NOT_OPENED)).toBeVisible()
+    await expect(tryAgain(page)).toHaveAccessibleName("Try again")
+    await expect(tryAgain(page)).not.toHaveAttribute("aria-disabled")
+    await expect(heading(page, "Something went wrong on our side")).toBeVisible()
+  })
+})
+
 // FRM-5, FRM-6 and FRM-68. No link leads to a page of the store's frame yet but the one that is shown, so a
 // search's page stands here for the next one.
 test("a page that a link leads to and that stops gives the focus to its heading, and not to its main part", async ({

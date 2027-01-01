@@ -3,11 +3,13 @@
 // Next.js has a switch of its own for this, experimental.useOffline. It keeps each press waiting for as long
 // as the line is gone, a form's too, and then sends it by itself, where a shopper should hear at once.
 
+import { stepsHere } from "@/lib/history-steps"
 import { linkPressed } from "@/lib/link-press"
 import { inTime, NO_ANSWER, OFFLINE } from "@/lib/patience"
+import { followParts } from "@/lib/router-parts"
 
 /** What a page change says that didn't come. */
-export const NOT_OPENED = `That page didn’t open. ${NO_ANSWER}`
+const NOT_OPENED = `That page didn’t open. ${NO_ANSWER}`
 
 /** Whether a server in front of the store answered in its place, as while the store starts again. */
 export const isStoreAway = (status: number) => status >= 502 && status <= 504
@@ -25,6 +27,13 @@ export const sayLost = (words: string, again: () => void) =>
 /** Takes the message away, since the same thing is pressed anew or the page changes. */
 export const takeBack = () => say()
 
+let giveUp: () => void = () => {}
+/** Says that a page change was pressed offline. The page that was on its way is given up, as by any other press. */
+export const refuse = (again: () => void) => {
+  giveUp()
+  sayLost(NOT_OPENED, again)
+}
+
 /** What whoever starts a page change does when it comes to nothing. */
 type Change = {
   /** Gives back what the press took from the page, such as a search its word. */
@@ -33,10 +42,15 @@ type Change = {
   again?: () => void
   /** Hears that the store failed. Without it the router loads the page whole, and its error page shows. */
   fail?: () => void
+  /** Hears that another press has overtaken it. */
+  left?: () => void
 }
 let nextChange: Change = {}
 /** What to do if the page change that starts now comes to nothing. The same page asked for again is one too. */
 export const ifLost = (change: Change) => void (nextChange = change)
+
+/** A page that the shopper waits for. A silent one says nothing if it doesn't come. */
+type Wait = Change & { address: string; isSilent?: boolean }
 
 /** An address without the word that Next.js adds to its own requests, or a part of the page. */
 function plain(address: string) {
@@ -50,22 +64,29 @@ function plain(address: string) {
 const isWithinPage = (link: HTMLAnchorElement) =>
   link.hash !== "" && plain(link.href) === plain(location.href)
 
+/** The router waits for a page. Its own page, given again, lets that one go. */
+const letGo = () => history.replaceState({ ...history.state, __NA: undefined }, "", location.href)
+
 /**
  * Keeps the page when a page change gets no answer, for as long as the frame stands. The frame's `say` shows
  * the message, or takes it away, and its `go` opens a page of the store. It stands between Next.js's router
  * and the browser's fetch, since the router has no word for a change that is lost. It gives back what stops
  * it.
+ *
+ * A lost answer leaves its parts of the page empty in the router for ever (router-parts.ts). A press or Back
+ * that leads to a page with one of them has the browser load that page whole.
  */
 export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   say = frame.say
+  const { fetch } = window
+  const parts = followParts()
   let pressed: HTMLAnchorElement | undefined
-  // A page change stands until the next one starts, or until the shopper leaves it by a link or by Back,
-  // which may lead to a page that the browser holds and so ask nothing of the store.
-  let latest = 0
-  let awaited: string | undefined
-  const overtake = () => {
+  // A page is waited for until it comes, until the next one is asked for, or until the shopper leaves it by a
+  // link or by Back, which may lead to a page that the browser holds and so ask nothing of the store.
+  let awaited: Wait | undefined
+  const leave = () => {
+    awaited?.left?.()
     awaited = undefined
-    return (latest += 1)
   }
   // The last page that came, and where the shopper pressed last. A loader takes the page's place, and the
   // address, before the answer is there, so some steps of the history may lie between the two.
@@ -75,7 +96,7 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
   const rememberPlace = () => {
     const here = plain(location.href)
     if (here === at) return
-    if (here === awaited) steps += 1
+    if (here === awaited?.address) steps += 1
     else {
       from = here
       steps = 0
@@ -83,30 +104,50 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     at = here
   }
 
+  /** Has the browser load a page whole, once the store is there, or its own error page would show. */
+  const openWhole = async (address: string, change: Change = {}) => {
+    leave()
+    takeBack()
+    const wait: Wait = (awaited = { ...change, address: plain(address) })
+    const answer = await inTime(fetch(address, { method: "HEAD" })).catch(() => null)
+    if (!answer || isStoreAway(answer.status)) lose(wait)
+    else if (wait !== awaited) return
+    else if (address === location.href) location.reload()
+    else location.assign(address)
+  }
+
   /** Presses the link again. Once that has gone, as with a menu that closed, its page is opened. */
   const openAgain = (address: string, link: HTMLAnchorElement | undefined) => () => {
     if (link?.isConnected) link.click()
-    else if (navigator.onLine) frame.go(address)
-    else sayLost(NOT_OPENED, openAgain(address, link))
+    else if (!navigator.onLine) refuse(openAgain(address, link))
+    else if (parts.isPageMissing(plain(location.href))) void openWhole(address)
+    else frame.go(address)
   }
 
-  const lose = (turn: number, asked: string, { undo, again }: Change) => {
-    if (turn !== latest) return
-    overtake()
-    undo?.()
-    const link = pressed && plain(pressed.href) === asked ? pressed : undefined
-    sayLost(NOT_OPENED, again ?? openAgain(link?.href ?? asked, link))
-    const back = steps + Number(asked !== at && asked === plain(location.href))
+  const lose = (wait: Wait) => {
+    if (wait !== awaited) return
+    awaited = undefined
+    wait.undo?.()
+    const link = pressed && plain(pressed.href) === wait.address ? pressed : undefined
+    if (!wait.isSilent)
+      sayLost(NOT_OPENED, wait.again ?? openAgain(link?.href ?? wait.address, link))
+    const back = steps + Number(wait.address !== at && wait.address === plain(location.href))
     at = from
     steps = 0
-    if (back > 0) history.go(-back)
-    else if (asked !== from) {
-      // The router still waits for the answer. Its own page, given again, lets it go.
-      history.replaceState({ ...history.state, __NA: undefined }, "", location.href)
+    // What is open over the page stands on steps of its own (close-on-back.ts).
+    if (back > 0) history.go(-back - stepsHere())
+    else if (wait.address !== from) letGo()
+  }
+
+  giveUp = () => {
+    // A loader stands in the page's place until its own page comes, or is lost and gives the last one back.
+    if (awaited && steps > 0) awaited.isSilent = true
+    else if (awaited) {
+      leave()
+      letGo()
     }
   }
 
-  const { fetch } = window
   const never = new Promise<never>(() => {})
   window.fetch = async (input, init) => {
     const headers = new Headers(init?.headers)
@@ -117,20 +158,28 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     ) {
       return fetch(input, init)
     }
-    const turn = overtake()
+    leave()
     const change = nextChange
     nextChange = {}
     takeBack()
-    const asked = plain(input instanceof Request ? input.url : String(input))
-    awaited = asked
+    const address = plain(input instanceof Request ? input.url : String(input))
+    const asked = parts.ask(headers, address)
+    if (!asked.canShow) {
+      void openWhole(address, change)
+      return never
+    }
+    const wait: Wait = (awaited = { ...change, address })
     // A line can go quiet too, and leave the page waiting for ever. A later answer finds nobody waiting.
     const answer = await inTime(fetch(input, init)).catch(() => null)
     if (!answer?.body || isStoreAway(answer.status)) {
-      lose(turn, asked, change)
+      lose(wait)
       return never
     }
     if (answer.status >= 500 && change.fail) {
-      if (turn === latest) change.fail()
+      if (wait === awaited) {
+        awaited = undefined
+        change.fail()
+      }
       return never
     }
     // The line can drop halfway through the answer.
@@ -138,11 +187,12 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     const body = new ReadableStream<Uint8Array>({
       async pull(rest) {
         const part = await inTime(reader.read()).catch(() => null)
-        if (!part) lose(turn, asked, change)
+        if (!part) lose(wait)
         else if (part.done) {
-          if (turn === latest) {
+          asked.end()
+          if (wait === awaited) {
             awaited = undefined
-            from = at = asked
+            from = at = address
             steps = 0
           }
           rest.close()
@@ -161,31 +211,44 @@ export function keepPage(frame: { say: Say; go: (address: string) => void }) {
     const link = linkPressed(event)
     if (!link || isWithinPage(link)) return
     pressed = link
-    if (navigator.onLine) {
-      // The router asks nothing more for a page that it waits for already.
-      if (plain(link.href) !== awaited) overtake()
-      return takeBack()
-    }
     // The press goes no further, so a menu that the link stands in stays open too. What closes one on Back
     // listens on the window as well (close-on-back.ts).
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    sayLost(NOT_OPENED, openAgain(link.href, link))
+    const stop = () => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    if (!navigator.onLine) {
+      stop()
+      return refuse(openAgain(link.href, link))
+    }
+    // Over a step of its own, a menu closes first and presses its link again.
+    if (parts.isFrameMissing() && link.origin === location.origin && stepsHere() === 0) {
+      stop()
+      return void openWhole(link.href)
+    }
+    takeBack()
+    if (!awaited) return
+    // The router would stand the next page in the parts of the one that is left, and those may never come.
+    if (plain(link.href) !== awaited.address) leave()
+    letGo()
   }
   const onBack = () => {
-    overtake()
+    leave()
     // Something that closes over the page is a step in the history too, at the page's own address.
     if (plain(location.href) !== at) takeBack()
     rememberPlace()
+    if (parts.isPageMissing(at)) void openWhole(location.href)
   }
   addEventListener("click", onClick, true)
   addEventListener("submit", rememberPlace, true)
-  addEventListener("popstate", onBack, true)
+  // After what closes a menu on Back, which keeps the steps of its own to itself. So it doesn't capture: by the
+  // DOM standard, each listener that does is called before any other.
+  addEventListener("popstate", onBack)
   return () => {
     window.fetch = fetch
-    say = () => {}
+    say = giveUp = () => {}
     removeEventListener("click", onClick, true)
     removeEventListener("submit", rememberPlace, true)
-    removeEventListener("popstate", onBack, true)
+    removeEventListener("popstate", onBack)
   }
 }

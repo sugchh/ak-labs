@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { backListener } from "./history-steps"
 import { ifLost, keepPage, type Lost } from "./offline"
 
 // What stands between Next.js's router and the browser's fetch. line.e2e.spec.ts presses links in a
 // browser; here are the cases that it can't bring about: an answer cut off halfway, a server in front of
-// the store that answers in its place, and a press that another one has overtaken.
+// the store that answers in its place, a press that another one has overtaken, and the order in which Safari
+// calls what listens to the history.
 
 const HERE = "/shop"
 const ASKED = "/about?_rsc=abc"
@@ -312,6 +314,28 @@ describe("a page change that waits", () => {
     fail()
     expect(await words()).toEqual([])
     expect(went).not.toHaveBeenCalled()
+  })
+
+  // What closes a menu on Back in a browser with no CloseWatcher (close-on-back.ts) keeps the menu's own steps
+  // to itself. jsdom calls what captures first, as Safari does, and Chrome doesn't.
+  it("still says so after a menu was opened and closed over the page, by a step of its own", async () => {
+    press("/about")
+    ask()
+    backListener.current = (event) => event.stopImmediatePropagation()
+    dispatchEvent(new PopStateEvent("popstate"))
+    backListener.current = undefined
+    fail()
+    expect(await words()).toEqual([NOT_OPENED])
+  })
+
+  it("gives the page back from under a menu that stands on a step of its own", async () => {
+    press("/about")
+    ask()
+    showLoader("/about")
+    history.pushState({ overlays: 1 }, "", "/about")
+    fail()
+    expect(await words()).toEqual([NOT_OPENED])
+    expect(went.mock.calls).toEqual([[-2]])
   })
 
   it("still says so when its own link was pressed once more, for which the router asks nothing", async () => {

@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react"
 
-import { ifLost, keepPage, NOT_OPENED, sayLost, type Lost } from "@/lib/offline"
+import { ifLost, keepPage, refuse, type Lost } from "@/lib/offline"
 import { followScroll } from "@/lib/scroll-way"
 
 // The header's top row, pinned to the top of the screen under the checkout's hold bar.
@@ -193,7 +193,7 @@ export function SearchForm({
         // Its word stays, and the browser's own error page never takes the store's place.
         if (!navigator.onLine) {
           event.preventDefault()
-          return sayLost(NOT_OPENED, () => form.requestSubmit())
+          return refuse(() => form.requestSubmit())
         }
         const main = document.querySelector("main")!
         // An error, or a page of results that doesn't exist, takes the search page's place at its own
