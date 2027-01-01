@@ -1,6 +1,7 @@
-// The part of close-on-back.ts that has to be there before Next.js's router listens to the history. A
-// browser calls the window's listeners in the order they came, whatever their phase. So this module is in
-// the first load of every page (page-change.tsx), and the rest comes with what opens.
+// The part of close-on-back.ts that has to be there before Next.js's router listens to the history. Chrome calls
+// the window's listeners in the order they came, whatever their phase, and the DOM standard those that capture
+// before any other. So nothing captures a popstate, and this module is in the first load of every page
+// (page-change.tsx), while the rest comes with what opens.
 
 /** Where a step in the history says how many of ours lie over the page, itself included. */
 export const STEPS = "overlays"
