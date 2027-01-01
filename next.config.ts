@@ -55,10 +55,13 @@ export default {
   ...withPanel,
   // Payload asks each page's browser for its colour scheme, with a header that makes a new browser ask
   // for its first page again. The admin panel alone draws itself by it.
-  headers: async () =>
-    (await withPanel.headers!()).map((rule) =>
+  headers: async () => [
+    ...(await withPanel.headers!()).map((rule) =>
       rule.headers.some(({ key }) => key === "Critical-CH")
         ? { ...rule, source: "/admin/:path*" }
         : rule
     ),
+    // Who is signed in. At Back a browser takes what it kept, and would name a shopper who has signed out since.
+    { source: "/api/users/me", headers: [{ key: "Cache-Control", value: "no-store" }] },
+  ],
 } satisfies NextConfig

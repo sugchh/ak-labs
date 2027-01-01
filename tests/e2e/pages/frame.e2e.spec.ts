@@ -825,6 +825,28 @@ test.describe("the account's mark", () => {
     })
   }
 
+  // At Back a browser takes whatever it kept, and so would name the shopper who signed out since.
+  test("is asked for again at Back, after a sign-out and after a sign-in", async ({
+    browser,
+    shopper,
+  }) => {
+    // A browser of its own, since a route, which the tests' others have, switches off what a browser keeps.
+    const page = await (await browser.newContext()).newPage()
+    const mark = (name: string) => header(page).getByRole("link", { name })
+    await signIn(page, shopper)
+    await openAbout(page)
+    await expect(mark("Account")).toBeVisible()
+    await page.goto("/care-notes")
+    expect(await page.request.post("/api/users/logout")).toBeOK()
+    await page.goBack()
+    await expect(page).toHaveURL("/about")
+    await expect(mark("Sign in")).toBeVisible()
+    await page.goto("/care-notes")
+    await signIn(page, shopper)
+    await page.goBack()
+    await expect(mark("Account")).toBeVisible()
+  })
+
   // FRM-26: the seed's shoppers have no name, so the store marks theirs with a tick.
   test("is a tick at the icon's shoulder that leaves the head in view, in the header and in the menu", async ({
     page,
