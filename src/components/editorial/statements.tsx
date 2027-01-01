@@ -59,7 +59,8 @@ export function Statements({
           className={`mt-8 grid gap-8 first:mt-0 lg:col-span-9 lg:col-start-4 lg:mt-0 ${COLUMNS}`}
         >
           {shown.map(({ id, icon, title, text }) => {
-            const Icon = ICONS[icon]
+            // The live preview draws a statement whose icon was just cleared.
+            const Icon = ICONS[icon] ?? HandIcon
             return (
               <li key={id} className="@container">
                 <span className="flex size-11 items-center justify-center rounded-pill bg-haldi text-kajal">

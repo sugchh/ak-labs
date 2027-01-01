@@ -434,6 +434,17 @@ describe("a written page", () => {
     expect(buttons[0]![1]).toContain("bg-haldi ")
   })
 
+  // The X in either field empties it, and the live preview draws the page before another is chosen.
+  it("draws a statement with no icon and a notice with no style as the first that the form offers", () => {
+    const row = { id: "1", title: "Bought from the makers" }
+    const statements = (icon: string | null) =>
+      draw({ layout: [{ id: "1", blockType: "statements", statements: [{ ...row, icon }] }] })
+    expect(statements(null)).toBe(statements("hand"))
+    const notice = (style: string | null) =>
+      draw({ layout: [{ id: "1", ...BLOCKS.banner[0], blockType: "banner", style }] })
+    expect(notice(null)).toBe(notice("info"))
+  })
+
   it("holds a table that is wider than its column in a box of its own that the keyboard can scroll", () => {
     const cell = (text: string, headerState: number) =>
       part("tablecell", [line(say(text))], { headerState })

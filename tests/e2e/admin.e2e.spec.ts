@@ -141,6 +141,35 @@ test.describe("Admin Panel", () => {
     await save({ title: doc.title, hero: doc.hero, layout: doc.layout })
   })
 
+  /** Saves a draft over About, and opens it as the admin panel's preview does. Visitors never see it. */
+  async function previewAbout(page: Page, data: object) {
+    const { address } = await addressOf(page, "pages", "about")
+    expect(await page.request.patch(`${address}?draft=true`, { data })).toBeOK()
+    const { PREVIEW_SECRET: previewSecret } = KEYS
+    await page.goto(`/next/preview?${new URLSearchParams({ path: "/about", previewSecret })}`)
+    await expect(page).toHaveURL("/about")
+    return page.getByRole("main")
+  }
+
+  // The X in either field empties it, and the form saves that as a draft before another is chosen.
+  test("the preview shows a statement whose icon, and a notice whose style, was cleared", async ({
+    page,
+  }) => {
+    const main = await previewAbout(page, {
+      layout: [
+        {
+          blockType: "statements",
+          heading: "How the stall works",
+          statements: [{ icon: null, title: "Bought from the makers" }],
+        },
+        { blockType: "banner", style: null, content: richText(line(say("Closed on Friday"))) },
+      ],
+    })
+    await expect(main.getByRole("heading", { name: "Bought from the makers" })).toBeVisible()
+    await expect(main.getByRole("note").getByText("Closed on Friday")).toBeVisible()
+    await expect(main.locator("svg.lucide-hand")).toBeVisible()
+  })
+
   // CAT-63. Each section with nothing, one thing, as many as it is drawn with, and three times as many, but
   // for the photographs, of which there are six at most. Visitors never see the draft.
   for (const { many, photographs, paragraphs, statements } of [

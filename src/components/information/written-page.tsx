@@ -204,7 +204,8 @@ const NOTICES = {
 
 /** A notice that stands in the page as it opens, so it is read in its place and never announced. */
 function Banner({ style, content, className }: BannerBlock & InPage) {
-  const { kind, icon: Icon } = NOTICES[style]
+  // The live preview draws a notice whose style was just cleared.
+  const { kind, icon: Icon } = NOTICES[style] ?? NOTICES.info
   return (
     <div className={`${pageContainer} ${className}`}>
       <Notice kind={kind} role="note">
