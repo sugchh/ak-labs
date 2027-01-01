@@ -552,7 +552,7 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
     })
 
     test("a key and Back work at once", async ({ page, isMobile }) => {
-      await openByPress(page, isMobile)
+      const opener = await openByPress(page, isMobile)
       await page.keyboard.press("Enter")
       await pass(page, 20)
       await expect(menu(page)).toHaveCount(0)
@@ -567,12 +567,44 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
       await expect(menu(page)).toHaveCount(0)
       await expect(page).toHaveURL("/about")
 
-      await page.keyboard.press("Enter")
+      // A finger or a mouse opens it here, so the key is no second press of a pair.
+      await press(page, isMobile, opener)
       await pass(page, 20)
       await menu(page).getByRole("link", { name: "All pieces" }).focus()
       await page.keyboard.press("Enter")
       await expect(page).toHaveURL("/shop")
     })
+
+    // Interface gap 222. The first key opens the menu, and the second lands on the button that closes it.
+    for (const key of ["Enter", "Space"]) {
+      test(`a second ${key} does nothing, nor one that is held down, and after 0.4 s it chooses`, async ({
+        page,
+        isMobile,
+      }) => {
+        await openByPress(page, isMobile)
+        await page.keyboard.press("Escape")
+        await pass(page, 20)
+        await expect(buttonIn(page, "Open menu")).toBeFocused()
+
+        await page.keyboard.press(key)
+        await pass(page, 200)
+        await expectUntouched(page)
+        await page.keyboard.press(key)
+        await pass(page, 20)
+        await expectUntouched(page)
+        // One that begins too soon is no press either, however late it ends, and a held key repeats itself.
+        await page.keyboard.down(key)
+        await pass(page, 400)
+        await page.keyboard.down(key)
+        await page.keyboard.up(key)
+        await pass(page, 20)
+        await expectUntouched(page)
+
+        await menu(page).getByRole("link", { name: "All pieces" }).focus()
+        await page.keyboard.press("Enter")
+        await expect(page).toHaveURL("/shop")
+      })
+    }
 
     test("a finger drags the menu shut at once", async ({ page, isMobile }) => {
       test.skip(!isMobile, "a laptop has no finger")

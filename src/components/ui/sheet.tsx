@@ -52,7 +52,7 @@ function Sheet({
 }) {
   const actions = useRef<SheetPrimitive.Root.Actions>(null)
   useCloseOnBack(open, () => actions.current?.close(), { hasWatcher: true })
-  useIgnoreSecondPress(open)
+  useIgnoreSecondPress(open, isByKey)
   return (
     <SheetContext value={{ side, isByKey }}>
       <SheetPrimitive.Root
