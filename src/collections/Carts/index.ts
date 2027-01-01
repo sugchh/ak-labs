@@ -1,5 +1,12 @@
+import { sql, type PostgresAdapter } from "@payloadcms/db-postgres"
 import type { CollectionOverride } from "@payloadcms/plugin-ecommerce/types"
-import type { Access, CollectionBeforeChangeHook } from "payload"
+import {
+  NotFound,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeOperationHook,
+  type Endpoint,
+} from "payload"
 
 import { checkRole } from "@/access/utilities"
 import type { Cart, Product, User, Variant } from "@/payload-types"
@@ -22,10 +29,35 @@ const ofOwnAccount =
   }
 
 /**
- * Takes out of a cart each product and option that the store owner deleted or put in the trash. The plugin
- * looks each one up for the sum, and would refuse the whole cart for one that it doesn't find.
+ * Has a change to a cart wait until the one before it is saved. Payload reads a cart, and then writes the whole
+ * of it back. So a product that was added just as the cart went to an account was lost, or took the cart from
+ * the account again. Payload opens the transaction before this, and its end frees the cart.
  */
-const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, req }) => {
+const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
+  // A change to one cart names it, and what to save.
+  if (!("id" in args && "data" in args)) return
+  // Postgres counts its carts with such a number. What any other address names is for Payload to answer.
+  if (!/^\d{1,9}$/.test(String(args.id))) return
+  const { sessions } = req.payload.db as unknown as PostgresAdapter
+  const transaction = sessions[String(await req.transactionID)]?.db
+  await transaction?.execute(sql`select id from carts where id = ${args.id} for update`)
+}
+
+/** Marks the request that puts a guest's cart into an account's, for the hook that saves the two as one. */
+const marked = (endpoint: Endpoint): Endpoint => ({
+  ...endpoint,
+  handler: (req) => {
+    req.context.isMerge = true
+    return endpoint.handler(req)
+  },
+})
+
+/**
+ * Takes out of a cart each product and option that the store owner deleted or put in the trash. The plugin
+ * looks each one up for the sum, and would refuse the whole cart for one that it doesn't find. A shopper who
+ * puts one in, or asks for more of it, is refused, or the page would say that it is in the cart.
+ */
+const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, originalDoc, req }) => {
   if (!data.items?.length) return data
   const idsIn = (field: "product" | "variant") =>
     data.items!.map((line) => idOf(line[field])).filter((id) => id != null)
@@ -51,6 +83,10 @@ const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, req }) => {
     // Postgres empties the place of an option that is deleted for good, and no such product is sold without one.
     return option == null ? !found.enableVariants : options.docs.some(({ id }) => id === option)
   }
+  const isAskedFor = ({ id, quantity }: NonNullable<Cart["items"]>[number]) =>
+    quantity > (originalDoc?.items?.find((line) => line.id === id)?.quantity ?? 0)
+  const gone = data.items.filter((line) => !isLeft(line))
+  if (!req.context.isMerge && gone.some(isAskedFor)) throw new NotFound(req.t)
   return { ...data, items: data.items.filter(isLeft) }
 }
 
@@ -69,8 +105,12 @@ export const CartsCollection: CollectionOverride = ({ defaultCollection }) => ({
     create: ofOwnAccount(defaultCollection.access!.create!),
     update: ofOwnAccount(defaultCollection.access!.update!),
   },
+  endpoints: (defaultCollection.endpoints || []).map((endpoint) =>
+    endpoint.path === "/:id/merge" ? marked(endpoint) : endpoint
+  ),
   hooks: {
     ...defaultCollection.hooks,
+    beforeOperation: [...(defaultCollection.hooks?.beforeOperation ?? []), oneAtATime],
     beforeChange: [
       withoutGone,
       ...(defaultCollection.hooks?.beforeChange ?? []),

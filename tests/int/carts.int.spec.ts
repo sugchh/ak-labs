@@ -88,6 +88,13 @@ describe("the owner of a cart", () => {
     expect(totalDocs).toBe(0)
   })
 
+  it("isn't asked for a cart that no address names", async () => {
+    for (const id of ["none", "1%27"]) {
+      const answer = await call(PATCH, `carts/${id}`, { body: {}, token: bina.token })
+      expect(answer.status, id).toBeLessThan(500)
+    }
+  })
+
   it("is the account that somebody is signed in to, for a new cart and for the one from before the sign-in", async () => {
     const guest = await guests([one(await product())])
     const given = await call(PATCH, guest.address, {
@@ -99,6 +106,22 @@ describe("the owner of a cart", () => {
     expect((await save([], { customer: asha.id }, asha.token)).status).toBe(201)
     // The secret opens it for nobody any more.
     expect((await call(GET, guest.address)).status).toBe(404)
+  })
+
+  // BAG-18: a page gives the cart to the account as soon as it knows who is signed in, whatever is pressed then.
+  it("is the account, and the cart holds every product, where one is added as it is given", async () => {
+    const [product1, customer] = [await product(), asha.id]
+    for (let round = 0; round < 10; round += 1) {
+      const guest = await guests([one(product1)])
+      const item = { item: { product: product1 }, secret: guest.secret }
+      const [added, given] = await Promise.all([
+        call(POST, `carts/${guest.id}/add-item`, { body: item, token: asha.token }),
+        call(PATCH, guest.address, { body: { customer }, token: asha.token }),
+      ])
+      expect([added.status, given.status]).toEqual([200, 200])
+      const cart = await payload.findByID({ collection: "carts", id: guest.id, depth: 0 })
+      expect([cart.customer, cart.items?.[0]?.quantity]).toEqual([customer, 2])
+    }
   })
 
   it("is whoever the store owner says", async () => {
@@ -185,6 +208,26 @@ describe("a product that the store owner took away", () => {
       // Any save does it, as a press on the cart is one.
       expect((await call(PATCH, guest.address, { body: { currency: "USD" } })).status).toBe(200)
       expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 100 })
+    })
+
+    // A page that stood open from before still offers it, and has to hear that it can't be had.
+    it(`is refused to whoever puts it in a cart, or asks for more of it, when it ${how}`, async () => {
+      const [stays, goes, held] = [await product(), await product(), await product()]
+      const guest = await guests([one(stays), one(held)])
+      await takeAway("products", goes)
+      const add = (item: object) =>
+        call(POST, `carts/${guest.id}/add-item`, { body: { item, secret: guest.secret } })
+      expect((await add({ product: goes })).status).toBe(404)
+      expect((await save([one(goes)])).status).toBe(404)
+      expect(await inCart(guest.id)).toEqual({ products: [stays, held], subtotal: 200 })
+      // A page that holds the cart from before.
+      const { items } = await payload.findByID({ collection: "carts", id: guest.id, depth: 0 })
+      await takeAway("products", held)
+      const more = { itemID: items!.at(-1)!.id, quantity: { $inc: 1 }, secret: guest.secret }
+      expect((await call(POST, `carts/${guest.id}/update-item`, { body: more })).status).toBe(404)
+      // What the cart holds besides can still be changed, and the line goes with that.
+      expect((await add({ product: stays })).status).toBe(200)
+      expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 200 })
     })
   }
 })
